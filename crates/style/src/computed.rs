@@ -577,6 +577,10 @@ pub enum TextAlign {
     Right,
     Center,
     Justify,
+    /// E211-M2: the last lines too.
+    JustifyAll,
+    /// E211-M2: only as declared, and in `text-align-last` (where it does nothing).
+    MatchParent,
 }
 
 /// `text-justify`. Initial `Auto`; INHERITED (E22-M2). `Auto`/`InterWord` both
@@ -2395,9 +2399,13 @@ pub struct ComputedStyle {
     pub font_style: FontStyle,
     pub line_height: LineHeight,
     pub text_align: TextAlign,
+    /// `text-align-last`; initial `None` (`auto`), INHERITED (E211-M2).
+    pub text_align_last: Option<TextAlign>,
     /// `text-indent`; initial `Px(0)`, INHERITED (E22-M2). Applies to the first
     /// line; `%` resolves against the containing block's content width.
     pub text_indent: LengthPct,
+    /// E211-M8: `hanging` and `each-line` of `text-indent`.
+    pub text_indent_on: (bool, bool),
     /// `text-justify`; initial `Auto`, INHERITED (E22-M2).
     pub text_justify: TextJustify,
     pub font_family: Vec<String>,
@@ -2507,6 +2515,8 @@ pub struct ComputedStyle {
     pub tab_size: TabSize,
     /// `hyphens` (E22-M3). Inherited; initial `Manual`.
     pub hyphens: Hyphens,
+    /// `hyphenate-character`; initial `None` (`auto`), INHERITED (E211-M8).
+    pub hyphenate_character: Option<std::rc::Rc<str>>,
     /// E56-M3: `hanging-punctuation: first`. Inherited; initial `false`.
     pub hanging_punctuation_first: bool,
     /// E56-M3: `text-wrap`. Inherited; initial `Wrap`.
@@ -2842,10 +2852,10 @@ pub const REFLOW_FIELDS: &[&str] = &[
     "margin_left", "padding_top", "padding_right", "padding_bottom", "padding_left",
     "border_top_width", "border_right_width", "border_bottom_width", "border_left_width",
     "border_style", "background_color", "background_layers", "object_fit", "object_position",
-    "font_size", "font_size_absolute", "font_weight", "font_style", "line_height", "text_align", "text_indent",
+    "font_size", "font_size_absolute", "font_weight", "font_style", "line_height", "text_align", "text_align_last", "text_indent", "text_indent_on",
     "text_justify", "font_family", "font_feature_settings", "font_kerning", "font_variant_caps",
     "font_variant_ligatures", "font_variant_numeric", "font_variation_settings",
-    "letter_spacing", "word_spacing", "word_break", "line_break", "overflow_wrap", "tab_size", "hyphens",
+    "letter_spacing", "word_spacing", "word_break", "line_break", "overflow_wrap", "tab_size", "hyphens", "hyphenate_character",
     "font_variant_east_asian", "text_spacing_trim",
     "hanging_punctuation_first", "text_wrap", "text_decoration_line",
     "text_decoration_propagated", "text_emphasis", "text_emphasis_over", "text_overflow",
@@ -2961,7 +2971,9 @@ impl ComputedStyle {
                 "font_style" => self.font_style.clone_from(&old.font_style),
                 "line_height" => self.line_height.clone_from(&old.line_height),
                 "text_align" => self.text_align.clone_from(&old.text_align),
+                "text_align_last" => self.text_align_last.clone_from(&old.text_align_last),
                 "text_indent" => self.text_indent.clone_from(&old.text_indent),
+                "text_indent_on" => self.text_indent_on.clone_from(&old.text_indent_on),
                 "text_justify" => self.text_justify.clone_from(&old.text_justify),
                 "font_family" => self.font_family.clone_from(&old.font_family),
                 "font_feature_settings" => self.font_feature_settings.clone_from(&old.font_feature_settings),
@@ -2981,6 +2993,7 @@ impl ComputedStyle {
                 "overflow_wrap" => self.overflow_wrap.clone_from(&old.overflow_wrap),
                 "tab_size" => self.tab_size.clone_from(&old.tab_size),
                 "hyphens" => self.hyphens.clone_from(&old.hyphens),
+                "hyphenate_character" => self.hyphenate_character.clone_from(&old.hyphenate_character),
                 "hanging_punctuation_first" => self.hanging_punctuation_first.clone_from(&old.hanging_punctuation_first),
                 "text_wrap" => self.text_wrap.clone_from(&old.text_wrap),
                 "text_decoration_line" => self.text_decoration_line.clone_from(&old.text_decoration_line),
@@ -3457,7 +3470,9 @@ impl ComputedStyle {
             font_style: FontStyle::Normal,
             line_height: LineHeight::Normal,
             text_align: TextAlign::Start,
+            text_align_last: None,
             text_indent: LengthPct::Px(0.0),
+            text_indent_on: (false, false),
             text_justify: TextJustify::Auto,
             font_family: Vec::new(),
             font_feature_settings: None, // E46-M1: `normal`
@@ -3482,6 +3497,7 @@ impl ComputedStyle {
             overflow_wrap: OverflowWrap::Normal,
             tab_size: TabSize::Number(8.0),
             hyphens: Hyphens::Manual,
+            hyphenate_character: None,
             hanging_punctuation_first: false, // E56-M3
             text_wrap: TextWrap::Wrap,        // E56-M3
             text_decoration_line: TextDecorationLine::NONE,
@@ -3623,7 +3639,9 @@ impl ComputedStyle {
         child.font_style = self.font_style;
         child.line_height = self.line_height;
         child.text_align = self.text_align;
+        child.text_align_last = self.text_align_last;
         child.text_indent = self.text_indent;
+        child.text_indent_on = self.text_indent_on;
         child.text_justify = self.text_justify;
         child.font_family = self.font_family.clone();
         // E46-M1 font-feature-settings + font-kerning are inherited.
@@ -3655,6 +3673,7 @@ impl ComputedStyle {
         (child.orphans, child.widows) = (self.orphans, self.widows); // E142-M3
         // E22-M3 hyphens is inherited (line-clamp is NOT).
         child.hyphens = self.hyphens;
+        child.hyphenate_character.clone_from(&self.hyphenate_character);
         // E56-M3 hanging-punctuation and text-wrap are inherited.
         child.hanging_punctuation_first = self.hanging_punctuation_first;
         child.text_wrap = self.text_wrap;

@@ -187,13 +187,6 @@ fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
             false => contribution(c, styled, at_min),
         };
         let w = if row_flex { w.map(|w| by_basis(c, w, styled, at_min)) } else { w };
-        // E151-M7: the first line starts with the `text-indent` (a percentage is 0).
-        let w = match w {
-            Some(w) if n == 0 && c.kind == BoxKind::LineBox => {
-                Some((w + s.text_indent.resolve(0.0)).max(0.0))
-            }
-            w => w,
-        };
         let w = match w {
             Some(w) if block => Some(beside_floats(c, w, styled, &mut beside)),
             w => w,
@@ -470,7 +463,7 @@ fn line_span(line: &LayoutBox) -> Option<f32> {
     for c in &line.children {
         walk(c, &mut lo, &mut hi, line.dimensions.content.x);
     }
-    (hi >= lo).then_some(hi - lo + line.lead)
+    (hi >= lo).then_some((hi - lo + line.lead).max(0.0))
 }
 
 #[cfg(test)]

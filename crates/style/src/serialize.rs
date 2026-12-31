@@ -591,9 +591,17 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
             LineHeight::Px(n) => px(n),
         },
         "text-align" => kw(&c.text_align)?,
+        "text-align-last" => match &c.text_align_last {
+            Some(last) => kw(last)?,
+            None => "auto".into(),
+        },
         "text-justify" => kw(&c.text_justify)?,
         "text-transform" => kw(&c.text_transform)?,
-        "text-indent" => length_pct(&c.text_indent),
+        "text-indent" => {
+            let (hanging, each_line) = c.text_indent_on;
+            let on = |on, word| if on { word } else { "" };
+            length_pct(&c.text_indent) + on(hanging, " hanging") + on(each_line, " each-line")
+        }
         "text-overflow" => kw(&c.text_overflow)?,
         "letter-spacing" if c.letter_spacing == 0.0 => "normal".into(),
         "letter-spacing" => px(c.letter_spacing),
@@ -603,6 +611,7 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "text-spacing-trim" => kw(&c.text_spacing_trim)?,
         "overflow-wrap" => kw(&c.overflow_wrap)?,
         "hyphens" => kw(&c.hyphens)?,
+        "hyphenate-character" => c.hyphenate_character.as_deref().map_or("auto".into(), quoted),
         "tab-size" => match c.tab_size {
             TabSize::Number(n) => num(n),
             TabSize::Px(n) => px(n),

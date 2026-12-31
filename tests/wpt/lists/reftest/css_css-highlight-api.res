@@ -76,7 +76,7 @@ http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-pa
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-invalidation-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-invalidation-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-invalidation-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-line-wrap-001.html
+http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-line-wrap-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-overlapping-highlights-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-overlapping-highlights-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-prioritization-001.html

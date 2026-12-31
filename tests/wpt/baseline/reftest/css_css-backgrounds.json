@@ -1,728 +1,735 @@
 [
   {
     "kind": "reftest",
-    "ms": 431,
+    "ms": 282,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-custom-property.html"
   },
   {
     "kind": "reftest",
-    "ms": 316,
+    "ms": 391,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-custom-timing-function-reverse.html"
   },
   {
     "kind": "reftest",
-    "ms": 318,
+    "ms": 282,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-custom-timing-function.html"
   },
   {
     "kind": "reftest",
-    "ms": 559,
+    "ms": 782,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-element-not-visible-at-current-viewport.html"
   },
   {
     "kind": "reftest",
-    "ms": 312,
+    "ms": 281,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-fallback-additive-keyframe.html"
   },
   {
     "kind": "reftest",
-    "ms": 545,
+    "ms": 520,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-fallback-missing-0-percent.html"
   },
   {
     "kind": "reftest",
-    "ms": 443,
+    "ms": 450,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-fallback-missing-100-percent.html"
   },
   {
     "kind": "reftest",
-    "ms": 605,
+    "ms": 466,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-fallback-replace.html"
   },
   {
     "kind": "reftest",
-    "ms": 256,
+    "ms": 268,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-fragmented.html"
   },
   {
     "kind": "reftest",
-    "ms": 354,
+    "ms": 308,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-half-opaque.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-in-body.html"
   },
   {
     "kind": "reftest",
-    "ms": 279,
+    "ms": 418,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-non-zero-size-element-change-to-zero.html"
   },
   {
     "kind": "reftest",
-    "ms": 469,
+    "ms": 744,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-offset-position-not-stuck.html"
   },
   {
     "kind": "reftest",
-    "ms": 334,
+    "ms": 282,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-pseudo-element.html"
   },
   {
     "kind": "reftest",
-    "ms": 453,
+    "ms": 454,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-single-keyframe.html"
   },
   {
     "kind": "reftest",
-    "ms": 694,
+    "ms": 489,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-three-keyframes1.html"
   },
   {
     "kind": "reftest",
-    "ms": 472,
+    "ms": 596,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-three-keyframes2.html"
   },
   {
     "kind": "reftest",
-    "ms": 471,
+    "ms": 494,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-three-keyframes3.html"
   },
   {
     "kind": "reftest",
-    "ms": 283,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-will-change-contents.html"
   },
   {
     "kind": "reftest",
-    "ms": 287,
+    "ms": 314,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-with-blur.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-with-images.html"
   },
   {
     "kind": "reftest",
-    "ms": 293,
+    "ms": 393,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-with-mask.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-with-table1.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-with-table2.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-with-table3.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-with-table4.html"
   },
   {
     "kind": "reftest",
-    "ms": 476,
+    "ms": 734,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-with-zero-playbackRate.html"
   },
   {
     "kind": "reftest",
-    "ms": 382,
+    "ms": 266,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-zero-size-element-change-to-non-zero.html"
   },
   {
     "kind": "reftest",
-    "ms": 266,
+    "ms": 369,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation-zero-size-element.html"
   },
   {
     "kind": "reftest",
-    "ms": 617,
+    "ms": 484,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-animation.html"
   },
   {
     "kind": "reftest",
-    "ms": 504,
+    "ms": 535,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-scroll-into-viewport.html"
   },
   {
     "kind": "reftest",
-    "ms": 280,
+    "ms": 298,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-transition-currentcolor.html"
   },
   {
     "kind": "reftest",
-    "ms": 516,
+    "ms": 546,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-transition.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/background-color-transparent-animation-in-body.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/invalidation/background-color-animation-with-zero-alpha.html"
   },
   {
     "kind": "reftest",
-    "ms": 288,
+    "ms": 251,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/invalidation/background-color-transition-obscured.html"
   },
   {
     "kind": "reftest",
-    "ms": 598,
+    "ms": 432,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/invalidation/background-color-transition-with-delay.html"
   },
   {
     "kind": "reftest",
-    "ms": 278,
+    "ms": 352,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/invalidation/background-color-transition-with-initially-transparent.html"
   },
   {
     "kind": "reftest",
-    "ms": 485,
+    "ms": 498,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/two-background-color-animation-diff-length1.html"
   },
   {
     "kind": "reftest",
-    "ms": 607,
+    "ms": 456,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/two-background-color-animation-diff-length2.html"
   },
   {
     "kind": "reftest",
-    "ms": 601,
+    "ms": 448,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/animations/two-background-color-animation-diff-length3.html"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-334.html"
   },
   {
     "kind": "reftest",
-    "ms": 481,
+    "ms": 615,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-attachment-fixed-block-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 274,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-attachment-fixed-border-radius-offset.html"
   },
   {
     "kind": "reftest",
-    "ms": 475,
+    "ms": 566,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-attachment-fixed-inline-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 275,
+    "ms": 281,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-attachment-local/attachment-local-clipping-color-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 281,
+    "ms": 301,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-attachment-local/attachment-local-clipping-color-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 296,
+    "ms": 300,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-attachment-local/attachment-local-clipping-color-3.html"
   },
   {
     "kind": "reftest",
-    "ms": 269,
+    "ms": 421,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-attachment-local/attachment-local-clipping-color-4.html"
   },
   {
     "kind": "reftest",
-    "ms": 261,
+    "ms": 278,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-attachment-local/attachment-local-clipping-color-5.html"
   },
   {
     "kind": "reftest",
-    "ms": 297,
+    "ms": 274,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-attachment-local/attachment-scroll-positioning-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 582,
+    "ms": 731,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-attachment-local-block-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 622,
+    "ms": 564,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-attachment-local-inline-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 118,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-attachment-margin-root-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-attachment-margin-root-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-border-area-on-body-propagated-to-root.html"
   },
   {
     "kind": "reftest",
-    "ms": 75,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-border-area-on-root.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-rounded-corner.html"
   },
   {
     "kind": "reftest",
-    "ms": 276,
+    "ms": 294,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-animated-text.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-blend-mode.html"
   },
   {
     "kind": "reftest",
-    "ms": 72,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-composited-descendant-with-bg-color.html"
   },
   {
     "kind": "reftest",
-    "ms": 118,
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-descendants.html"
   },
   {
     "kind": "reftest",
-    "ms": 418,
+    "ms": 309,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-dynamic-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 307,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-dynamic-text-change.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-ellipsis.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-flex.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-fragmentation.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-inline-block-child.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-inline.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-multi-line.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-multiline-background-image.html"
   },
   {
     "kind": "reftest",
-    "ms": 70,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-multiline-linebreak.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 99,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-on-body-not-propagated-to-root.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-on-body-propagated-to-root.html"
   },
   {
     "kind": "reftest",
-    "ms": 328,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-on-body-scroll.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 101,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-on-root.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-out-of-flow-child.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-relative-child.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-scaled.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-stacking-context-child-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 109,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-stacking-context-child.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-text-align.html"
   },
   {
     "kind": "reftest",
-    "ms": 114,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-transform.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 294,
+    "ms": 402,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip-color-repaint.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip-color.html"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip-content-box-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip-content-box-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 68,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip-content-box-with-border-radius-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 65,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip-content-box-with-border-radius-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip-padding-box-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip-padding-box-with-border-radius-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip-padding-box-with-border-radius-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip-padding-box-with-border-radius.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-clip_padding-box.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-color-body-propagation-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 76,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-color-body-propagation-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 310,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-color-body-propagation-003.html"
@@ -736,147 +743,147 @@
   },
   {
     "kind": "reftest",
-    "ms": 65,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-color-body-propagation-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 266,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-color-body-propagation-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-color-body-propagation-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-color-body-propagation-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-gradient-interpolation-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 110,
+    "ms": 115,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-gradient-interpolation-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-gradient-subpixel-fills-area.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-image-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-image-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-image-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-image-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-image-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-image-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-image-centered-with-border-radius.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-image-centered.html"
   },
   {
     "kind": "reftest",
-    "ms": 112,
+    "ms": 109,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-image-cover-zoomed-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 679,
+    "ms": 497,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-image-first-letter.html"
   },
   {
     "kind": "reftest",
-    "ms": 436,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-image-gradient-currentcolor-conic-repaint.html"
   },
   {
     "kind": "reftest",
-    "ms": 296,
+    "ms": 346,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-image-gradient-currentcolor-linear-repaint.html"
   },
   {
     "kind": "reftest",
-    "ms": 267,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-image-gradient-currentcolor-radial-repaint.html"
   },
   {
     "kind": "reftest",
-    "ms": 255,
+    "ms": 352,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-image-gradient-interpolation-repaint.html"
@@ -890,21 +897,21 @@
   },
   {
     "kind": "reftest",
-    "ms": 274,
+    "ms": 433,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-image-none-gradient-repaint.html"
   },
   {
     "kind": "reftest",
-    "ms": 2539,
+    "ms": 2412,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-image-shared-stylesheet.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-image-table-cells-straddling-no-repeat.html"
@@ -918,70 +925,70 @@
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 110,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-image-with-border-radius-fidelity.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 115,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-margin-iframe-root.html"
   },
   {
     "kind": "reftest",
-    "ms": 126,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-margin-root.html"
   },
   {
     "kind": "reftest",
-    "ms": 149,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-margin-transformed-root.html"
   },
   {
     "kind": "reftest",
-    "ms": 129,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-margin-will-change-root.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-multiple-layers-table-cell.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-none-none-and-color.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-origin/origin-border-box.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-origin/origin-border-box_with_position.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-origin/origin-border-box_with_radius.html"
@@ -995,224 +1002,224 @@
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-origin/origin-content-box.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-origin/origin-content-box_with_position.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-origin/origin-content-box_with_radius.html"
   },
   {
     "kind": "reftest",
-    "ms": 111,
+    "ms": 112,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-origin/origin-content-box_with_size.html"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-origin/origin-padding-box.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-origin/origin-padding-box_with_position.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 86,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-origin/origin-padding-box_with_radius.html"
   },
   {
     "kind": "reftest",
-    "ms": 131,
+    "ms": 114,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-origin/origin-padding-box_with_size.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-origin-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-origin-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-origin-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-origin-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 115,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-origin-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-origin-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-paint-order-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-position/background-position-bottom-right-repeat-round.html"
   },
   {
     "kind": "reftest",
-    "ms": 67,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-position/background-position-right-in-body.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-position/subpixel-position-center.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 95,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-position-negative-percentage-comparison-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 92,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-position-negative-percentage-comparison.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-position-subpixel-at-border.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-position-three-four-values.html"
   },
   {
     "kind": "reftest",
-    "ms": 479,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-position-xy-three-four-values-passthru.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-repeat/background-repeat-no-repeat.xht"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-repeat/background-repeat-repeat-x.xht"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-repeat/background-repeat-repeat-y.xht"
   },
   {
     "kind": "reftest",
-    "ms": 128,
+    "ms": 113,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-repeat/background-repeat-round-roundup.xht"
   },
   {
     "kind": "reftest",
-    "ms": 111,
+    "ms": 110,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-repeat/background-repeat-round.xht"
   },
   {
     "kind": "reftest",
-    "ms": 123,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-repeat/background-repeat-space.xht"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-repeat/gradient-repeat-spaced-with-borders.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-repeat-round-1c.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-repeat-space-10.html"
@@ -1226,42 +1233,42 @@
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-repeat-space-1b.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-repeat-space-1c.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-repeat-space-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 112,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-repeat-space-8.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 110,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-repeat-space-9.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-rounded-image-clip-001.html"
@@ -1275,7 +1282,7 @@
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/background-size-contain-svg-view.html"
@@ -1289,140 +1296,140 @@
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/background-size-cover-contain-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 118,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/background-size-cover-contain-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/background-size-cover-svg.html"
   },
   {
     "kind": "reftest",
-    "ms": 119,
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/background-size-cover.xht"
   },
   {
     "kind": "reftest",
-    "ms": 125,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/background-size-near-zero-color.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/background-size-near-zero-gradient.html"
   },
   {
     "kind": "reftest",
-    "ms": 114,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/background-size-near-zero-png.html"
   },
   {
     "kind": "reftest",
-    "ms": 114,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 68,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 67,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 72,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-013.html"
@@ -1436,203 +1443,203 @@
   },
   {
     "kind": "reftest",
-    "ms": 71,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-015.html"
   },
   {
     "kind": "reftest",
-    "ms": 65,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-016.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-017.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-018.html"
   },
   {
     "kind": "reftest",
-    "ms": 75,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-019.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-020.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-021.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-022.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-023.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-024.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-025.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-026.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 117,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-027.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-028.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/background-size-vector-029.html"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/diagonal-percentage-vector-background.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--auto--omitted-width-percent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--auto--percent-width-nonpercent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--auto--percent-width-nonpercent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--auto--percent-width-omitted-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--auto--percent-width-omitted-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--auto--percent-width-percent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--auto--percent-width-percent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--auto-32px--nonpercent-width-nonpercent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--auto-32px--nonpercent-width-nonpercent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--auto-32px--nonpercent-width-omitted-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--auto-32px--nonpercent-width-omitted-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--auto-32px--nonpercent-width-percent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--auto-32px--nonpercent-width-percent-height.html"
@@ -1646,7 +1653,7 @@
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--auto-32px--omitted-width-nonpercent-height.html"
@@ -1660,21 +1667,21 @@
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--auto-32px--omitted-width-omitted-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--auto-32px--omitted-width-percent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--auto-32px--omitted-width-percent-height.html"
@@ -1688,98 +1695,98 @@
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--auto-32px--percent-width-nonpercent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--auto-32px--percent-width-omitted-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--auto-32px--percent-width-omitted-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--auto-32px--percent-width-percent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--auto-32px--percent-width-percent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--contain--height.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--contain--nonpercent-width-nonpercent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--contain--nonpercent-width-nonpercent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--contain--nonpercent-width-omitted-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--contain--nonpercent-width-omitted-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--contain--nonpercent-width-percent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--contain--nonpercent-width-percent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--contain--omitted-width-nonpercent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--contain--omitted-width-nonpercent-height.html"
@@ -1793,77 +1800,77 @@
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--contain--omitted-width-omitted-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--contain--omitted-width-percent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--contain--omitted-width-percent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 125,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--contain--percent-width-nonpercent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--contain--percent-width-nonpercent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--contain--percent-width-omitted-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--contain--percent-width-omitted-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--contain--percent-width-percent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--contain--percent-width-percent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--contain--width.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--cover--height.html"
@@ -1877,77 +1884,77 @@
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--cover--nonpercent-width-nonpercent-height-viewbox--crisp.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--cover--nonpercent-width-nonpercent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--cover--nonpercent-width-nonpercent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--cover--nonpercent-width-omitted-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--cover--nonpercent-width-omitted-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--cover--nonpercent-width-percent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--cover--nonpercent-width-percent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--cover--omitted-width-nonpercent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--cover--omitted-width-nonpercent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--cover--omitted-width-omitted-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--cover--omitted-width-omitted-height.html"
@@ -1961,91 +1968,91 @@
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--cover--omitted-width-percent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--cover--percent-width-nonpercent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--cover--percent-width-nonpercent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 110,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--cover--percent-width-omitted-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--cover--percent-width-omitted-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--cover--percent-width-percent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/tall--cover--percent-width-percent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--12px-auto--nonpercent-width-nonpercent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--12px-auto--nonpercent-width-nonpercent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 70,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--12px-auto--nonpercent-width-omitted-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--12px-auto--nonpercent-width-omitted-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 71,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--12px-auto--nonpercent-width-percent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 67,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--12px-auto--nonpercent-width-percent-height.html"
@@ -2059,840 +2066,840 @@
   },
   {
     "kind": "reftest",
-    "ms": 75,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--12px-auto--omitted-width-nonpercent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--12px-auto--omitted-width-omitted-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 71,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--12px-auto--omitted-width-omitted-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--12px-auto--omitted-width-percent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--12px-auto--omitted-width-percent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--12px-auto--percent-width-nonpercent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 70,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--12px-auto--percent-width-nonpercent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--12px-auto--percent-width-omitted-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--12px-auto--percent-width-omitted-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--12px-auto--percent-width-percent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--12px-auto--percent-width-percent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto--nonpercent-width-nonpercent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto--nonpercent-width-nonpercent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto--nonpercent-width-omitted-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto--nonpercent-width-omitted-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto--nonpercent-width-percent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto--nonpercent-width-percent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto--omitted-width-nonpercent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto--omitted-width-nonpercent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto--omitted-width-omitted-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto--omitted-width-omitted-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto--omitted-width-percent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto--omitted-width-percent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto--percent-width-nonpercent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto--percent-width-nonpercent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 75,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto--percent-width-omitted-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto--percent-width-omitted-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto--percent-width-percent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 73,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto--percent-width-percent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto-32px--nonpercent-width-nonpercent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto-32px--nonpercent-width-nonpercent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 66,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto-32px--nonpercent-width-omitted-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto-32px--nonpercent-width-omitted-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto-32px--nonpercent-width-percent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 73,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto-32px--nonpercent-width-percent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto-32px--omitted-width-nonpercent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto-32px--omitted-width-nonpercent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto-32px--omitted-width-omitted-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto-32px--omitted-width-omitted-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto-32px--omitted-width-percent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto-32px--omitted-width-percent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto-32px--percent-width-nonpercent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto-32px--percent-width-nonpercent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto-32px--percent-width-omitted-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto-32px--percent-width-omitted-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto-32px--percent-width-percent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--auto-32px--percent-width-percent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 65,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--contain--height.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--contain--nonpercent-width-nonpercent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--contain--nonpercent-width-nonpercent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--contain--nonpercent-width-omitted-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 70,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--contain--nonpercent-width-omitted-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 74,
+    "ms": 71,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--contain--nonpercent-width-percent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--contain--nonpercent-width-percent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 66,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--contain--omitted-width-nonpercent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--contain--omitted-width-nonpercent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 70,
+    "ms": 65,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--contain--omitted-width-omitted-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 65,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--contain--omitted-width-omitted-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--contain--omitted-width-percent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--contain--omitted-width-percent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--contain--percent-width-nonpercent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--contain--percent-width-nonpercent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--contain--percent-width-omitted-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--contain--percent-width-omitted-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--contain--percent-width-percent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--contain--percent-width-percent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--contain--width.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--cover--height.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--cover--nonpercent-width-nonpercent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--cover--nonpercent-width-nonpercent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 71,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--cover--nonpercent-width-omitted-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--cover--nonpercent-width-omitted-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--cover--nonpercent-width-percent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--cover--nonpercent-width-percent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--cover--omitted-width-nonpercent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--cover--omitted-width-nonpercent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 73,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--cover--omitted-width-omitted-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--cover--omitted-width-omitted-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--cover--omitted-width-percent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--cover--omitted-width-percent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--cover--percent-width-nonpercent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--cover--percent-width-nonpercent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--cover--percent-width-omitted-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--cover--percent-width-omitted-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 70,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--cover--percent-width-percent-height-viewbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/wide--cover--percent-width-percent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/zero-height-ratio-5px-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/zero-height-ratio-auto-5px.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/zero-height-ratio-auto-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 72,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/zero-height-ratio-contain.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/zero-height-ratio-cover.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/zero-ratio-no-dimensions-5px-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/zero-ratio-no-dimensions-auto-5px.html"
   },
   {
     "kind": "reftest",
-    "ms": 76,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/zero-ratio-no-dimensions-auto-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/zero-ratio-no-dimensions-contain.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/zero-ratio-no-dimensions-cover.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/zero-width-ratio-5px-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/zero-width-ratio-auto-5px.html"
   },
   {
     "kind": "reftest",
-    "ms": 68,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/zero-width-ratio-auto-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/zero-width-ratio-contain.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size/vector/zero-width-ratio-cover.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 116,
+    "ms": 123,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 114,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 122,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-013.html"
   },
   {
     "kind": "reftest",
-    "ms": 110,
+    "ms": 138,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-015.html"
   },
   {
     "kind": "reftest",
-    "ms": 76,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-016.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-017.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-018.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-019.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-020.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-021.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-025.html"
@@ -2906,203 +2913,203 @@
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 110,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-028.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 117,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-030.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-034.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-041.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-042.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-contain-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-contain-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-cover-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-cover-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-cover-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-one-value-1x1-image.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-percentage-root.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 105,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/background-size-with-negative-value.html"
   },
   {
     "kind": "reftest",
-    "ms": 348,
+    "ms": 447,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/bg-color-with-gradient.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-bottom-left-radius-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 74,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-bottom-left-radius-004.xht"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-bottom-left-radius-005.xht"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-bottom-left-radius-010.xht"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-bottom-left-radius-011.xht"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-bottom-left-radius-014.xht"
   },
   {
     "kind": "reftest",
-    "ms": 72,
+    "ms": 109,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-bottom-right-radius-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-bottom-right-radius-004.xht"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 115,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-bottom-right-radius-010.xht"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-bottom-right-radius-011.xht"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-bottom-right-radius-014.xht"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-bottom-width-medium.html"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-bottom-width-thick.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-bottom-width-thin.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-002.html"
@@ -3116,175 +3123,175 @@
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-013.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-017.xht"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-018.xht"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-019.xht"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 68,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-020.xht"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-021.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-calc.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-displayed-with-transparent-border-color.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-image-type-001.htm"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-image-type-002.htm"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 124,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-image-type-004.htm"
   },
   {
     "kind": "reftest",
-    "ms": 124,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-image-type-005.htm"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-outset-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-outset-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-002.htm"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-004.htm"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 67,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-repeat-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-round-003.html"
@@ -3298,35 +3305,35 @@
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-round-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 76,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-round-stretch-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-round.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-space-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-space-1.html"
@@ -3347,77 +3354,77 @@
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-space-3.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-space-4-ref-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 155,
+    "ms": 140,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-space-4.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-space-5-ref-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 160,
+    "ms": 154,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-space-5.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-space-6.html"
   },
   {
     "kind": "reftest",
-    "ms": 111,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-space-7.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-space-8.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 114,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-space-9.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-stretch-round-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 115,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-round-and-stretch.html"
@@ -3431,217 +3438,217 @@
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-shorthand-002.htm"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-shorthand-003.htm"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-slice-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-slice-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 69,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-slice-003.xht"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-slice-004.htm"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-slice-005.htm"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-slice-006.htm"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-slice-007.htm"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 117,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-slice-fill-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-slice-fill-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-slice-fill-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-slice-percentage.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-space-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-width-001.htm"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-width-005.xht"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-width-006.xht"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-width-007.xht"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-width-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-width-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-width-should-extend-to-padding.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-left-width-medium.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-left-width-thick.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-left-width-thin.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-radius-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-radius-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-radius-003.xht"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-radius-004.xht"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-radius-005.xht"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-radius-006.xht"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-radius-007.xht"
@@ -3655,189 +3662,189 @@
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 75,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-radius-009.xht"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-radius-010.xht"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-radius-011.xht"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 72,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-radius-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-radius-013.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-radius-clip-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 288,
+    "ms": 262,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-radius-clipping-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-radius-clipping-with-transform-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 321,
+    "ms": 273,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-radius-dynamic-from-no-radius.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 71,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-radius-horizontal-value-is-zero.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-radius-shorthand-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-right-width-medium.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-right-width-thick.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-right-width-thin.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-top-left-radius-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-top-left-radius-004.xht"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-top-left-radius-005.xht"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-top-left-radius-010.xht"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-top-left-radius-011.xht"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-top-left-radius-014.xht"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-top-right-radius-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-top-right-radius-004.xht"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-top-right-radius-005.xht"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-top-right-radius-010.xht"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-top-right-radius-011.xht"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-top-right-radius-014.xht"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-top-width-medium.html"
@@ -3851,189 +3858,189 @@
   },
   {
     "kind": "reftest",
-    "ms": 119,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-top-width-thin.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 63,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-width-pixel-snapping-001-a.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-width-pixel-snapping-001-b.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-width-small-values-001-a.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-width-small-values-001-b.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-width-small-values-001-c.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-width-small-values-001-d.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-width-small-values-001-e.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/box-shadow-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/box-shadow-029.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/box-shadow-039.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 75,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/box-shadow-040.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/box-shadow-041.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 73,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/box-shadow-042.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/box-shadow-body.html"
   },
   {
     "kind": "reftest",
-    "ms": 119,
+    "ms": 113,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/box-shadow-border-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 92,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/box-shadow-currentcolor.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/box-shadow-inset-without-border-radius.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/box-shadow-invalid-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 102,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/box-shadow-multiple-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/box-shadow-outset-without-border-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/box-shadow-overlapping-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/box-shadow-overlapping-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/box-shadow-overlapping-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 111,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/box-shadow-overlapping-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/box-shadow-table-border-collapse-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 156,
+    "ms": 129,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/box-shadow-table-row-display.html"
@@ -4047,210 +4054,210 @@
   },
   {
     "kind": "reftest",
-    "ms": 344,
+    "ms": 276,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/color-mix-currentcolor-background-repaint-parent.html"
   },
   {
     "kind": "reftest",
-    "ms": 284,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/color-mix-currentcolor-border-repaint-parent.html"
   },
   {
     "kind": "reftest",
-    "ms": 442,
+    "ms": 398,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/color-mix-currentcolor-outline-repaint-parent.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/css-border-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 549,
+    "ms": 655,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/css-box-shadow-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/css3-background-clip-border-box.html"
   },
   {
     "kind": "reftest",
-    "ms": 110,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/css3-background-clip-content-box.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/css3-background-clip-padding-box.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/css3-background-clip.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/css3-background-origin-border-box.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/css3-background-origin-content-box.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/css3-background-origin-padding-box.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/css3-background-size-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/css3-background-size-contain.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/css3-background-size.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/css3-border-image-repeat-stretch.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/css3-border-image-source.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/css3-box-shadow.html"
   },
   {
     "kind": "reftest",
-    "ms": 332,
+    "ms": 408,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/currentcolor-border-repaint-parent.html"
   },
   {
     "kind": "reftest",
-    "ms": 272,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/document-canvas-remove-body.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/fieldset-inset-shadow.html"
   },
   {
     "kind": "reftest",
-    "ms": 277,
+    "ms": 400,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/hidpi/simple-bg-color.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/inline-background-rtl-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/inner-border-non-renderable.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/inset-box-shadow-scroll.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/inset-box-shadow-stacking-context-scroll.html"
   },
   {
     "kind": "reftest",
-    "ms": 117,
+    "ms": 112,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/order-of-images.htm"
   },
   {
     "kind": "reftest",
-    "ms": 294,
+    "ms": 303,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/scroll-positioned-multiple-background-images.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/subpixel-repeat-no-repeat-mix.html"
   },
   {
     "kind": "reftest",
-    "ms": 488,
+    "ms": 472,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-backgrounds/table-cell-background-local.html"

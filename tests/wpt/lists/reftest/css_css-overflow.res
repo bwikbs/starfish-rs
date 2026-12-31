@@ -491,7 +491,7 @@ http://web-platform.test:8000/css/css-overflow/single-axis-overflow-clip-rtl.htm
 http://web-platform.test:8000/css/css-overflow/single-axis-overflow-scroll-to-clip.html
 http://web-platform.test:8000/css/css-overflow/table-max-content-with-scrollable-descendant.html
 http://web-platform.test:8000/css/css-overflow/text-overflow-ellipsis-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/text-overflow-ellipsis-002.html
+http://web-platform.test:8000/css/css-overflow/text-overflow-ellipsis-002.html
 http://web-platform.test:8000/css/css-overflow/text-overflow-ellipsis-003.html
 http://web-platform.test:8000/css/css-overflow/text-overflow-ellipsis-changing-scroll.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/text-overflow-ellipsis-editable-div-with-caret.html

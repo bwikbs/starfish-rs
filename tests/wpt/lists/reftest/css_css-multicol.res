@@ -263,7 +263,7 @@ http://web-platform.test:8000/css/css-multicol/multicol-overflowing-001.xht
 http://web-platform.test:8000/css/css-multicol/multicol-reduce-000.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-000.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-rule-002.xht
+http://web-platform.test:8000/css/css-multicol/multicol-rule-002.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-003.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-004.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-color-001.xht
@@ -274,7 +274,7 @@ http://web-platform.test:8000/css/css-multicol/multicol-rule-dotted-000.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-double-000.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-fraction-001.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-fraction-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-rule-fraction-003.xht
+http://web-platform.test:8000/css/css-multicol/multicol-rule-fraction-003.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-groove-000.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-hidden-000.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-inset-000.xht
@@ -286,15 +286,15 @@ http://web-platform.test:8000/css/css-multicol/multicol-rule-nested-balancing-00
 http://web-platform.test:8000/css/css-multicol/multicol-rule-none-000.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-outset-000.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-percent-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-rule-px-001.xht
+http://web-platform.test:8000/css/css-multicol/multicol-rule-px-001.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-ridge-000.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-samelength-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-rule-shorthand-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-rule-shorthand-2.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-solid-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-rule-stacking-001.xht
+http://web-platform.test:8000/css/css-multicol/multicol-rule-stacking-001.xht
 http://web-platform.test:8000/css/css-multicol/multicol-scroll-content.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-shorthand-001.xht
+http://web-platform.test:8000/css/css-multicol/multicol-shorthand-001.xht
 http://web-platform.test:8000/css/css-multicol/multicol-span-000.xht
 http://web-platform.test:8000/css/css-multicol/multicol-span-all-001.xht
 http://web-platform.test:8000/css/css-multicol/multicol-span-all-002.xht
@@ -365,7 +365,7 @@ http://web-platform.test:8000/css/css-multicol/multicol-span-all-margin-003.html
 http://web-platform.test:8000/css/css-multicol/multicol-span-all-margin-bottom-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-span-all-margin-nested-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-span-all-margin-nested-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-span-all-margin-nested-firstchild-001.xht
+http://web-platform.test:8000/css/css-multicol/multicol-span-all-margin-nested-firstchild-001.xht
 http://web-platform.test:8000/css/css-multicol/multicol-span-all-restyle-001.html
 http://web-platform.test:8000/css/css-multicol/multicol-span-all-restyle-002.html
 http://web-platform.test:8000/css/css-multicol/multicol-span-all-restyle-003.html

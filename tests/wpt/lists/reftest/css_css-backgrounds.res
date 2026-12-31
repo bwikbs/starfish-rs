@@ -102,7 +102,7 @@ http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-inli
 http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-multi-line.html
 http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-multiline-background-image.html
 http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-multiline-linebreak.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-on-body-not-propagated-to-root.html
+http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-on-body-not-propagated-to-root.html
 http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-on-body-propagated-to-root.html
 http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-on-body-scroll.html
 http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-on-root.html

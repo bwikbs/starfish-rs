@@ -264,10 +264,10 @@ pub(crate) fn align_fraction(align: TextAlign, dir: Direction) -> f32 {
         TextAlign::Right => 1.0,
         TextAlign::Center => 0.5,
         // A line that is not justified stays at its start.
-        TextAlign::Start | TextAlign::Justify if dir == Direction::Rtl => 1.0,
-        TextAlign::Start | TextAlign::Justify => 0.0,
         TextAlign::End if dir == Direction::Rtl => 0.0,
         TextAlign::End => 1.0,
+        _ if dir == Direction::Rtl => 1.0,
+        _ => 0.0,
     }
 }
 
@@ -720,10 +720,8 @@ fn break_opportunities(
     };
     let half = |i: &CollectedItem| matches!(i, CollectedItem::Word { half: true, .. });
     let between = |a: &CollectedItem, b: &CollectedItem| match (a, b) {
-        // E108-M6: text that wraps anywhere may break where it starts or ends.
-        // shortcut: always, not only when the line has no other break; make
-        // it a last resort when a page shows the difference.
-        // (E140-M2: not beside a mark that is a word only because it is half width.)
+        // `line-break: anywhere`. (E140-M2: not beside a mark that is a word only because it
+        // is half width.)
         _ if (anywhere(a) || anywhere(b)) && !half(a) && !half(b) => true,
         (CollectedItem::Word { text: ta, .. }, CollectedItem::Word { text: tb, .. }) => {
             let (Some(p), Some(c)) = (ta.chars().next_back(), tb.chars().next()) else { return true };
@@ -734,14 +732,23 @@ fn break_opportunities(
                 (LineBreak::Loose, _) | (_, LineBreak::Loose) => LineBreak::Loose,
                 _ => LineBreak::Normal,
             };
-            let strict = line_break == LineBreak::Strict;
+            // E211-M5: after such a space, not before it.
+            if other_space(p) {
+                return !glues(p) && !glues(c) && (other_space(c) || c == ' ' || break_all_between(p, c, line_break));
+            }
+            if other_space(c) && p != ' ' {
+                return false;
+            }
             cjk_break(p, c, line_break) && !(keep_all && letters(p, c))
                 // E140-M5: as within a word.
                 || p == '\u{ad}'
                 || word_break(ta.chars().rev().nth(1), p, c)
                 // E118-M4: where `break-all` may split a word.
-                || (wa == WordBreak::BreakAll || wb == WordBreak::BreakAll) && break_all_between(p, c, strict)
+                || (wa == WordBreak::BreakAll || wb == WordBreak::BreakAll) && break_all_between(p, c, line_break)
         }
+        // E211-M3: beside an atomic inline all but U+00A0 of these keep the line (CSS Text 3 §5.1).
+        (CollectedItem::Word { text, .. }, _) => !text.ends_with(glues),
+        (_, CollectedItem::Word { text, .. }) => !text.starts_with(glues),
         _ => true,
     };
     // E120-M3: a space wraps by the `white-space` of its run; elsewhere it is
@@ -945,7 +952,8 @@ fn collect_segment(
     // can wrap between them (zero-width: only the first unit carries spaces).
     let mk_word = |c: &mut Collector, text: String, mut spaces: u16, from: Option<BoxStyleRef>| {
         let mut from = from.filter(|f| *f != child.style);
-        for unit in cjk_units(text, style.word_break, style.line_break) {
+        let units = cjk_units(text, style.word_break, style.line_break);
+        for unit in units.into_iter().flat_map(|u| space_units(u, ws)) {
             c.out.push(CollectedItem::Word {
                 text: unit,
                 style_ref: child.style.clone(),
@@ -1001,7 +1009,15 @@ fn collect_segment(
         let mut buf = String::new();
         let mut emitted = false;
         for ch in seg.chars() {
-            if ch == ' ' {
+            if ch == ' ' && ws == WhiteSpace::BreakSpaces {
+                // E211-M4: each is a word of its own, which takes room and ends a line.
+                if !buf.is_empty() {
+                    mk_word(c, std::mem::take(&mut buf), spaces, None);
+                    spaces = 0;
+                }
+                mk_word(c, " ".into(), std::mem::take(&mut spaces), None);
+                emitted = true;
+            } else if ch == ' ' {
                 if !buf.is_empty() {
                     mk_word(c, std::mem::take(&mut buf), spaces, None);
                     emitted = true;
@@ -1049,25 +1065,23 @@ fn collect_segment(
 // these units; add inter-character gaps when justified CJK text is needed.
 // E118-M3: `line-break: anywhere` splits every character, combining marks,
 // joiners and variation selectors kept with the one before.
-// shortcut: not whole grapheme clusters (emoji sequences, Indic conjuncts
-// split); segment by UAX #29 when a page shows it.
 fn cjk_units(word: String, word_break: WordBreak, line_break: LineBreak) -> Vec<String> {
     let loose = line_break == LineBreak::Loose;
     let anywhere = line_break == LineBreak::Anywhere;
-    let attached =
-        |c: char| matches!(c, '\u{300}'..='\u{36F}' | '\u{200D}' | '\u{FE00}'..='\u{FE0F}');
     let keep_all = word_break == WordBreak::KeepAll;
     let split_cjk = keep_all || matches!(word_break, WordBreak::Normal | WordBreak::BreakWord);
     let breakable = |c: char| is_cjk(c) || loose && matches!(c, '‥' | '…');
-    if !(anywhere || split_cjk && word.chars().any(breakable)) {
+    if word.is_empty() || !(anywhere || split_cjk && word.chars().any(breakable)) {
         return vec![word];
+    }
+    if anywhere {
+        return clusters(&word);
     }
     let mut units = Vec::new();
     let mut start = 0;
     let mut prev: Option<char> = None;
     for (i, ch) in word.char_indices() {
         let split = match prev {
-            _ if anywhere => !attached(ch),
             Some(p) => cjk_break(p, ch, line_break) && !(keep_all && letters(p, ch)),
             None => false,
         };
@@ -1079,6 +1093,63 @@ fn cjk_units(word: String, word_break: WordBreak, line_break: LineBreak) -> Vec<
     }
     units.push(word[start..].to_string());
     units
+}
+
+/// E211-M8: what is one letter for the reader (UAX #29): marks, emoji sequences and
+/// conjuncts are not parted.
+// shortcut: without the prepended marks and Hangul made of jamo; use a segmenter when a
+// page parts those.
+fn clusters(word: &str) -> Vec<String> {
+    use unicode_properties::{GeneralCategoryGroup, UnicodeGeneralCategory};
+    let flag = |c: char| matches!(c, '\u{1F1E6}'..='\u{1F1FF}');
+    let virama = |c: char| {
+        matches!(c, '\u{94D}' | '\u{9CD}' | '\u{ACD}' | '\u{B4D}' | '\u{C4D}' | '\u{D4D}' | '\u{1039}' | '\u{17D2}')
+    };
+    let mut out: Vec<String> = Vec::new();
+    for c in word.chars() {
+        let mark = c.general_category_group() == GeneralCategoryGroup::Mark
+            || matches!(c, '\u{200D}' | '\u{1F3FB}'..='\u{1F3FF}');
+        let joins = |u: &&mut String| {
+            let p = u.chars().next_back().unwrap();
+            mark || p == '\u{200D}' && !c.is_alphanumeric()
+                || virama(p) && c.is_alphabetic()
+                || flag(p) && flag(c) && u.chars().count() == 1
+        };
+        match out.last_mut().filter(joins) {
+            Some(u) => u.push(c),
+            None => out.push(c.into()),
+        }
+    }
+    out
+}
+
+/// E211-M5: the space separators beside U+0020 and U+00A0 (CSS Text 3 §4.3.2).
+fn other_space(c: char) -> bool {
+    matches!(c, '\u{1680}' | '\u{2000}'..='\u{200A}' | '\u{202F}' | '\u{205F}' | '\u{3000}')
+}
+
+/// E211-M5: whether `text` hangs at the end of a line, or preserved spaces with no text.
+fn hangs(text: &str, ws: WhiteSpace) -> bool {
+    text.chars().all(|c| other_space(c) || c == '\u{200B}')
+        && !matches!(ws, WhiteSpace::Pre | WhiteSpace::BreakSpaces)
+        && (!text.is_empty() || ws == WhiteSpace::PreWrap)
+}
+
+/// E211-M5: `unit` with its runs of [`other_space`] apart: they hang at the end of a line,
+/// or with `break-spaces` each ends one.
+fn space_units(unit: String, ws: WhiteSpace) -> Vec<String> {
+    if ws == WhiteSpace::Pre || !unit.contains(other_space) {
+        return vec![unit];
+    }
+    let mut out: Vec<String> = Vec::new();
+    for c in unit.chars() {
+        let same = |p: char| other_space(p) == other_space(c) && !(other_space(c) && ws == WhiteSpace::BreakSpaces);
+        match out.last_mut().filter(|u| u.chars().next_back().is_some_and(same)) {
+            Some(u) => u.push(c),
+            None => out.push(c.into()),
+        }
+    }
+    out
 }
 
 /// E151-M11: `word-break: keep-all` keeps letters together, not what is around
@@ -1127,12 +1198,13 @@ fn loose_starter(c: char) -> bool {
             | '・' | '：' | '；' | '･' | '‼' | '⁇' | '⁈' | '⁉' | '！' | '？'
             | '℃' | '％' | '￠' | '°' | '‰' | '%' | '¢' | '′' | '″' | '‥' | '…'
             | '\u{2035}' | '℉' | '\u{FE6A}' // E140-M5
+            | '\u{2010}' | '\u{2013}' // E211-M8
     )
 }
 
 /// E88-M2: ideographs, kana, Hangul syllables, CJK symbols and fullwidth forms.
 /// Conjoining Hangul jamo (U+1100…) are left out so they stay with their syllable.
-fn is_cjk(c: char) -> bool {
+pub(crate) fn is_cjk(c: char) -> bool {
     matches!(
         c,
         // radicals, CJK symbols & punctuation, kana, bopomofo, compatibility
@@ -1178,13 +1250,25 @@ fn cjk_no_break_before(c: char, strict: bool) -> bool {
 /// PR), on top of the CJK rules.
 // shortcut: a hand-picked ASCII subset of those classes; use the full class
 // table with the rest of UAX #14.
-fn break_all_between(p: char, c: char, strict: bool) -> bool {
+fn break_all_between(p: char, c: char, line_break: LineBreak) -> bool {
+    let strict = line_break == LineBreak::Strict;
+    if line_break == LineBreak::Loose && loose_starter(c) {
+        return true; // E211-M8
+    }
     !cjk_no_break_before(c, strict)
         && !cjk_no_break_after(p)
-        && !matches!(c, ')' | ']' | '}' | '!' | '?' | ',' | '.' | ':' | ';' | '/' | '\u{1361}')
+        && !matches!(c, ' ' | ')' | ']' | '}' | '!' | '?' | ',' | '.' | ':' | ';' | '/' | '\u{1361}' | '\u{2010}' | '\u{2013}')
         && !matches!(p, '(' | '[' | '{' | '$' | '+' | '\\')
-        // GL / WJ: no break on either side.
-        && ![p, c].iter().any(|g| matches!(g, '\u{A0}' | '\u{2007}' | '\u{202F}' | '\u{2060}' | '\u{FEFF}'))
+        && ![p, c].iter().any(|&g| g == '\u{A0}' || glues(g))
+}
+
+/// E211-M3: no line breaks beside it (UAX #14 GL, WJ and ZWJ), U+00A0 left out.
+fn glues(c: char) -> bool {
+    matches!(
+        c,
+        '\u{34F}' | '\u{F08}' | '\u{F0C}' | '\u{F12}' | '\u{180E}' | '\u{2007}' | '\u{200D}' | '\u{2011}'
+            | '\u{202F}' | '\u{2060}' | '\u{FEFF}'
+    )
 }
 
 /// E88-M2 kinsoku: never ends a line — opening punctuation (UAX #14 OP subset)
@@ -1415,6 +1499,12 @@ fn word_break(before: Option<char>, p: char, c: char) -> bool {
         matches!(c, '\u{E40}'..='\u{E44}' | '\u{EC0}'..='\u{EC4}' | '\u{1039}' | '\u{17D2}')
     };
     match p {
+        // E211-M8: the Tibetan and Ethiopic marks between syllables or words.
+        '\u{F0B}' | '\u{1361}' => c.is_alphabetic(),
+        // E211-M3: a zero width space is where a line may break (UAX #14 ZW), not before it.
+        // (E211-M4: a space in a word is one of `break-spaces`.)
+        _ if matches!(c, '\u{200B}' | ' ') && p != ' ' => false,
+        '\u{200B}' | ' ' => true,
         '-' => before.is_some_and(char::is_alphanumeric) && c.is_alphabetic(),
         '\u{2010}' | '\u{2012}'..='\u{2014}' | '\u{58A}' | '\u{1680}' | '\u{E5A}' | '\u{E5B}'
         | '\u{17D4}' | '\u{17D5}' | '\u{17D8}' | '\u{17DA}' => c.is_alphanumeric(),
@@ -1451,8 +1541,12 @@ fn word_pieces(word: &str, soft: bool) -> Vec<(String, bool)> {
 
 /// E140-M5: what a line that breaks at a soft hyphen ends in: U+2010 when the font
 /// has it (CSS Text 3 §5.4).
-fn hyphen_of(m: &dyn TextMeasurer, q: &FontQuery) -> char {
-    if m.fallback_metrics("\u{2010}", q).is_empty() { '\u{2010}' } else { '-' }
+fn hyphen_of<'a>(m: &dyn TextMeasurer, style: &'a ComputedStyle, q: &FontQuery) -> &'a str {
+    match &style.hyphenate_character {
+        Some(s) => s,
+        None if m.fallback_metrics("\u{2010}", q).is_empty() => "\u{2010}",
+        None => "-",
+    }
 }
 
 /// E140-M5: the soft hyphen that ends the last word of `line` shows.
@@ -1467,7 +1561,7 @@ fn end_in_hyphen(
         let style = lookup_style(style_ref, styled, style);
         let feats = style.run_features(*half);
         let q = font_query(style, &feats);
-        text.push(hyphen_of(m, &q));
+        text.push_str(hyphen_of(m, style, &q));
         *width = m.measure(text, &q);
     }
 }
@@ -1720,10 +1814,11 @@ pub(crate) fn drop_percent(l: &Length, cbh: Option<f32>) -> Length {
 /// E22-M2 justify: distribute `slack` px evenly across the line's inter-word
 /// gaps. A gap is before an item (not the first) with a space there. The accumulated
 /// shift is added to that word and every item after it (in visual order), so the
-/// last fragment's right edge reaches the line's available extent.
-fn justify_line(line: &mut [PlacedItem], slack: f32) {
+/// last fragment's right edge reaches the line's available extent. `false`: there is no gap.
+/// (E211-M8: or before the first one, if the line, which begins at `start`, has preserved spaces there.)
+fn justify_line(line: &mut [PlacedItem], start: f32, slack: f32) -> bool {
     if slack <= 0.0 {
-        return;
+        return true;
     }
     // E140-M7: what is before a preserved tab stays, for the tab stops to line up
     // (CSS Text 3 §6.4.1).
@@ -1736,34 +1831,23 @@ fn justify_line(line: &mut [PlacedItem], slack: f32) {
     let spaced = |i: &PlacedItem| {
         matches!(i, PlacedItem::Word { space_from: Some(_), .. } | PlacedItem::Atomic { space_from: Some(_), .. })
     };
-    let gap_count = line.iter().skip(1).filter(|i| spaced(i)).count();
+    let leads = after == 0 && matches!(line.first(), Some(PlacedItem::Word { x, .. }) if *x > start + 0.01);
+    let gap = |(at, i): &(usize, &PlacedItem)| (*at > 0 || leads) && spaced(i);
+    let gap_count = line.iter().enumerate().filter(gap).count();
     if gap_count == 0 {
-        return;
+        return false;
     }
     let extra = slack / gap_count as f32;
     let mut cum = 0.0f32;
     for (i, item) in line.iter_mut().enumerate() {
-        if i > 0 && spaced(item) {
+        if (i > 0 || leads) && spaced(item) {
             cum += extra;
         }
         match item {
             PlacedItem::Word { x, .. } | PlacedItem::Atomic { x, .. } => *x += cum,
         }
     }
-}
-
-/// E67-M1 balance guard: true when the first line's band has no float inset
-/// (the full inline extent `avail` is usable). Balancing across float-narrowed bands is
-/// a non-goal.
-fn band_inset_free(
-    floats: &FloatContext,
-    origin: Rect,
-    band_h: f32,
-    avail: f32,
-) -> bool {
-    let left = floats.left_offset(origin.y, band_h, origin.x);
-    let right = floats.right_offset(origin.y, band_h, origin.x + avail);
-    left == 0.0 && right == 0.0
+    true
 }
 
 /// E67-M1 balance lower bound: the widest single unbreakable item (word/atomic)
@@ -1963,18 +2047,32 @@ pub(crate) fn layout_inline(
         _ => None,
     };
 
-    // E22-M2 text-indent: applies to the first line only. `%` resolves against
-    // the containing block's content inline-extent (`avail`). When non-zero, push
-    // the first line's start in (and shrink its available width) by the indent;
-    // every subsequent line is re-banded by `commit_line` without the indent.
+    // E22-M2 text-indent: the first line starts that much later. `%` resolves against
+    // the containing block's content inline-extent (`avail`). E211-M8: `each-line`: also one
+    // after a forced break; `hanging`: all other lines in place of those.
     let text_indent = container_style.text_indent.resolve(avail);
+    let (hanging, each_line) = container_style.text_indent_on;
+    let indent_of = |line: usize, after_break: bool| {
+        if (line == 0 || each_line && after_break) != hanging { text_indent } else { 0.0 }
+    };
 
     // Soft-wrap is allowed only when the container's white-space wraps (§2.3)
     // and `text-wrap-mode` is not `nowrap` (E67-M3: text_wrap == Nowrap).
-    let wraps = container_style.white_space.wraps() && container_style.text_wrap != TextWrap::Nowrap;
+    // E211-M6: or that of an inline box in it (`may_break` tells where).
+    let lets_wrap = |s: &ComputedStyle| s.white_space.wraps() && s.text_wrap != TextWrap::Nowrap;
+    let wraps = lets_wrap(&container_style)
+        || items.iter().any(|i| {
+            let run = match i {
+                CollectedItem::Word { style_ref, .. } | CollectedItem::Tab { style_ref, .. } => Some(style_ref),
+                _ => None,
+            };
+            [run, space_of_item(i)].into_iter().flatten().any(|r| lets_wrap(lookup_style(r, styled, &container_style)))
+        });
     // E22-M1 line-breaking controls.
     let word_break = container_style.word_break;
-    let tab_size = container_style.tab_size;
+    let block_feats = container_style.effective_font_features();
+    let block_font = font_query(&container_style, &block_feats);
+    let half_ch = m.measure("0", &block_font) / 2.0;
 
     // E108-M7: where a line may break, and the width of what is stuck to the end
     // of each item.
@@ -1982,11 +2080,7 @@ pub(crate) fn layout_inline(
     let anywhere = |i: &CollectedItem| match i {
         CollectedItem::Word { style_ref, .. } => {
             let style = lookup_style(style_ref, styled, &container_style);
-            let wraps_anywhere = style.line_break == LineBreak::Anywhere; // E118-M3
-            wraps_anywhere
-                || style.overflow_wrap == OverflowWrap::Anywhere
-                // E140-M6: not for the min-content width (CSS Text 3 §5.5).
-                || style.overflow_wrap == OverflowWrap::BreakWord && !at_min
+            style.line_break == LineBreak::Anywhere // E118-M3
         }
         _ => false,
     };
@@ -1998,16 +2092,24 @@ pub(crate) fn layout_inline(
         _ => (word_break, container_style.line_break),
     };
     let ws_wraps = |r: Option<&BoxStyleRef>| {
-        r.is_none_or(|r| {
-            lookup_style(r, styled, &container_style)
-                .white_space
-                .wraps()
-        })
+        lets_wrap(r.map_or(&container_style, |r| lookup_style(r, styled, &container_style)))
     };
-    let may_break = break_opportunities(&items, &atomics, &anywhere, &text, &ws_wraps);
+    let mut may_break = break_opportunities(&items, &atomics, &anywhere, &text, &ws_wraps);
+    // E211-M6: with `break-spaces` a tab stays with the text before it.
+    for (i, pair) in items.windows(2).enumerate() {
+        may_break[i] |= pair.iter().any(|i| matches!(i, CollectedItem::ForcedBreak));
+        if let [CollectedItem::Word { text, .. }, CollectedItem::Tab { style_ref, .. }] = pair {
+            let ws = lookup_style(style_ref, styled, &container_style).white_space;
+            may_break[i] &= ws != WhiteSpace::BreakSpaces || text.ends_with(|c| c == ' ' || other_space(c));
+        }
+    }
     let mut stuck = vec![0.0_f32; items.len()];
     for i in (1..items.len()).rev().filter(|i| wraps && !may_break[*i - 1]) {
         let width = match &items[i] {
+            // (E211-M5: what hangs.)
+            CollectedItem::Word { text, style_ref, .. }
+                if !text.is_empty() && stuck[i] == 0.0
+                    && hangs(text, lookup_style(style_ref, styled, &container_style).white_space) => 0.0,
             CollectedItem::Word { text, style_ref, spaces_before, half, .. } => {
                 let style = lookup_style(style_ref, styled, &container_style);
                 let space = if *spaces_before > 0 { space_of(style_ref) } else { 0.0 };
@@ -2016,10 +2118,18 @@ pub(crate) fn layout_inline(
             }
             // (The space a box ends with hangs.)
             CollectedItem::Atomic { width, .. } => *width,
+            CollectedItem::Tab { .. } => half_ch,
             _ => 0.0,
         };
         stuck[i - 1] = width + stuck[i];
     }
+    // E211-M8: a word that may break anywhere if nothing else can break the line lets it
+    // break before and after itself, too.
+    let last_resort = |i: &CollectedItem| match i {
+        CollectedItem::Word { style_ref, .. } => breaks_inside(lookup_style(style_ref, styled, &container_style), at_min),
+        _ => false,
+    };
+    let loose: Vec<bool> = items.windows(2).map(|p| last_resort(&p[0]) || last_resort(&p[1])).collect();
 
     // E140-M2: the widths of the closing mark at the end of what `item` cannot be
     // parted from, and the item that is.
@@ -2053,9 +2163,11 @@ pub(crate) fn layout_inline(
         let y = origin.y + y;
         (floats.left_offset(y, h, origin.x), floats.right_offset(y, h, origin.x + width))
     };
+    // E211-M7: `wrap_avail` is that of each paragraph (what a forced break ends); the last
+    // one goes for those after it, too.
     let break_lines = |floats: &FloatContext,
                        atomics: &[LayoutBox],
-                       wrap_avail: f32,
+                       wrap_avail: &[f32],
                        items: Vec<CollectedItem>|
      -> (Vec<Line>, f32) {
         first_end.set(None);
@@ -2065,28 +2177,26 @@ pub(crate) fn layout_inline(
         // to `origin.x`.
         let mut lines: Vec<Line> = Vec::new();
         let mut cur: Vec<PlacedItem> = Vec::new();
-        let mut cursor_x = 0.0f32;
+        let mut cursor_x;
         let mut line_y = 0.0f32;
 
         // Band for the current (in-progress) line.
+        let paragraph = std::cell::Cell::new(0);
+        let forced = std::cell::Cell::new(false); // the line before ended in a forced break
         let band = |line: usize, y: &mut f32| -> (f32, f32) {
+            let wrap_avail = wrap_avail[paragraph.get().min(wrap_avail.len() - 1)];
             let (least, h) = spot(line);
             *y = y.max(least);
             let (left_inset, right_inset) = insets(floats, *y, h, wrap_avail);
             let line_avail = (wrap_avail - left_inset - right_inset).max(0.0);
-            (left_inset, line_avail)
+            // E134-M5: the indent is at the start of the line, the right in `rtl`.
+            let indent = indent_of(line, forced.get());
+            let start = if container_style.direction == Direction::Rtl { 0.0 } else { indent };
+            (left_inset + start, if indent == 0.0 { line_avail } else { (line_avail - indent).max(0.0) })
         };
         let (mut line_start, mut line_avail) = band(0, &mut line_y);
 
-        // text-indent: first line only (see above).
-        if text_indent != 0.0 {
-            // E134-M5: at the start of the line, which is the right in `rtl`.
-            if container_style.direction != Direction::Rtl {
-                line_start += text_indent;
-            }
-            line_avail = (line_avail - text_indent).max(0.0);
-            cursor_x = line_start;
-        }
+        cursor_x = line_start;
 
         // A per-space advance (incl. word-spacing) carried onto PlacedItem::Word.
         let mut commit_line = |cur: &mut Vec<PlacedItem>,
@@ -2135,6 +2245,8 @@ pub(crate) fn layout_inline(
                 deco_ys,
             });
             *line_y += height;
+            paragraph.set(paragraph.get() + forced_end as usize);
+            forced.set(forced_end);
             let (s, a) = band(lines.len(), line_y);
             *line_start = s;
             *line_avail = a;
@@ -2143,6 +2255,7 @@ pub(crate) fn layout_inline(
         let items_empty = items.is_empty();
         let count = items.len();
         let mut wrapped = false; // E115-M5: the line was just ended before this item
+        let mut chain_w = 0.0f32;
         let mut ends_soft = false; // E140-M5: a soft hyphen is before this item
         let mut before: Option<(char, BoxStyleRef)> = None; // E158-M3: the last item, a word
         for (item_i, item) in items.into_iter().enumerate() {
@@ -2181,40 +2294,34 @@ pub(crate) fn layout_inline(
         // Tab: advance the cursor to the next tab stop (E22-M1 tab-size). Emitted
         // only in preserve white-space modes; rendered as an empty filler run so
         // the next word starts at the stop.
-        if let CollectedItem::Tab {
-            style_ref,
-            font_size,
-            letter_spacing,
-            word_spacing,
-        } = &item
+        if let CollectedItem::Tab { style_ref, .. } = &item
         {
             let style = match style_ref {
                 BoxStyleRef::Node(id) | BoxStyleRef::Anonymous(id) => styled.get(*id),
                 BoxStyleRef::Generated { origin, side } => styled.pseudo_style(*origin, side.clone()),
             };
             let style = style.unwrap_or(&container_style);
-            let feats = style.effective_font_features(); // E46-M2
-            let q = FontQuery {
-                family: &style.font_family,
-                style: style.font_style,
-                weight: style.font_weight,
-                size: *font_size,
-                letter_spacing: *letter_spacing,
-                word_spacing: *word_spacing,
-                features: &feats,
-                kerning: style.font_kerning,
-                variations: style.font_variations(), // E46-M3
-            };
-            let tab_w = match tab_size {
-                TabSize::Number(n) => n * m.measure("0", &q).max(1.0),
+            // E211-M6: it goes by the spaces of the block, from the start of its content, and
+            // is half a character wide or more (CSS Text 3 §4.2).
+            let tab_w = match style.tab_size {
+                TabSize::Number(n) => n * m.measure(" ", &block_font),
                 TabSize::Px(p) => p,
+            };
+            let ltr = container_style.direction == Direction::Ltr;
+            let next = |line_start: f32, from: f32| {
+                let zero = if ltr { 0.0 } else { line_start };
+                let stop = zero + ((from - zero + half_ch) / tab_w).ceil() * tab_w;
+                if tab_w > 0.01 { stop } else { from }
+            };
+            let mut from = if cur.is_empty() { line_start } else { cursor_x };
+            let mut stop = next(line_start, from);
+            // With `break-spaces` it does not hang.
+            let fits = stop <= line_start + line_avail + FITS;
+            if wraps && !fits && !cur.is_empty() && may_break[item_i - 1] && style.white_space == WhiteSpace::BreakSpaces {
+                commit_line(&mut cur, &mut line_start, &mut line_avail, &mut line_y, false);
+                from = line_start;
+                stop = next(line_start, from);
             }
-            .max(1.0);
-            let from = if cur.is_empty() { line_start } else { cursor_x };
-            let rel = (from - line_start).max(0.0);
-            // Next strictly-greater multiple of tab_w from line_start.
-            let next = ((rel / tab_w).floor() + 1.0) * tab_w;
-            let stop = line_start + next;
             let width = stop - from;
             cur.push(PlacedItem::Word {
                 text: String::new(),
@@ -2279,6 +2386,10 @@ pub(crate) fn layout_inline(
             }
             CollectedItem::ForcedBreak | CollectedItem::Tab { .. } => unreachable!(),
         };
+        // E211-M8: the width of all it cannot be parted from.
+        if item_i == 0 || may_break[item_i - 1] {
+            chain_w = width + stuck[item_i];
+        }
 
         // E22-M3, E140-M5: where a word may break (`word_pieces`), one that does not
         // fit is placed piece by piece: as many of them on a line as fit there.
@@ -2290,14 +2401,22 @@ pub(crate) fn layout_inline(
             };
             let needed = space_w + width + stuck[item_i];
             let soft = word.contains('\u{ad}');
+            let wraps = wraps && !word.starts_with(other_space);
             // (All else is for such a word only: this runs for every word.)
             if soft || wraps && needed > room(&cur, cursor_x, line_start, line_avail) {
                 let style = lookup_style(style_ref, styled, &container_style);
                 let wraps = wraps && style.white_space.wraps();
-                let pieces = match soft || wraps {
+                // E211-M8: `keep-all` gives way when nothing else can (CSS Text 3 §5.5).
+                let mut gives = wraps && style.word_break == WordBreak::KeepAll && !at_min && width > line_avail + FITS;
+                let mut pieces = match soft || wraps {
                     true => word_pieces(word, style.hyphens != Hyphens::None),
                     false => Vec::new(),
                 };
+                gives &= pieces.len() == 1;
+                if gives {
+                    let units = cjk_units(word.clone(), WordBreak::Normal, style.line_break);
+                    pieces = units.into_iter().map(|u| (u, false)).collect();
+                }
                 let feats = style.run_features(*half);
                 let q = font_query(style, &feats);
                 // (A piece that fits on no line is for the breaks inside of words below.)
@@ -2311,7 +2430,7 @@ pub(crate) fn layout_inline(
                     }
                     wrapped = false;
                     let glued = item_i > 0 && !may_break[item_i - 1];
-                    let hyphen = |piece: &mut String| piece.push(hyphen_of(m, &q));
+                    let hyphen = |piece: &mut String| piece.push_str(hyphen_of(m, style, &q));
                     let mut from = 0;
                     while from < pieces.len() {
                         let room = room(&cur, cursor_x, line_start, line_avail) - space_w;
@@ -2339,7 +2458,7 @@ pub(crate) fn layout_inline(
                             }
                         }
                         let movable = !cur.is_empty() && (from > 0 || !glued);
-                        if movable && !fits {
+                        if movable && (!fits || gives && from == 0) {
                             if from == 0 && shown {
                                 end_in_hyphen(&mut cur, styled, &container_style, m);
                             }
@@ -2409,7 +2528,7 @@ pub(crate) fn layout_inline(
         // E22-M1 mid-word breaking. Only Words split; atomics never do. Triggered
         // when the word doesn't fit and word-break/overflow-wrap permits it.
         // (E118-M2: not spaces alone, which hang below.)
-        if force_break && !matches!(&item, CollectedItem::Word { text, .. } if text.is_empty()) {
+        if force_break && !matches!(&item, CollectedItem::Word { text, .. } if text.is_empty() || text.starts_with(other_space)) {
             if let CollectedItem::Word {
                 text: word,
                 style_ref,
@@ -2445,7 +2564,9 @@ pub(crate) fn layout_inline(
                 let word_w = m.measure(word, &q);
                 // E118-M4: preserved spaces a line starts with take room.
                 let lead = cur.is_empty() && !wrapped && space_w > 0.0 && style.white_space == WhiteSpace::PreWrap;
-                let need_split = if eager {
+                let sticks = if !eager && loose.get(item_i) == Some(&true) { 0.0 } else { stuck[item_i] };
+                let one = word.chars().nth(1).is_none();
+                let need_split = if eager || chain_w > word_w {
                     // Eager only kicks in when the whole word doesn't fit the
                     // remaining space on the current line (preserve the old
                     // whole-word behaviour while it still fits).
@@ -2455,13 +2576,14 @@ pub(crate) fn layout_inline(
                         } else {
                             cursor_x + space_w
                         };
-                    word_w > remaining
+                    // (E211-M6: with what it cannot be parted from, by its last character.)
+                    word_w + if one { 0.0 } else { sticks } > remaining && (eager || chain_w > line_avail + FITS)
                 } else {
                     // break-word: only when the word alone exceeds a full line.
                     word_w > line_avail + FITS
                 };
                 if need_split {
-                    let chars: Vec<char> = word.chars().collect();
+                    let chars = clusters(word);
                     // E108-M4: the break before the word comes first: a last
                     // resort split (or one that fits no character here) starts
                     // on a fresh line.
@@ -2469,12 +2591,13 @@ pub(crate) fn layout_inline(
                     let fits_one = || {
                         // Preserved spaces alone (an empty word) hang here.
                         chars.first().is_none_or(|c| {
-                            let w = m.measure(&c.to_string(), &q);
+                            let w = m.measure(c, &q);
                             cursor_x + space_w + w <= line_start + line_avail + FITS
                         })
                     };
                     let mut sp_before = sp_before;
-                    if lead && !fits_one() {
+                    // (E211-M8: `break-all` alone goes on beside them.)
+                    if lead && (!eager || !fits_one()) {
                         // E118-M4: they end a line of their own (as below).
                         cur.push(PlacedItem::Word {
                             text: String::new(),
@@ -2490,7 +2613,8 @@ pub(crate) fn layout_inline(
                     }
                     // (E118-M4: not where the line may not break, `may_break`.)
                     let glued = item_i > 0 && !may_break[item_i - 1];
-                    if !cur.is_empty() && !glued && (!eager || !fits_one()) {
+                    let parts = !glued || !eager && loose[item_i - 1];
+                    if !cur.is_empty() && parts && (!eager && !glued || !fits_one()) {
                         commit_line(
                             &mut cur,
                             &mut line_start,
@@ -2521,10 +2645,9 @@ pub(crate) fn layout_inline(
                         let mut take = 0usize;
                         let mut piece = String::new();
                         loop {
-                            let next_ch = chars[idx + take];
-                            let mut cand = piece.clone();
-                            cand.push(next_ch);
-                            let cw = m.measure(&cand, &q);
+                            let cand = piece.clone() + &chars[idx + take];
+                            let ends = idx + take + 1 == chars.len();
+                            let cw = m.measure(&cand, &q) + if ends { sticks } else { 0.0 };
                             if cw > budget && take >= 1 {
                                 break;
                             }
@@ -2536,15 +2659,18 @@ pub(crate) fn layout_inline(
                         }
                         // E118-M3: not before what may not start a line (U+3000,
                         // closing punctuation, small kana) unless nothing else fits.
-                        let strict = style.line_break == LineBreak::Strict;
-                        let glued = |take: usize| idx + take < chars.len() && !break_all_between(chars[idx + take - 1], chars[idx + take], strict);
+                        let glued = |take: usize| idx + take < chars.len() && !break_all_between(
+                            chars[idx + take - 1].chars().next_back().unwrap(),
+                            chars[idx + take].chars().next().unwrap(),
+                            style.line_break,
+                        );
                         while eager && take > 1 && glued(take) {
                             take -= 1;
-                            piece.pop();
+                            piece.truncate(piece.len() - chars[idx + take].len());
                         }
                         // (When one character is all that fits, it takes what it is glued to.)
                         while eager && glued(take) {
-                            piece.push(chars[idx + take]);
+                            piece.push_str(&chars[idx + take]);
                             take += 1;
                         }
                         if first_piece && sp_before > 0 && !cur.is_empty() {
@@ -2590,50 +2716,47 @@ pub(crate) fn layout_inline(
         }
 
         // Decide placement x (relative to origin.x).
+        let eager = word_break == WordBreak::BreakAll;
         // (E118-M4: `break-all` breaks between words only where it may
         // split one, `may_break`.)
-        let breaks = item_i == 0 || may_break[item_i - 1] || force_break && word_break != WordBreak::BreakAll;
+        let breaks = item_i == 0 || may_break[item_i - 1] || !eager && loose[item_i - 1] && chain_w > line_avail + FITS;
         // E108-M7: with what cannot be on another line.
-        let with_stuck = width + stuck[item_i];
-        let needed = if force_break && with_stuck > line_avail { width } else { with_stuck };
+        let ends_loose = !eager && chain_w > line_avail + FITS && loose.get(item_i) == Some(&true);
+        let with_stuck = width + if ends_loose && item_i > 0 && !may_break[item_i - 1] { 0.0 } else { stuck[item_i] };
+        // (E211-M8: a word that breaks as a last resort starts on a line of its own.)
+        let needed = if force_break && with_stuck > line_avail && (eager || !may_break[item_i.max(1) - 1]) { width } else { with_stuck };
         // E118-M2: preserved spaces hang at the end of a line (`pre-wrap`):
         // spaces alone never wrap, and the spaces a line starts with end a
         // line of their own when what follows them does not fit after them.
         let (mut space_w, mut sp_before) = (space_w, sp_before);
-        let mut hangs = false;
-        let mut hang_w = 0.0;
+        let mut hanging = false;
         if let CollectedItem::Word { text, style_ref, .. } = &item {
             let style = lookup_style(style_ref, styled, &container_style);
             let ws = style.white_space;
             // E118-M3: so do ideographic spaces at the end of a line, but
             // with `break-spaces`.
-            let trimmed = text.trim_end_matches('\u{3000}');
-            if trimmed.len() < text.len() && ws != WhiteSpace::BreakSpaces {
-                hang_w = width - m.measure(trimmed, &font_query(style, &style.effective_font_features()));
-            }
-            if wraps && sp_before > 0 && ws == WhiteSpace::PreWrap {
-                hangs = text.is_empty();
-                if !hangs && cur.is_empty() && !wrapped && space_w + with_stuck > line_avail + FITS {
-                    cur.push(PlacedItem::Word {
-                        text: String::new(),
-                        style_ref: style_ref.clone(),
-                        y: 0.0,
-                        x: line_start + space_w,
-                        width: 0.0,
-                        spaces_before: sp_before,
-                        space_w: per_space,
-                        half: false,
-                        space_from: space_from.filter(|_| sp_before > 0),
-                    });
-                    commit_line(&mut cur, &mut line_start, &mut line_avail, &mut line_y, false);
-                    (space_w, sp_before) = (0.0, 0);
-                }
+            hanging = wraps && hangs(text, ws) && (sp_before > 0 || !text.is_empty());
+            let ends = cur.is_empty() && !wrapped && space_w + with_stuck > line_avail + FITS;
+            if wraps && sp_before > 0 && ws == WhiteSpace::PreWrap && !hanging && ends {
+                cur.push(PlacedItem::Word {
+                    text: String::new(),
+                    style_ref: style_ref.clone(),
+                    y: 0.0,
+                    x: line_start + space_w,
+                    width: 0.0,
+                    spaces_before: sp_before,
+                    space_w: per_space,
+                    half: false,
+                    space_from: space_from.filter(|_| sp_before > 0),
+                });
+                commit_line(&mut cur, &mut line_start, &mut line_avail, &mut line_y, false);
+                (space_w, sp_before) = (0.0, 0);
             }
         }
         let x = if cur.is_empty() {
             // (A space at the start of a wrapped line goes.)
             line_start + if std::mem::take(&mut wrapped) { 0.0 } else { space_w }
-        } else if !wraps || !breaks || hangs || cursor_x + space_w + needed - hang_w <= line_start + line_avail + FITS {
+        } else if !wraps || !breaks || hanging || cursor_x + space_w + needed <= line_start + line_avail + FITS {
             cursor_x + space_w
         } else if end_mark(item_i).is_some_and(|(_, (full, half))| {
             cursor_x + space_w + with_stuck - full + half <= line_start + line_avail + FITS
@@ -2744,7 +2867,7 @@ pub(crate) fn layout_inline(
     let fit_lines = |floats: &FloatContext, atomics: &[LayoutBox], items: &[CollectedItem]| {
         spots.borrow_mut().clear();
         loop {
-            let (lines, end) = break_lines(floats, atomics, avail, items.to_vec());
+            let (lines, end) = break_lines(floats, atomics, &[avail], items.to_vec());
             let moved = lines.iter().enumerate().find_map(|(i, l)| {
                 let (least, h) = spot(i);
                 let (left, right) = insets(floats, l.y, h, avail);
@@ -2753,7 +2876,8 @@ pub(crate) fn layout_inline(
                     return Some((i, (least, l.height)));
                 }
                 let shows = |i: &&PlacedItem| match i {
-                    PlacedItem::Word { text, .. } => !text.is_empty(),
+                    // (E211-M5: what may hang does not have to fit.)
+                    PlacedItem::Word { text, .. } => !text.chars().all(other_space),
                     PlacedItem::Atomic { .. } => true,
                 };
                 let ends = l.items.iter().filter(shows).map(|i| i.right_edge() - l.start);
@@ -2839,18 +2963,18 @@ pub(crate) fn layout_inline(
     // E67-M1/M2 text-wrap: balance & pretty share the same machinery: re-break a
     // small multi-line block by finding the smallest effective wrap width that
     // still yields the SAME number of lines as greedy. Both fall back to the
-    // greedy result (above) unless ALL of these hold: horizontal writing mode, no
-    // float insets on the first line, no text-indent, 2..=CAP lines, and no forced
-    // break before the last line.
+    // greedy result (above) unless there are 2..=CAP lines. E211-M7: each paragraph has
+    // a width of its own.
     const BALANCE_LINE_CAP: usize = 10;
     let l = lines.len();
-    let first_band = band_inset_free(floats, origin, band_h, avail);
-    let has_early_forced = lines
-        .iter()
-        .take(l.saturating_sub(1))
-        .any(|l| l.forced);
-    let guards_ok =
-        first_band && text_indent == 0.0 && (2..=BALANCE_LINE_CAP).contains(&l) && !has_early_forced;
+    let guards_ok = wraps && (2..=BALANCE_LINE_CAP).contains(&l);
+    let mut paragraphs = vec![0];
+    for l in &lines {
+        *paragraphs.last_mut().unwrap() += 1;
+        if l.forced {
+            paragraphs.push(0);
+        }
+    }
 
     // Shared helper: binary-search the smallest wrap width that still produces
     // exactly `l` lines, then re-break at it. Returns the re-broken `(lines, y)`
@@ -2860,29 +2984,35 @@ pub(crate) fn layout_inline(
         // The narrowest the block can wrap to is the widest single unbreakable
         // item; below that, words overflow and the line count can only grow.
         let w_lo = widest_item_width(&items, m, styled, &container_style);
-        let mut lo = w_lo.min(avail);
-        let mut hi = avail;
         // Binary search the smallest width keeping exactly `l` lines. Line count
         // is monotonic non-increasing in width, so widths in `[lo, hi]` that yield
         // `l` lines form a prefix from `hi` downward; we shrink `hi` toward the
         // threshold. ~8 iterations / 0.5px precision is ample.
-        for _ in 0..8 {
-            if hi - lo <= 0.5 {
-                break;
+        let mut widths = vec![avail; paragraphs.len()];
+        for p in (0..paragraphs.len()).filter(|&p| paragraphs[p] > 1) {
+            let (mut lo, mut hi) = (w_lo.min(avail), avail);
+            for _ in 0..8 {
+                if hi - lo <= 0.5 {
+                    break;
+                }
+                widths[p] = 0.5 * (lo + hi);
+                let (cand, _) = break_lines(floats, &atomics, &widths, items.clone());
+                if cand.len() <= l {
+                    hi = widths[p];
+                } else {
+                    lo = widths[p];
+                }
             }
-            let mid = 0.5 * (lo + hi);
-            let (cand, _) = break_lines(floats, &atomics, mid, items.clone());
-            if cand.len() <= l {
-                hi = mid;
-            } else {
-                lo = mid;
-            }
+            widths[p] = hi;
         }
-        let (mut cand_lines, cand_y) = break_lines(floats, &atomics, hi, items.clone());
+        let (mut cand_lines, cand_y) = break_lines(floats, &atomics, &widths, items.clone());
         // E134-M6: the lines are aligned in the whole width.
-        for line in &mut cand_lines {
+        let forced: Vec<bool> = cand_lines.iter().map(|l| l.forced).collect();
+        for (i, line) in cand_lines.iter_mut().enumerate() {
             let right = floats.right_offset(origin.y + line.y, band_h, origin.x + avail);
-            line.avail = (avail - line.start - right).max(0.0);
+            let rtl = container_style.direction == Direction::Rtl;
+            let indent = if rtl { indent_of(i, i > 0 && forced[i - 1]) } else { 0.0 };
+            line.avail = (avail - line.start - right - indent).max(0.0);
         }
         (cand_lines.len() == l).then_some((cand_lines, cand_y))
     };
@@ -2919,7 +3049,7 @@ pub(crate) fn layout_inline(
         // the re-broken result only if it still has `l` lines AND the orphan is
         // actually fixed (last line now carries >= 2 word items); otherwise it
         // keeps greedy so it never regresses.
-        TextWrap::Pretty if guards_ok && lines.last().is_some_and(|l| is_orphan_last(&l.items)) => {
+        TextWrap::Pretty if guards_ok && paragraphs.len() == 1 && lines.last().is_some_and(|l| is_orphan_last(&l.items)) => {
             if let Some((cand_lines, cand_y)) = search_min_width(l) {
                 let fixed = cand_lines
                     .last()
@@ -2962,6 +3092,13 @@ pub(crate) fn layout_inline(
 
     let n_lines = lines.len();
     let text_justify = container_style.text_justify;
+    let (align, last_align) = match (align, container_style.text_align_last) {
+        (TextAlign::JustifyAll, _) => (TextAlign::Justify, TextAlign::Justify),
+        (_, Some(last)) if last != TextAlign::MatchParent => (align, last),
+        // (What is not justified stays at its start.)
+        (TextAlign::Justify, _) => (align, TextAlign::Start),
+        _ => (align, align),
+    };
     // E208-M3: a paragraph goes on over its lines.
     let ends: Vec<_> = lines.iter().filter(|_| turns).map(|l| (bidi.strong(&l.items, false), bidi.strong(&l.items, true), l.forced)).collect();
     // And with `plaintext` each has its own direction.
@@ -2978,6 +3115,7 @@ pub(crate) fn layout_inline(
             from += paragraph.len();
         }
     }
+    let mut after_break = false;
     for (idx, line) in lines.into_iter().enumerate() {
         let dir = dirs[idx];
         let bidi = crate::bidi::Bidi { dir, ..bidi };
@@ -2996,6 +3134,33 @@ pub(crate) fn layout_inline(
             Some(PlacedItem::Atomic { atom, .. }) => Some(*atom),
             _ => None,
         };
+        // E211-M5: how much of what ends the line hangs, and how many items that is.
+        // (The line that `line-clamp` cuts the rest off after is not the last one.)
+        let clamped = clamp_idx == Some(idx);
+        let last = idx + 1 == n_lines && !clamped || forced_end;
+        let right = |l: &[PlacedItem]| l.last().map_or(l_start, |i| i.right_edge());
+        let trails = |i: &&PlacedItem| match i {
+            PlacedItem::Word { text, style_ref, .. } => {
+                hangs(text, lookup_style(style_ref, styled, &container_style).white_space)
+            }
+            PlacedItem::Atomic { atom, width, .. } => *width == 0.0 && is_edge(&atomics[*atom]),
+        };
+        let n_hang = line.iter().rev().take_while(trails).count();
+        let kept = line.len() - n_hang;
+        let mut hang = right(&line) - right(&line[..kept]);
+        // Preserved spaces before a forced break only as far as they do not fit, and what is
+        // before them only when none of them fits.
+        if last && !at_min {
+            let preserved = |i: &&PlacedItem| match i {
+                PlacedItem::Word { style_ref, .. } => lookup_style(style_ref, styled, &container_style).white_space == WhiteSpace::PreWrap,
+                PlacedItem::Atomic { .. } => true,
+            };
+            let n = line[kept..].iter().rev().take_while(preserved).count();
+            let (end, before) = (l_start + l_avail, right(&line[..line.len() - n]));
+            if before < right(&line) && before < end {
+                hang = (right(&line) - end).max(0.0);
+            }
+        }
         let mut line = if turns {
             // (Past the lines without a letter.)
             let before = ends[..idx].iter().rev().take_while(|e| !e.2).find_map(|e| e.1);
@@ -3004,27 +3169,39 @@ pub(crate) fn layout_inline(
         } else { line };
 
         // E22-M2 justify: widen inter-word gaps so the last fragment reaches the
-        // line's right edge. Only for `text-align:justify`, non-last lines (a line
-        // ended by a forced break is "last") and when `text-justify != none`.
+        // line's right edge, when `text-justify != none`.
+        // E211-M2: the last line, or one that ends in a forced break, has an alignment
+        // of its own.
+        let mut align = if last { last_align } else { align };
+        let used = |line: &[PlacedItem]| {
+            line.iter().map(|w| w.right_edge() - l_start).fold(0.0f32, f32::max) - hang
+        };
+        // (What hangs is at the left in a line from right to left.)
+        let rtl = dir == Direction::Rtl && turns;
         if align == TextAlign::Justify && text_justify != TextJustify::None {
-            let is_last_line = idx + 1 == n_lines || forced_end;
-            if !is_last_line {
-                let used_width = line
-                    .iter()
-                    .map(|w| w.right_edge() - l_start)
-                    .fold(0.0f32, f32::max);
-                let slack = (l_avail - used_width).max(0.0);
-                justify_line(&mut line, slack);
+            let ellipsis = if clamped { m.measure("…", &block_font) } else { 0.0 };
+            let slack = (l_avail - used(&line) - ellipsis).max(0.0);
+            let (spaces, words) = match (hang > 0.0, rtl) {
+                (false, _) => (0..0, 0..line.len()),
+                (_, true) => (0..0, n_hang..line.len()),
+                (_, false) => (kept..line.len(), 0..kept),
+            };
+            // (What has nothing to widen is in the middle when all lines are justified.)
+            // (Nor does it move what is before a tab that hangs.)
+            let tab = |i: &PlacedItem| matches!(i, PlacedItem::Word { text, width, .. } if text.is_empty() && *width > 0.0);
+            if hang > 0.0 && !rtl && line[kept..].iter().any(tab) || justify_line(&mut line[words], l_start + if rtl { hang } else { 0.0 }, slack) {
+                for item in &mut line[spaces] {
+                    let (PlacedItem::Word { x, .. } | PlacedItem::Atomic { x, .. }) = item;
+                    *x += slack;
+                }
+            } else if last_align == TextAlign::Justify {
+                align = TextAlign::Center;
             }
         }
         // text-align offset uses the line's used width relative to the line band.
         let offset = {
-            let used_width = line
-                .iter()
-                .map(|w| w.right_edge() - l_start)
-                .fold(0.0f32, f32::max);
-            let slack = (l_avail - used_width).max(0.0);
-            slack * align_fraction(align, dir)
+            let slack = (l_avail - used(&line)).max(0.0);
+            slack * align_fraction(align, dir) - if rtl { hang } else { 0.0 }
         };
 
         let phys = |ip: f32, adv: f32, cross: f32| -> Rect {
@@ -3032,7 +3209,10 @@ pub(crate) fn layout_inline(
         };
 
         let mut lb = LayoutBox::new(BoxKind::LineBox, b.style.clone());
-        lb.lead = lead;
+        // (E151-M7: with the `text-indent`, for the width it needs; a percentage is 0.)
+        let indent = if indent_of(idx, after_break) != 0.0 { container_style.text_indent.resolve(0.0) } else { 0.0 };
+        after_break = forced_end;
+        lb.lead = lead - hang + indent;
         lb.baseline = baseline;
         lb.dimensions.content = Rect {
             x: origin.x + l_start,

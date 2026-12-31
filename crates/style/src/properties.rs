@@ -955,9 +955,16 @@ pub(crate) fn apply_declaration(
                 style.text_align = a;
             }
         }
+        // E211-M2
+        "text-align-last" => match text_align_of(comps) {
+            Some(TextAlign::JustifyAll) => {}
+            Some(a) => style.text_align_last = Some(a),
+            None if comps.len() == 1 && is_kw(&comps[0], "auto") => style.text_align_last = None,
+            None => {}
+        },
         "text-indent" => {
             if let Some(v) = text_indent_of(comps, em_basis, rem, vp) {
-                style.text_indent = v;
+                (style.text_indent, style.text_indent_on) = v;
             }
         }
         "text-justify" => {
@@ -1118,6 +1125,11 @@ pub(crate) fn apply_declaration(
                 style.tab_size = t;
             }
         }
+        "hyphenate-character" => match comps {
+            [Component::Str(s)] => style.hyphenate_character = Some(s.as_str().into()),
+            [c] if is_kw(c, "auto") => style.hyphenate_character = None,
+            _ => {}
+        },
         "hyphens" => {
             if let Some(h) = hyphens_of(comps) {
                 style.hyphens = h;
@@ -2514,7 +2526,8 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "font-synthesis" => copy_extra(dst, src, &[NO_OBLIQUE, NO_BOLD, NO_SMALL_CAPS]),
         "line-height" => c!(line_height),
         "text-align" => c!(text_align),
-        "text-indent" => c!(text_indent),
+        "text-align-last" => c!(text_align_last),
+        "text-indent" => c!(text_indent, text_indent_on),
         "text-justify" => c!(text_justify),
         "font-family" => c!(font_family),
         "font-feature-settings" => c!(font_feature_settings),
@@ -2557,6 +2570,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "overflow-wrap" => c!(overflow_wrap),
         "tab-size" => c!(tab_size),
         "hyphens" => c!(hyphens),
+        "hyphenate-character" => c!(hyphenate_character),
         "hanging-punctuation" => c!(hanging_punctuation_first),
         "text-wrap-style" => c!(text_wrap),
         "-webkit-line-clamp" | "line-clamp" => c!(line_clamp, line_clamp_legacy),
@@ -6473,19 +6487,27 @@ fn text_align_of(comps: &[Component]) -> Option<TextAlign> {
             "right" => Some(TextAlign::Right),
             "center" => Some(TextAlign::Center),
             "justify" => Some(TextAlign::Justify),
+            "justify-all" => Some(TextAlign::JustifyAll),
+            "match-parent" => Some(TextAlign::MatchParent),
             _ => None,
         },
         _ => None,
     }
 }
 
-/// `text-indent: <length>|<percentage>`. Negatives allowed; `0` → `Px(0)`.
-/// `inter-character`/`distribute` are not valid here (handled by text-justify).
-fn text_indent_of(comps: &[Component], em: f32, rem: f32, vp: Viewport) -> Option<LengthPct> {
-    match comps {
-        [c] => comp_length_pct(c, em, rem, vp),
-        _ => None,
+/// `text-indent: <length-percentage> && hanging? && each-line?`. Negatives allowed; `0` →
+/// `Px(0)`.
+fn text_indent_of(comps: &[Component], em: f32, rem: f32, vp: Viewport) -> Option<(LengthPct, (bool, bool))> {
+    let (mut length, mut hanging, mut each_line) = (None, false, false);
+    for c in comps {
+        match c {
+            c if !hanging && is_kw(c, "hanging") => hanging = true,
+            c if !each_line && is_kw(c, "each-line") => each_line = true,
+            c if length.is_none() => length = Some(comp_length_pct(c, em, rem, vp)?),
+            _ => return None,
+        }
     }
+    Some((length?, (hanging, each_line)))
 }
 
 /// `text-justify: auto|inter-word|none`. `inter-character`/`distribute` fold to

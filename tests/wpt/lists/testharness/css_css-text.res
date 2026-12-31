@@ -5,31 +5,31 @@ http://web-platform.test:8000/css/css-text/animations/letter-spacing-composition
 http://web-platform.test:8000/css/css-text/animations/letter-spacing-interpolation.html
 http://web-platform.test:8000/css/css-text/animations/line-break-no-interpolation.html
 http://web-platform.test:8000/css/css-text/animations/tab-size-interpolation.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-text/animations/text-indent-composition.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-text/animations/text-indent-interpolation.html
+http://web-platform.test:8000/css/css-text/animations/text-indent-composition.html
+http://web-platform.test:8000/css/css-text/animations/text-indent-interpolation.html
 http://web-platform.test:8000/css/css-text/animations/word-spacing-composition.html
 http://web-platform.test:8000/css/css-text/animations/word-spacing-interpolation.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-003.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-004.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-005.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-006.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-007.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-008.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-009.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-010.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-011.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-012.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-002.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-003.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-004.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-005.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-006.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-007.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-008.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-009.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-010.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-011.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-012.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-014.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-015.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-015.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-016.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-017.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-018.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-019.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-020.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-021.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-022.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-021.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-022.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-023.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-024.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-025.html
@@ -244,12 +244,12 @@ http://web-platform.test:8000/css/css-text/parsing/tab-size-computed.html
 http://web-platform.test:8000/css/css-text/parsing/tab-size-valid.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/text-align-all-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-align-all-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-align-computed.html
+http://web-platform.test:8000/css/css-text/parsing/text-align-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/text-align-invalid.html
 http://web-platform.test:8000/css/css-text/parsing/text-align-last-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/text-align-last-invalid.html
 http://web-platform.test:8000/css/css-text/parsing/text-align-last-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-align-valid.html
+http://web-platform.test:8000/css/css-text/parsing/text-align-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-autospace-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/text-autospace-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-autospace-valid.html
@@ -258,7 +258,7 @@ http://web-platform.test:8000/css/css-text/parsing/text-align-last-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-fit-valid.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/text-group-align-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-group-align-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-indent-computed.html
+http://web-platform.test:8000/css/css-text/parsing/text-indent-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/text-indent-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-indent-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-justify-computed-legacy.html
@@ -306,7 +306,7 @@ http://web-platform.test:8000/css/css-text/parsing/word-wrap-invalid.html
 http://web-platform.test:8000/css/css-text/parsing/word-wrap-valid.html
 http://web-platform.test:8000/css/css-text/tab-size/tab-size-computed-value-001.html
 http://web-platform.test:8000/css/css-text/tab-size/tab-size.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/text-align/text-align-last-empty-inline.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-last-empty-inline.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-last-interpolation.html
 # [vacuous-pass:TEXT_ALIGN_MATCH_PARENT_UNIMPLEMENTED] http://web-platform.test:8000/css/css-text/text-align/text-align-match-parent-002.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-webkit-match-parent.html
@@ -334,22 +334,22 @@ http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-c
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/text-transform/text-transform-upperlower-107.html
 http://web-platform.test:8000/css/css-text/white-space/append-whitespace-only-node-crash-001.html
 http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-000.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-001.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-002.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-003.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-004.tentative.html
+http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-001.tentative.html
+http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-002.tentative.html
+http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-003.tentative.html
+http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-004.tentative.html
 http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-005.tentative.html
 http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-006.tentative.html
 http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-007.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-008.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-009.tentative.html
+http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-008.tentative.html
+http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-009.tentative.html
 http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-010.tentative.html
 http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-011.tentative.html
 http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-012.tentative.html
 http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-014.tentative.html
 http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-015.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-016.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-017.tentative.html
+http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-016.tentative.html
+http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-017.tentative.html
 # [vacuous-pass:TEXT_WRAP_UNIMPLEMENTED] http://web-platform.test:8000/css/css-text/white-space/text-wrap-balance-001.html
 # [vacuous-pass:TEXT_WRAP_UNIMPLEMENTED] http://web-platform.test:8000/css/css-text/white-space/text-wrap-balance-right-to-left.html
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-text/white-space/text-wrap-balance-top-to-bottom.html
@@ -359,6 +359,6 @@ http://web-platform.test:8000/css/css-text/white-space/trailing-space-position-0
 http://web-platform.test:8000/css/css-text/white-space/white-space-collapse-000.html
 http://web-platform.test:8000/css/css-text/white-space/white-space-collapse-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/white-space/white-space-collapse-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/white-space/white-space-intrinsic-size-021.html
+http://web-platform.test:8000/css/css-text/white-space/white-space-intrinsic-size-021.html
 http://web-platform.test:8000/css/css-text/word-break/word-break-break-word-crash-001.html
 http://web-platform.test:8000/css/css-text/word-spacing/word-spacing-computed-001.html

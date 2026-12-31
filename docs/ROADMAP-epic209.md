@@ -29,7 +29,7 @@ failed pass. `css/cssom/HTMLLinkElement-load-event-002` fails now with the binar
 - The caption of a table with `overflow: hidden` is clipped with it.
 - `border-spacing` does not move in a `transition: all`; by its name it does.
 - Text on a baseline between two pixels has soft edges, so one that covers another shows a rim of it
-  (`css-position/static-position/htb-*`, `vlr-*`, `vrl-*`).
+  (`css-position/static-position/htb-*`, `vlr-*`, `vrl-*`). Done in Epic 211.
 - `overlay`, the computed style of `::backdrop`, the containing block of a relative inline box with blocks in it, static
   positions in vertical multi-column boxes, `max-height: fit-content` of an absolutely positioned box.
 - A script in the page runs when all of the page has been parsed, so it sees what comes after it
