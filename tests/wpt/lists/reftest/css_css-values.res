@@ -120,7 +120,7 @@ http://web-platform.test:8000/css/css-values/ic-unit-002.html
 http://web-platform.test:8000/css/css-values/ic-unit-008.html
 http://web-platform.test:8000/css/css-values/ic-unit-009.html
 http://web-platform.test:8000/css/css-values/ic-unit-010.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-values/ic-unit-011.html
+http://web-platform.test:8000/css/css-values/ic-unit-011.html
 http://web-platform.test:8000/css/css-values/ic-unit-012.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-values/ic-unit-013.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-values/ic-unit-014.html

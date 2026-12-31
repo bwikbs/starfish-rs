@@ -1703,19 +1703,19 @@ http://web-platform.test:8000/css/CSS2/fonts/font-family-009.xht
 http://web-platform.test:8000/css/CSS2/fonts/font-family-011.xht
 http://web-platform.test:8000/css/CSS2/fonts/font-family-013.xht
 http://web-platform.test:8000/css/CSS2/fonts/font-family-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-010.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-011.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-001.xht
+http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-002.xht
+http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-005.xht
+http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-006.xht
+http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-008.xht
+http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-010.xht
+http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-011.xht
+http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-015.xht
 http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-017.xht
+http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-017.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-family-invalid-characters-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-family-invalid-characters-002.xht
 http://web-platform.test:8000/css/CSS2/fonts/font-family-invalid-characters-003.xht
@@ -1770,7 +1770,7 @@ http://web-platform.test:8000/css/CSS2/fonts/font-size-102.xht
 http://web-platform.test:8000/css/CSS2/fonts/font-size-119.xht
 http://web-platform.test:8000/css/CSS2/fonts/font-size-120.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-size-121.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-size-122.xht
+http://web-platform.test:8000/css/CSS2/fonts/font-size-122.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-size-123.xht
 http://web-platform.test:8000/css/CSS2/fonts/font-size-124.xht
 http://web-platform.test:8000/css/CSS2/fonts/font-size-applies-to-016.xht
@@ -2029,7 +2029,7 @@ http://web-platform.test:8000/css/CSS2/generated-content/content-counter-016.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/content-inherit-002.xht
 http://web-platform.test:8000/css/CSS2/generated-content/content-newline-001.xht
 http://web-platform.test:8000/css/CSS2/generated-content/content-white-space-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/content-white-space-002.xht
+http://web-platform.test:8000/css/CSS2/generated-content/content-white-space-002.xht
 http://web-platform.test:8000/css/CSS2/generated-content/content-white-space-003.xht
 http://web-platform.test:8000/css/CSS2/generated-content/content-white-space-004.xht
 http://web-platform.test:8000/css/CSS2/generated-content/counters-hidden-000.xht
@@ -3123,7 +3123,7 @@ http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-contexts-016
 http://web-platform.test:8000/css/CSS2/normal-flow/block-in-inline-after-block-in-inline-with-margin-collapse.html
 http://web-platform.test:8000/css/CSS2/normal-flow/block-in-inline-align-001.html
 http://web-platform.test:8000/css/CSS2/normal-flow/block-in-inline-align-justify-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-in-inline-align-last-001.html
+http://web-platform.test:8000/css/CSS2/normal-flow/block-in-inline-align-last-001.html
 http://web-platform.test:8000/css/CSS2/normal-flow/block-in-inline-append-001.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/block-in-inline-append-002-nosplit-ref.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/block-in-inline-append-002-ref.xht
@@ -5731,7 +5731,7 @@ http://web-platform.test:8000/css/CSS2/text/text-indent-007.xht
 http://web-platform.test:8000/css/CSS2/text/text-indent-008.xht
 http://web-platform.test:8000/css/CSS2/text/text-indent-010.xht
 http://web-platform.test:8000/css/CSS2/text/text-indent-011.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/text-indent-012.xht
+http://web-platform.test:8000/css/CSS2/text/text-indent-012.xht
 http://web-platform.test:8000/css/CSS2/text/text-indent-013.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/text-indent-014.xht
 http://web-platform.test:8000/css/CSS2/text/text-indent-016.xht
@@ -5865,28 +5865,28 @@ http://web-platform.test:8000/css/CSS2/text/text-transform-lowercase-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/text-transform-unicase-001.xht
 http://web-platform.test:8000/css/CSS2/text/text-transform-uppercase-001.xht
 http://web-platform.test:8000/css/CSS2/text/text-transform-uppercase-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-003.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-001.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-002.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-003.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-006.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-005.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-006.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-007.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-002.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-001.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-002.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-010.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-011.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-005.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-006.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-008.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-010.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-011.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-015.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-bidirectionality-001.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-collapsing-001.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-collapsing-002.xht
@@ -5920,48 +5920,48 @@ http://web-platform.test:8000/css/CSS2/text/white-space-pre-002.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-pre-005.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-pre-006.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-pre-element-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-004.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-001.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-002.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-003.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-004.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-processing-005.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-processing-006.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-processing-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-010.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-011.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-012.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-008.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-009.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-010.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-011.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-012.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-processing-013.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-processing-014.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-processing-015.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-processing-016.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-processing-017.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-processing-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-019.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-020.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-021.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-022.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-023.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-024.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-025.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-026.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-027.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-029.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-030.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-031.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-032.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-033.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-034.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-035.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-036.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-037.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-038.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-039.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-040.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-041.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-042.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-019.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-020.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-021.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-022.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-023.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-024.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-025.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-026.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-027.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-028.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-029.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-030.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-031.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-032.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-033.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-034.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-035.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-036.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-037.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-038.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-039.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-040.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-041.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-042.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-processing-043.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-processing-044.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-processing-045.xht
@@ -5969,12 +5969,12 @@ http://web-platform.test:8000/css/CSS2/text/white-space-processing-046.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-processing-047.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-processing-048.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-processing-049.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-050.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-051.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-050.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-051.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-processing-052.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-processing-053.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-054.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-055.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-054.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-processing-055.xht
 # http://web-platform.test:8000/css/CSS2/text/white-space-processing-056.xht
 http://web-platform.test:8000/css/CSS2/text/word-spacing-004.xht
 http://web-platform.test:8000/css/CSS2/text/word-spacing-005.xht
@@ -6102,18 +6102,18 @@ http://web-platform.test:8000/css/CSS2/values/numbers-units-003.xht
 http://web-platform.test:8000/css/CSS2/values/numbers-units-004.xht
 http://web-platform.test:8000/css/CSS2/values/numbers-units-005.xht
 http://web-platform.test:8000/css/CSS2/values/numbers-units-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/values/numbers-units-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/values/numbers-units-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/values/numbers-units-010.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/values/numbers-units-011.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/values/numbers-units-012.xht
+http://web-platform.test:8000/css/CSS2/values/numbers-units-007.xht
+http://web-platform.test:8000/css/CSS2/values/numbers-units-009.xht
+http://web-platform.test:8000/css/CSS2/values/numbers-units-010.xht
+http://web-platform.test:8000/css/CSS2/values/numbers-units-011.xht
+http://web-platform.test:8000/css/CSS2/values/numbers-units-012.xht
 http://web-platform.test:8000/css/CSS2/values/numbers-units-013.xht
 http://web-platform.test:8000/css/CSS2/values/numbers-units-015.xht
 http://web-platform.test:8000/css/CSS2/values/numbers-units-016.xht
 http://web-platform.test:8000/css/CSS2/values/numbers-units-017.xht
 http://web-platform.test:8000/css/CSS2/values/numbers-units-018.xht
 http://web-platform.test:8000/css/CSS2/values/numbers-units-019.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/values/numbers-units-021.xht
+http://web-platform.test:8000/css/CSS2/values/numbers-units-021.xht
 http://web-platform.test:8000/css/CSS2/values/units-001.xht
 http://web-platform.test:8000/css/CSS2/values/units-002.xht
 http://web-platform.test:8000/css/CSS2/values/units-003.xht

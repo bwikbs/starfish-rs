@@ -2312,7 +2312,7 @@ pub(crate) fn layout_inline(
             let next = |line_start: f32, from: f32| {
                 let zero = if ltr { 0.0 } else { line_start };
                 let stop = zero + ((from - zero + half_ch) / tab_w).ceil() * tab_w;
-                if tab_w > 0.0 { stop } else { from }
+                if tab_w > 0.01 { stop } else { from }
             };
             let mut from = if cur.is_empty() { line_start } else { cursor_x };
             let mut stop = next(line_start, from);
@@ -2563,11 +2563,10 @@ pub(crate) fn layout_inline(
                 // `anywhere` only for min-content, css-text-3 §5.5.)
                 let eager = word_break == WordBreak::BreakAll;
                 let word_w = m.measure(word, &q);
-                let chars = clusters(word);
                 // E118-M4: preserved spaces a line starts with take room.
                 let lead = cur.is_empty() && !wrapped && space_w > 0.0 && style.white_space == WhiteSpace::PreWrap;
                 let sticks = if !eager && loose.get(item_i) == Some(&true) { 0.0 } else { stuck[item_i] };
-                let one = chars.len() == 1;
+                let one = word.chars().nth(1).is_none();
                 let need_split = if eager || chain_w > word_w {
                     // Eager only kicks in when the whole word doesn't fit the
                     // remaining space on the current line (preserve the old
@@ -2585,6 +2584,7 @@ pub(crate) fn layout_inline(
                     word_w > line_avail + FITS
                 };
                 if need_split {
+                    let chars = clusters(word);
                     // E108-M4: the break before the word comes first: a last
                     // resort split (or one that fits no character here) starts
                     // on a fresh line.
@@ -3051,7 +3051,7 @@ pub(crate) fn layout_inline(
         // the re-broken result only if it still has `l` lines AND the orphan is
         // actually fixed (last line now carries >= 2 word items); otherwise it
         // keeps greedy so it never regresses.
-        TextWrap::Pretty if guards_ok && lines.last().is_some_and(|l| is_orphan_last(&l.items)) => {
+        TextWrap::Pretty if guards_ok && paragraphs.len() == 1 && lines.last().is_some_and(|l| is_orphan_last(&l.items)) => {
             if let Some((cand_lines, cand_y)) = search_min_width(l) {
                 let fixed = cand_lines
                     .last()

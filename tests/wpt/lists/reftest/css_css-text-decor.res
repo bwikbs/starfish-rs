@@ -105,7 +105,7 @@ http://web-platform.test:8000/css/css-text-decor/text-decoration-thickness-lengt
 http://web-platform.test:8000/css/css-text-decor/text-decoration-thickness-linethrough-001.html
 http://web-platform.test:8000/css/css-text-decor/text-decoration-thickness-non-inherit.html
 http://web-platform.test:8000/css/css-text-decor/text-decoration-thickness-overline-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-thickness-percent-001.html
+http://web-platform.test:8000/css/css-text-decor/text-decoration-thickness-percent-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-thickness-scroll-001.html
 http://web-platform.test:8000/css/css-text-decor/text-decoration-thickness-single.html
 http://web-platform.test:8000/css/css-text-decor/text-decoration-thickness-single2.html

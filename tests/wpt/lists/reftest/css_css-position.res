@@ -12,12 +12,12 @@ http://web-platform.test:8000/css/css-position/hypothetical-dynamic-change-001.h
 http://web-platform.test:8000/css/css-position/hypothetical-dynamic-change-002.html
 http://web-platform.test:8000/css/css-position/hypothetical-dynamic-change-003.html
 http://web-platform.test:8000/css/css-position/invalidate-opacity-negative-z-index.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/multicol/static-position/vlr-ltr-ltr-in-multicol.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/multicol/static-position/vlr-ltr-rtl-in-multicol.tentative.html
+http://web-platform.test:8000/css/css-position/multicol/static-position/vlr-ltr-ltr-in-multicol.html
+http://web-platform.test:8000/css/css-position/multicol/static-position/vlr-ltr-rtl-in-multicol.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/multicol/static-position/vlr-rtl-ltr-in-multicol.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/multicol/static-position/vlr-rtl-rtl-in-multicol.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/multicol/static-position/vrl-ltr-ltr-in-multicol.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/multicol/static-position/vrl-ltr-rtl-in-multicol.tentative.html
+http://web-platform.test:8000/css/css-position/multicol/static-position/vrl-ltr-ltr-in-multicol.html
+http://web-platform.test:8000/css/css-position/multicol/static-position/vrl-ltr-rtl-in-multicol.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/multicol/static-position/vrl-rtl-ltr-in-multicol.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/multicol/static-position/vrl-rtl-rtl-in-multicol.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/multicol/vlr-ltr-ltr-in-multicols.html
@@ -126,8 +126,8 @@ http://web-platform.test:8000/css/css-position/position-relative-table-tr-top-ab
 http://web-platform.test:8000/css/css-position/position-relative-table-tr-top.html
 http://web-platform.test:8000/css/css-position/position-static-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/replaced-object-backdrop.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/htb-ltr-ltr.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/htb-ltr-rtl.tentative.html
+http://web-platform.test:8000/css/css-position/static-position/htb-ltr-ltr.html
+http://web-platform.test:8000/css/css-position/static-position/htb-ltr-rtl.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/htb-rtl-ltr.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/htb-rtl-rtl.html
 http://web-platform.test:8000/css/css-position/static-position/inline-level-absolute-in-block-level-context-001.html
@@ -154,12 +154,12 @@ http://web-platform.test:8000/css/css-position/static-position/top-layer-box-use
 http://web-platform.test:8000/css/css-position/static-position/top-layer-box-uses-icb-vlr-rtl.html
 http://web-platform.test:8000/css/css-position/static-position/top-layer-box-uses-icb-vrl-ltr.html
 http://web-platform.test:8000/css/css-position/static-position/top-layer-box-uses-icb-vrl-rtl.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/vlr-ltr-ltr.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/vlr-ltr-rtl.tentative.html
+http://web-platform.test:8000/css/css-position/static-position/vlr-ltr-ltr.html
+http://web-platform.test:8000/css/css-position/static-position/vlr-ltr-rtl.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/vlr-rtl-ltr.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/vlr-rtl-rtl.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/vrl-ltr-ltr.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/vrl-ltr-rtl.tentative.html
+http://web-platform.test:8000/css/css-position/static-position/vrl-ltr-ltr.html
+http://web-platform.test:8000/css/css-position/static-position/vrl-ltr-rtl.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/vrl-rtl-ltr.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/vrl-rtl-rtl.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-002.html

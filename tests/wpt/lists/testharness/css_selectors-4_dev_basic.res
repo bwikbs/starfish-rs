@@ -110,7 +110,7 @@ http://web-platform.test:8000/css/selectors/invalidation/has-sibling-insertion-r
 http://web-platform.test:8000/css/selectors/invalidation/has-side-effect.html
 http://web-platform.test:8000/css/selectors/invalidation/has-unstyled.html
 http://web-platform.test:8000/css/selectors/invalidation/has-with-is-child-combinator.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/has-with-nesting-parent-containing-complex.html
+http://web-platform.test:8000/css/selectors/invalidation/has-with-nesting-parent-containing-complex.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/has-with-nesting-parent-containing-hover.html
 http://web-platform.test:8000/css/selectors/invalidation/has-with-not.html
 http://web-platform.test:8000/css/selectors/invalidation/has-with-nth-child.html
@@ -133,7 +133,7 @@ http://web-platform.test:8000/css/selectors/invalidation/is.html
 http://web-platform.test:8000/css/selectors/invalidation/is-pseudo-containing-sibling-relationship-in-has.html
 http://web-platform.test:8000/css/selectors/invalidation/is-where-pseudo-containing-hard-pseudo-and-never-matching.html
 http://web-platform.test:8000/css/selectors/invalidation/is-where-pseudo-containing-hard-pseudo.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/link-pseudo-class-in-has.html
+http://web-platform.test:8000/css/selectors/invalidation/link-pseudo-class-in-has.html
 http://web-platform.test:8000/css/selectors/invalidation/link-pseudo-in-has.html
 http://web-platform.test:8000/css/selectors/invalidation/location-pseudo-classes-in-has.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/media-loading-pseudo-classes-in-has.sub.html

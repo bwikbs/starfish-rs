@@ -26,7 +26,7 @@ http://web-platform.test:8000/css/css-break/block-in-inline-004.html
 http://web-platform.test:8000/css/css-break/block-in-inline-008.html
 http://web-platform.test:8000/css/css-break/block-in-inline-009.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/block-in-inline-011.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/block-in-inline-012.html
+http://web-platform.test:8000/css/css-break/block-in-inline-012.html
 http://web-platform.test:8000/css/css-break/block-in-inline-013.html
 http://web-platform.test:8000/css/css-break/block-in-inline-014.html
 http://web-platform.test:8000/css/css-break/block-max-height-001.html
