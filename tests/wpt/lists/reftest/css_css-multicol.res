@@ -37,41 +37,41 @@ http://web-platform.test:8000/css/css-multicol/column-balancing-with-span-and-oo
 http://web-platform.test:8000/css/css-multicol/column-balancing-with-span-and-oof-002.html
 http://web-platform.test:8000/css/css-multicol/column-count-used-001.html
 http://web-platform.test:8000/css/css-multicol/column-fill-balance-orthog-block-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-006.html
+http://web-platform.test:8000/css/css-multicol/column-height-001.html
+http://web-platform.test:8000/css/css-multicol/column-height-002.html
+http://web-platform.test:8000/css/css-multicol/column-height-003.html
+http://web-platform.test:8000/css/css-multicol/column-height-004.html
+http://web-platform.test:8000/css/css-multicol/column-height-005.html
+http://web-platform.test:8000/css/css-multicol/column-height-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-007.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-009.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-010.html
+http://web-platform.test:8000/css/css-multicol/column-height-009.html
+http://web-platform.test:8000/css/css-multicol/column-height-010.html
 http://web-platform.test:8000/css/css-multicol/column-height-011.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-012.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-014.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-015.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-016.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-017.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-018.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-019.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-020.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-021.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-022.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-023.html
+http://web-platform.test:8000/css/css-multicol/column-height-012.html
+http://web-platform.test:8000/css/css-multicol/column-height-013.html
+http://web-platform.test:8000/css/css-multicol/column-height-014.html
+http://web-platform.test:8000/css/css-multicol/column-height-015.html
+http://web-platform.test:8000/css/css-multicol/column-height-016.html
+http://web-platform.test:8000/css/css-multicol/column-height-017.html
+http://web-platform.test:8000/css/css-multicol/column-height-018.html
+http://web-platform.test:8000/css/css-multicol/column-height-019.html
+http://web-platform.test:8000/css/css-multicol/column-height-020.html
+http://web-platform.test:8000/css/css-multicol/column-height-021.html
+http://web-platform.test:8000/css/css-multicol/column-height-022.html
+http://web-platform.test:8000/css/css-multicol/column-height-023.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-024.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-025.html
 http://web-platform.test:8000/css/css-multicol/column-height-026.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-027.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-028.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-029.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-030.html
+http://web-platform.test:8000/css/css-multicol/column-height-030.html
 http://web-platform.test:8000/css/css-multicol/column-pseudo-background-color.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-rule-001.html
+http://web-platform.test:8000/css/css-multicol/column-rule-001.html
 http://web-platform.test:8000/css/css-multicol/column-rule-002.html
 http://web-platform.test:8000/css/css-multicol/column-wrap-no-constraints-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-wrap-no-constraints-002.html
+http://web-platform.test:8000/css/css-multicol/column-wrap-no-constraints-002.html
 http://web-platform.test:8000/css/css-multicol/columnfill-auto-max-height-001.html
 http://web-platform.test:8000/css/css-multicol/columnfill-auto-max-height-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/columnfill-auto-max-height-003.html
@@ -93,7 +93,7 @@ http://web-platform.test:8000/css/css-multicol/intrinsic-size-001.html
 http://web-platform.test:8000/css/css-multicol/intrinsic-size-002.html
 http://web-platform.test:8000/css/css-multicol/intrinsic-size-003.html
 http://web-platform.test:8000/css/css-multicol/intrinsic-size-004.html
-# [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-multicol/intrinsic-size-005.html
+http://web-platform.test:8000/css/css-multicol/intrinsic-size-005.html
 http://web-platform.test:8000/css/css-multicol/intrinsic-width-change-column-count.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/large-actual-column-count.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/max-height-stretch-relayout.html
@@ -135,8 +135,8 @@ http://web-platform.test:8000/css/css-multicol/multicol-columns-004.xht
 http://web-platform.test:8000/css/css-multicol/multicol-columns-005.xht
 http://web-platform.test:8000/css/css-multicol/multicol-columns-006.xht
 http://web-platform.test:8000/css/css-multicol/multicol-columns-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-columns-invalid-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-columns-invalid-002.xht
+http://web-platform.test:8000/css/css-multicol/multicol-columns-invalid-001.xht
+http://web-platform.test:8000/css/css-multicol/multicol-columns-invalid-002.xht
 http://web-platform.test:8000/css/css-multicol/multicol-columns-toolong-001.xht
 http://web-platform.test:8000/css/css-multicol/multicol-contained-absolute.html
 http://web-platform.test:8000/css/css-multicol/multicol-containing-001.xht
@@ -149,9 +149,9 @@ http://web-platform.test:8000/css/css-multicol/multicol-count-computed-004.xht
 http://web-platform.test:8000/css/css-multicol/multicol-count-computed-005.xht
 http://web-platform.test:8000/css/css-multicol/multicol-count-negative-001.xht
 http://web-platform.test:8000/css/css-multicol/multicol-count-negative-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-count-non-integer-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-count-non-integer-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-count-non-integer-003.xht
+http://web-platform.test:8000/css/css-multicol/multicol-count-non-integer-001.xht
+http://web-platform.test:8000/css/css-multicol/multicol-count-non-integer-002.xht
+http://web-platform.test:8000/css/css-multicol/multicol-count-non-integer-003.xht
 http://web-platform.test:8000/css/css-multicol/multicol-dynamic-add-001.html
 http://web-platform.test:8000/css/css-multicol/multicol-dynamic-add-002.html
 http://web-platform.test:8000/css/css-multicol/multicol-dynamic-add-003.html
@@ -268,7 +268,7 @@ http://web-platform.test:8000/css/css-multicol/multicol-rule-003.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-004.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-color-001.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-color-inherit-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-rule-color-inherit-002.xht
+http://web-platform.test:8000/css/css-multicol/multicol-rule-color-inherit-002.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-dashed-000.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-dotted-000.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-double-000.xht
@@ -289,8 +289,8 @@ http://web-platform.test:8000/css/css-multicol/multicol-rule-percent-001.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-px-001.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-ridge-000.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-samelength-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-rule-shorthand-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-rule-shorthand-2.xht
+http://web-platform.test:8000/css/css-multicol/multicol-rule-shorthand-001.xht
+http://web-platform.test:8000/css/css-multicol/multicol-rule-shorthand-2.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-solid-000.xht
 http://web-platform.test:8000/css/css-multicol/multicol-rule-stacking-001.xht
 http://web-platform.test:8000/css/css-multicol/multicol-scroll-content.html
@@ -371,7 +371,7 @@ http://web-platform.test:8000/css/css-multicol/multicol-span-all-restyle-002.htm
 http://web-platform.test:8000/css/css-multicol/multicol-span-all-restyle-003.html
 http://web-platform.test:8000/css/css-multicol/multicol-span-all-restyle-004.html
 http://web-platform.test:8000/css/css-multicol/multicol-span-all-rule-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-span-all-rule-002.html
+http://web-platform.test:8000/css/css-multicol/multicol-span-all-rule-002.html
 http://web-platform.test:8000/css/css-multicol/multicol-span-auto-size-in-vertical-writing-mode-001.html
 http://web-platform.test:8000/css/css-multicol/multicol-span-auto-size-in-vertical-writing-mode-002.html
 http://web-platform.test:8000/css/css-multicol/multicol-span-float-001.xht
@@ -459,4 +459,4 @@ http://web-platform.test:8000/css/css-multicol/table/table-cell-multicol-nested-
 http://web-platform.test:8000/css/css-multicol/table/table-cell-multicol-nested-002.html
 http://web-platform.test:8000/css/css-multicol/table/table-cell-multicol-nested-003.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-multicol/with-custom-layout-on-same-element.https.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/zero-column-width-layout.html
+http://web-platform.test:8000/css/css-multicol/zero-column-width-layout.html
