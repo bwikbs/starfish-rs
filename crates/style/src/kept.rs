@@ -126,7 +126,6 @@ const PROPS: &[(&str, bool, Kind)] = &[
     ("shape-outside", false, Any),
     ("shape-rendering", true, Words(&["auto", "optimizespeed", "crispedges", "geometricprecision"])),
     ("speak", true, Words(&["normal", "none", "spell-out"])),
-    ("text-align-last", true, Words(&["auto", "start", "end", "left", "right", "center", "justify", "match-parent"])),
     ("text-autospace", true, Any),
     ("text-combine-upright", true, Words(&["none", "all"])),
     ("text-decoration-inset", false, Length),

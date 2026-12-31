@@ -955,6 +955,13 @@ pub(crate) fn apply_declaration(
                 style.text_align = a;
             }
         }
+        // E211-M2
+        "text-align-last" => match text_align_of(comps) {
+            Some(TextAlign::JustifyAll) => {}
+            Some(a) => style.text_align_last = Some(a),
+            None if comps.len() == 1 && is_kw(&comps[0], "auto") => style.text_align_last = None,
+            None => {}
+        },
         "text-indent" => {
             if let Some(v) = text_indent_of(comps, em_basis, rem, vp) {
                 style.text_indent = v;
@@ -2514,6 +2521,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "font-synthesis" => copy_extra(dst, src, &[NO_OBLIQUE, NO_BOLD, NO_SMALL_CAPS]),
         "line-height" => c!(line_height),
         "text-align" => c!(text_align),
+        "text-align-last" => c!(text_align_last),
         "text-indent" => c!(text_indent),
         "text-justify" => c!(text_justify),
         "font-family" => c!(font_family),
@@ -6473,6 +6481,8 @@ fn text_align_of(comps: &[Component]) -> Option<TextAlign> {
             "right" => Some(TextAlign::Right),
             "center" => Some(TextAlign::Center),
             "justify" => Some(TextAlign::Justify),
+            "justify-all" => Some(TextAlign::JustifyAll),
+            "match-parent" => Some(TextAlign::MatchParent),
             _ => None,
         },
         _ => None,

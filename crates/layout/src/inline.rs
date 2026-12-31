@@ -264,10 +264,10 @@ pub(crate) fn align_fraction(align: TextAlign, dir: Direction) -> f32 {
         TextAlign::Right => 1.0,
         TextAlign::Center => 0.5,
         // A line that is not justified stays at its start.
-        TextAlign::Start | TextAlign::Justify if dir == Direction::Rtl => 1.0,
-        TextAlign::Start | TextAlign::Justify => 0.0,
         TextAlign::End if dir == Direction::Rtl => 0.0,
         TextAlign::End => 1.0,
+        _ if dir == Direction::Rtl => 1.0,
+        _ => 0.0,
     }
 }
 
@@ -735,6 +735,13 @@ fn break_opportunities(
                 _ => LineBreak::Normal,
             };
             let strict = line_break == LineBreak::Strict;
+            // E211-M5: after such a space, not before it.
+            if other_space(p) {
+                return !glues(p) && !glues(c) && (other_space(c) || !cjk_no_break_before(c, strict));
+            }
+            if other_space(c) && p != ' ' {
+                return false;
+            }
             cjk_break(p, c, line_break) && !(keep_all && letters(p, c))
                 // E140-M5: as within a word.
                 || p == '\u{ad}'
@@ -742,6 +749,9 @@ fn break_opportunities(
                 // E118-M4: where `break-all` may split a word.
                 || (wa == WordBreak::BreakAll || wb == WordBreak::BreakAll) && break_all_between(p, c, strict)
         }
+        // E211-M3: beside an atomic inline all but U+00A0 of these keep the line (CSS Text 3 §5.1).
+        (CollectedItem::Word { text, .. }, _) => !text.ends_with(glues),
+        (_, CollectedItem::Word { text, .. }) => !text.starts_with(glues),
         _ => true,
     };
     // E120-M3: a space wraps by the `white-space` of its run; elsewhere it is
@@ -945,7 +955,8 @@ fn collect_segment(
     // can wrap between them (zero-width: only the first unit carries spaces).
     let mk_word = |c: &mut Collector, text: String, mut spaces: u16, from: Option<BoxStyleRef>| {
         let mut from = from.filter(|f| *f != child.style);
-        for unit in cjk_units(text, style.word_break, style.line_break) {
+        let units = cjk_units(text, style.word_break, style.line_break);
+        for unit in units.into_iter().flat_map(|u| space_units(u, ws)) {
             c.out.push(CollectedItem::Word {
                 text: unit,
                 style_ref: child.style.clone(),
@@ -1001,7 +1012,15 @@ fn collect_segment(
         let mut buf = String::new();
         let mut emitted = false;
         for ch in seg.chars() {
-            if ch == ' ' {
+            if ch == ' ' && ws == WhiteSpace::BreakSpaces {
+                // E211-M4: each is a word of its own, which takes room and ends a line.
+                if !buf.is_empty() {
+                    mk_word(c, std::mem::take(&mut buf), spaces, None);
+                    spaces = 0;
+                }
+                mk_word(c, " ".into(), std::mem::take(&mut spaces), None);
+                emitted = true;
+            } else if ch == ' ' {
                 if !buf.is_empty() {
                     mk_word(c, std::mem::take(&mut buf), spaces, None);
                     emitted = true;
@@ -1079,6 +1098,35 @@ fn cjk_units(word: String, word_break: WordBreak, line_break: LineBreak) -> Vec<
     }
     units.push(word[start..].to_string());
     units
+}
+
+/// E211-M5: the space separators beside U+0020 and U+00A0 (CSS Text 3 §4.3.2).
+fn other_space(c: char) -> bool {
+    matches!(c, '\u{1680}' | '\u{2000}'..='\u{200A}' | '\u{202F}' | '\u{205F}' | '\u{3000}')
+}
+
+/// E211-M5: whether `text` hangs at the end of a line, or preserved spaces with no text.
+fn hangs(text: &str, ws: WhiteSpace) -> bool {
+    text.chars().all(other_space)
+        && !matches!(ws, WhiteSpace::Pre | WhiteSpace::BreakSpaces)
+        && (!text.is_empty() || ws == WhiteSpace::PreWrap)
+}
+
+/// E211-M5: `unit` with its runs of [`other_space`] apart: they hang at the end of a line,
+/// or with `break-spaces` each ends one.
+fn space_units(unit: String, ws: WhiteSpace) -> Vec<String> {
+    if ws == WhiteSpace::Pre || !unit.contains(other_space) {
+        return vec![unit];
+    }
+    let mut out: Vec<String> = Vec::new();
+    for c in unit.chars() {
+        let same = |p: char| other_space(p) == other_space(c) && !(other_space(c) && ws == WhiteSpace::BreakSpaces);
+        match out.last_mut().filter(|u| u.chars().next_back().is_some_and(same)) {
+            Some(u) => u.push(c),
+            None => out.push(c.into()),
+        }
+    }
+    out
 }
 
 /// E151-M11: `word-break: keep-all` keeps letters together, not what is around
@@ -1181,10 +1229,18 @@ fn cjk_no_break_before(c: char, strict: bool) -> bool {
 fn break_all_between(p: char, c: char, strict: bool) -> bool {
     !cjk_no_break_before(c, strict)
         && !cjk_no_break_after(p)
-        && !matches!(c, ')' | ']' | '}' | '!' | '?' | ',' | '.' | ':' | ';' | '/' | '\u{1361}')
+        && !matches!(c, ' ' | ')' | ']' | '}' | '!' | '?' | ',' | '.' | ':' | ';' | '/' | '\u{1361}')
         && !matches!(p, '(' | '[' | '{' | '$' | '+' | '\\')
-        // GL / WJ: no break on either side.
-        && ![p, c].iter().any(|g| matches!(g, '\u{A0}' | '\u{2007}' | '\u{202F}' | '\u{2060}' | '\u{FEFF}'))
+        && ![p, c].iter().any(|&g| g == '\u{A0}' || glues(g))
+}
+
+/// E211-M3: no line breaks beside it (UAX #14 GL, WJ and ZWJ), U+00A0 left out.
+fn glues(c: char) -> bool {
+    matches!(
+        c,
+        '\u{34F}' | '\u{F08}' | '\u{F0C}' | '\u{F12}' | '\u{180E}' | '\u{2007}' | '\u{200D}' | '\u{2011}'
+            | '\u{202F}' | '\u{2060}' | '\u{FEFF}'
+    )
 }
 
 /// E88-M2 kinsoku: never ends a line — opening punctuation (UAX #14 OP subset)
@@ -1415,6 +1471,10 @@ fn word_break(before: Option<char>, p: char, c: char) -> bool {
         matches!(c, '\u{E40}'..='\u{E44}' | '\u{EC0}'..='\u{EC4}' | '\u{1039}' | '\u{17D2}')
     };
     match p {
+        // E211-M3: a zero width space is where a line may break (UAX #14 ZW), not before it.
+        // (E211-M4: a space in a word is one of `break-spaces`.)
+        _ if matches!(c, '\u{200B}' | ' ') && p != ' ' => false,
+        '\u{200B}' | ' ' => true,
         '-' => before.is_some_and(char::is_alphanumeric) && c.is_alphabetic(),
         '\u{2010}' | '\u{2012}'..='\u{2014}' | '\u{58A}' | '\u{1680}' | '\u{E5A}' | '\u{E5B}'
         | '\u{17D4}' | '\u{17D5}' | '\u{17D8}' | '\u{17DA}' => c.is_alphanumeric(),
@@ -1720,10 +1780,10 @@ pub(crate) fn drop_percent(l: &Length, cbh: Option<f32>) -> Length {
 /// E22-M2 justify: distribute `slack` px evenly across the line's inter-word
 /// gaps. A gap is before an item (not the first) with a space there. The accumulated
 /// shift is added to that word and every item after it (in visual order), so the
-/// last fragment's right edge reaches the line's available extent.
-fn justify_line(line: &mut [PlacedItem], slack: f32) {
+/// last fragment's right edge reaches the line's available extent. `false`: there is no gap.
+fn justify_line(line: &mut [PlacedItem], slack: f32) -> bool {
     if slack <= 0.0 {
-        return;
+        return true;
     }
     // E140-M7: what is before a preserved tab stays, for the tab stops to line up
     // (CSS Text 3 §6.4.1).
@@ -1738,7 +1798,7 @@ fn justify_line(line: &mut [PlacedItem], slack: f32) {
     };
     let gap_count = line.iter().skip(1).filter(|i| spaced(i)).count();
     if gap_count == 0 {
-        return;
+        return false;
     }
     let extra = slack / gap_count as f32;
     let mut cum = 0.0f32;
@@ -1750,6 +1810,7 @@ fn justify_line(line: &mut [PlacedItem], slack: f32) {
             PlacedItem::Word { x, .. } | PlacedItem::Atomic { x, .. } => *x += cum,
         }
     }
+    true
 }
 
 /// E67-M1 balance guard: true when the first line's band has no float inset
@@ -2008,6 +2069,10 @@ pub(crate) fn layout_inline(
     let mut stuck = vec![0.0_f32; items.len()];
     for i in (1..items.len()).rev().filter(|i| wraps && !may_break[*i - 1]) {
         let width = match &items[i] {
+            // (E211-M5: what hangs.)
+            CollectedItem::Word { text, style_ref, .. }
+                if !text.is_empty() && may_break.get(i) != Some(&false)
+                    && hangs(text, lookup_style(style_ref, styled, &container_style).white_space) => 0.0,
             CollectedItem::Word { text, style_ref, spaces_before, half, .. } => {
                 let style = lookup_style(style_ref, styled, &container_style);
                 let space = if *spaces_before > 0 { space_of(style_ref) } else { 0.0 };
@@ -2290,6 +2355,7 @@ pub(crate) fn layout_inline(
             };
             let needed = space_w + width + stuck[item_i];
             let soft = word.contains('\u{ad}');
+            let wraps = wraps && !word.starts_with(other_space);
             // (All else is for such a word only: this runs for every word.)
             if soft || wraps && needed > room(&cur, cursor_x, line_start, line_avail) {
                 let style = lookup_style(style_ref, styled, &container_style);
@@ -2409,7 +2475,7 @@ pub(crate) fn layout_inline(
         // E22-M1 mid-word breaking. Only Words split; atomics never do. Triggered
         // when the word doesn't fit and word-break/overflow-wrap permits it.
         // (E118-M2: not spaces alone, which hang below.)
-        if force_break && !matches!(&item, CollectedItem::Word { text, .. } if text.is_empty()) {
+        if force_break && !matches!(&item, CollectedItem::Word { text, .. } if text.is_empty() || text.starts_with(other_space)) {
             if let CollectedItem::Word {
                 text: word,
                 style_ref,
@@ -2600,20 +2666,15 @@ pub(crate) fn layout_inline(
         // spaces alone never wrap, and the spaces a line starts with end a
         // line of their own when what follows them does not fit after them.
         let (mut space_w, mut sp_before) = (space_w, sp_before);
-        let mut hangs = false;
-        let mut hang_w = 0.0;
+        let mut hanging = false;
         if let CollectedItem::Word { text, style_ref, .. } = &item {
             let style = lookup_style(style_ref, styled, &container_style);
             let ws = style.white_space;
             // E118-M3: so do ideographic spaces at the end of a line, but
             // with `break-spaces`.
-            let trimmed = text.trim_end_matches('\u{3000}');
-            if trimmed.len() < text.len() && ws != WhiteSpace::BreakSpaces {
-                hang_w = width - m.measure(trimmed, &font_query(style, &style.effective_font_features()));
-            }
+            hanging = wraps && hangs(text, ws) && (sp_before > 0 || !text.is_empty());
             if wraps && sp_before > 0 && ws == WhiteSpace::PreWrap {
-                hangs = text.is_empty();
-                if !hangs && cur.is_empty() && !wrapped && space_w + with_stuck > line_avail + FITS {
+                if !hanging && cur.is_empty() && !wrapped && space_w + with_stuck > line_avail + FITS {
                     cur.push(PlacedItem::Word {
                         text: String::new(),
                         style_ref: style_ref.clone(),
@@ -2633,7 +2694,7 @@ pub(crate) fn layout_inline(
         let x = if cur.is_empty() {
             // (A space at the start of a wrapped line goes.)
             line_start + if std::mem::take(&mut wrapped) { 0.0 } else { space_w }
-        } else if !wraps || !breaks || hangs || cursor_x + space_w + needed - hang_w <= line_start + line_avail + FITS {
+        } else if !wraps || !breaks || hanging || cursor_x + space_w + needed <= line_start + line_avail + FITS {
             cursor_x + space_w
         } else if end_mark(item_i).is_some_and(|(_, (full, half))| {
             cursor_x + space_w + with_stuck - full + half <= line_start + line_avail + FITS
@@ -2753,7 +2814,8 @@ pub(crate) fn layout_inline(
                     return Some((i, (least, l.height)));
                 }
                 let shows = |i: &&PlacedItem| match i {
-                    PlacedItem::Word { text, .. } => !text.is_empty(),
+                    // (E211-M5: what may hang does not have to fit.)
+                    PlacedItem::Word { text, .. } => !text.chars().all(other_space),
                     PlacedItem::Atomic { .. } => true,
                 };
                 let ends = l.items.iter().filter(shows).map(|i| i.right_edge() - l.start);
@@ -2962,6 +3024,13 @@ pub(crate) fn layout_inline(
 
     let n_lines = lines.len();
     let text_justify = container_style.text_justify;
+    let (align, last_align) = match (align, container_style.text_align_last) {
+        (TextAlign::JustifyAll, _) => (TextAlign::Justify, TextAlign::Justify),
+        (_, Some(last)) if last != TextAlign::MatchParent => (align, last),
+        // (What is not justified stays at its start.)
+        (TextAlign::Justify, _) => (align, TextAlign::Start),
+        _ => (align, align),
+    };
     // E208-M3: a paragraph goes on over its lines.
     let ends: Vec<_> = lines.iter().filter(|_| turns).map(|l| (bidi.strong(&l.items, false), bidi.strong(&l.items, true), l.forced)).collect();
     // And with `plaintext` each has its own direction.
@@ -2996,6 +3065,26 @@ pub(crate) fn layout_inline(
             Some(PlacedItem::Atomic { atom, .. }) => Some(*atom),
             _ => None,
         };
+        // E211-M5: how much of what ends the line hangs, and how many items that is.
+        let last = idx + 1 == n_lines || forced_end;
+        let right = |l: &[PlacedItem]| l.last().map_or(l_start, |i| i.right_edge());
+        let trails = |i: &&PlacedItem| match i {
+            PlacedItem::Word { text, style_ref, .. } => {
+                hangs(text, lookup_style(style_ref, styled, &container_style).white_space)
+            }
+            PlacedItem::Atomic { atom, width, .. } => *width == 0.0 && is_edge(&atomics[*atom]),
+        };
+        let n_hang = line.iter().rev().take_while(trails).count();
+        let kept = line.len() - n_hang;
+        let mut hang = right(&line) - right(&line[..kept]);
+        // (Preserved spaces before a forced break only as far as they do not fit.)
+        let ender = line[kept..].iter().rev().find_map(|i| match i {
+            PlacedItem::Word { style_ref, .. } => Some(lookup_style(style_ref, styled, &container_style).white_space),
+            _ => None,
+        });
+        if last && !at_min && ender == Some(WhiteSpace::PreWrap) {
+            hang = hang.min((right(&line) - l_start - l_avail).max(0.0));
+        }
         let mut line = if turns {
             // (Past the lines without a letter.)
             let before = ends[..idx].iter().rev().take_while(|e| !e.2).find_map(|e| e.1);
@@ -3004,27 +3093,36 @@ pub(crate) fn layout_inline(
         } else { line };
 
         // E22-M2 justify: widen inter-word gaps so the last fragment reaches the
-        // line's right edge. Only for `text-align:justify`, non-last lines (a line
-        // ended by a forced break is "last") and when `text-justify != none`.
+        // line's right edge, when `text-justify != none`.
+        // E211-M2: the last line, or one that ends in a forced break, has an alignment
+        // of its own.
+        let mut align = if last { last_align } else { align };
+        let used = |line: &[PlacedItem]| {
+            line.iter().map(|w| w.right_edge() - l_start).fold(0.0f32, f32::max) - hang
+        };
+        // (What hangs is at the left in a line from right to left.)
+        let rtl = dir == Direction::Rtl && turns;
         if align == TextAlign::Justify && text_justify != TextJustify::None {
-            let is_last_line = idx + 1 == n_lines || forced_end;
-            if !is_last_line {
-                let used_width = line
-                    .iter()
-                    .map(|w| w.right_edge() - l_start)
-                    .fold(0.0f32, f32::max);
-                let slack = (l_avail - used_width).max(0.0);
-                justify_line(&mut line, slack);
+            let slack = (l_avail - used(&line)).max(0.0);
+            let (spaces, words) = match (hang > 0.0, rtl) {
+                (false, _) => (0..0, 0..line.len()),
+                (_, true) => (0..0, n_hang..line.len()),
+                (_, false) => (kept..line.len(), 0..kept),
+            };
+            // (What has nothing to widen is in the middle when all lines are justified.)
+            if justify_line(&mut line[words], slack) {
+                for item in &mut line[spaces] {
+                    let (PlacedItem::Word { x, .. } | PlacedItem::Atomic { x, .. }) = item;
+                    *x += slack;
+                }
+            } else if last_align == TextAlign::Justify {
+                align = TextAlign::Center;
             }
         }
         // text-align offset uses the line's used width relative to the line band.
         let offset = {
-            let used_width = line
-                .iter()
-                .map(|w| w.right_edge() - l_start)
-                .fold(0.0f32, f32::max);
-            let slack = (l_avail - used_width).max(0.0);
-            slack * align_fraction(align, dir)
+            let slack = (l_avail - used(&line)).max(0.0);
+            slack * align_fraction(align, dir) - if rtl { hang } else { 0.0 }
         };
 
         let phys = |ip: f32, adv: f32, cross: f32| -> Rect {
@@ -3032,7 +3130,7 @@ pub(crate) fn layout_inline(
         };
 
         let mut lb = LayoutBox::new(BoxKind::LineBox, b.style.clone());
-        lb.lead = lead;
+        lb.lead = lead - hang;
         lb.baseline = baseline;
         lb.dimensions.content = Rect {
             x: origin.x + l_start,

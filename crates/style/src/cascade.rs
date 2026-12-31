@@ -793,6 +793,19 @@ fn line_width(px: f32) -> f32 {
     if px > 0.0 { px.floor().max(1.0) } else { px }
 }
 
+/// E211-M2: `text-align: match-parent` is the side of the parent.
+fn match_parent(style: &mut ComputedStyle, parent: &ComputedStyle, root: bool) {
+    use crate::{Direction::Rtl, TextAlign};
+    if style.text_align == TextAlign::MatchParent {
+        style.text_align = match (parent.text_align, parent.direction) {
+            _ if root => TextAlign::Start,
+            (TextAlign::Start, Rtl) | (TextAlign::End, crate::Direction::Ltr) => TextAlign::Right,
+            (TextAlign::Start | TextAlign::End, _) => TextAlign::Left,
+            (other, _) => other,
+        };
+    }
+}
+
 /// E209-M6: the initial width of a border; `finish_borders` takes it away again where there
 /// is no style.
 fn medium_borders(style: &mut ComputedStyle) {
@@ -1260,6 +1273,7 @@ fn apply_rules(
     finish_borders(style, border_color_set);
     finish_webkit_box(style);
     finish_writing_mode(style, parent);
+    match_parent(style, parent, doc.parent(element) == Some(doc.root()));
     style.overflow = style.overflow.computed();
     // E142-M1: containment has no effect on the parts of a ruby (CSS Contain 2 §3).
     // shortcut: `getComputedStyle` has none there either; upgrade with ruby boxes.
@@ -1661,6 +1675,7 @@ pub(crate) fn cascade_pseudo(
     finish_borders(&mut style, border_color_set);
     finish_webkit_box(&mut style);
     finish_writing_mode(&mut style, element_style);
+    match_parent(&mut style, element_style, false);
     style.overflow = style.overflow.computed();
     finish_images(&mut style, element_style);
 

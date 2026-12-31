@@ -2442,8 +2442,8 @@ pub(crate) fn control_line_x(
         TextAlign::Left => return 0.0,
         TextAlign::Center => 0.5,
         TextAlign::Right => 1.0,
-        TextAlign::Start | TextAlign::Justify => rtl as u8 as f32,
         TextAlign::End => !rtl as u8 as f32,
+        _ => rtl as u8 as f32,
     };
     if part == 0.0 {
         return 0.0;

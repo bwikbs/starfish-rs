@@ -591,6 +591,10 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
             LineHeight::Px(n) => px(n),
         },
         "text-align" => kw(&c.text_align)?,
+        "text-align-last" => match &c.text_align_last {
+            Some(last) => kw(last)?,
+            None => "auto".into(),
+        },
         "text-justify" => kw(&c.text_justify)?,
         "text-transform" => kw(&c.text_transform)?,
         "text-indent" => length_pct(&c.text_indent),

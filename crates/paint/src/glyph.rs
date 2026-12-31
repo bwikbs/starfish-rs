@@ -262,7 +262,30 @@ impl Accumulator {
 
 /// Rasterise glyph `id` of `face` at `px` pixels per em. `px == 0` and a
 /// glyph without an outline (space) give an empty mask.
+/// E211-M1: the top and bottom of one that is a single box (a dash, a block element, Ahem)
+/// are on whole pixels, as a hinter puts them.
 pub(crate) fn rasterize(face: &Face, id: u16, px: f32) -> GlyphBitmap {
+    draw(face, id, px, true)
+}
+
+/// The mask of a box from `min` to `max` (px, y up): its rows are whole.
+fn bar(min: Point, max: Point, advance: f32) -> Option<GlyphBitmap> {
+    let (left, right) = (min.x.floor(), max.x.ceil());
+    let bottom = min.y.round();
+    let top = max.y.round().max(bottom + 1.0);
+    let (width, height) = ((right - left) as usize, (top - bottom) as usize);
+    if !reasonable(width, height, 2) {
+        return None;
+    }
+    let row = (0..width).map(|i| {
+        let x = left + i as f32;
+        (((x + 1.0).min(max.x) - x.max(min.x)).max(0.0) * 255.9) as u8
+    });
+    let coverage = row.collect::<Vec<_>>().repeat(height);
+    Some(GlyphBitmap { width, height, left: left as i32, top: top as i32, advance, coverage })
+}
+
+fn draw(face: &Face, id: u16, px: f32, hint: bool) -> GlyphBitmap {
     let empty = GlyphBitmap { width: 0, height: 0, left: 0, top: 0, advance: 0.0, coverage: Vec::new() };
     if px <= 0.0 {
         return empty;
@@ -283,6 +306,9 @@ pub(crate) fn rasterize(face: &Face, id: u16, px: f32) -> GlyphBitmap {
     outline.place();
 
     let (min, max) = (outline.min, outline.max);
+    // (Its horizontal edges are not in there.)
+    let whole = |l: &Line| l.vertical && (l.from.y - l.to.y).abs() == max.y - min.y;
+    let boxed = hint && outline.lines.len() == 2 && outline.lines.iter().all(whole);
     let (xmin, ymin) = (min.x * scale, min.y * scale);
     let (w, h) = ((max.x - min.x) * scale, (max.y - min.y) * scale);
     let up = |v: f32| if v.is_sign_negative() { v + 1.0 } else { v };
@@ -290,6 +316,10 @@ pub(crate) fn rasterize(face: &Face, id: u16, px: f32) -> GlyphBitmap {
     let oy = up(fract(1.0 - fract(h) - fract(ymin)));
     let (width, height) = ((w + ox).ceil() as usize, (h + oy).ceil() as usize);
     let advance = scale * face.glyph_hor_advance(GlyphId(id)).unwrap_or(0) as f32;
+    if boxed {
+        let at = |p: Point| Point { x: p.x * scale, y: p.y * scale };
+        return bar(at(min), at(max), advance).unwrap_or(GlyphBitmap { advance, ..empty });
+    }
     if !reasonable(width, height, outline.lines.len()) {
         return GlyphBitmap { advance, ..empty };
     }
@@ -329,7 +359,7 @@ mod tests {
         for id in 0..face.number_of_glyphs() {
             for &px in sizes {
                 let (m, coverage) = theirs.rasterize_indexed(id, px);
-                let ours = rasterize(&face, id, px);
+                let ours = draw(&face, id, px, false);
                 if m.width == 0 && m.advance_width == 0.0 && (ours.width > 0 || ours.advance > 0.0) {
                     extra += 1;
                     continue;
@@ -349,6 +379,20 @@ mod tests {
         for (i, bytes) in crate::font::VENDORED.iter().enumerate() {
             let (drawn, _) = compare(bytes, 0, &[13.0, 16.0, 40.5]);
             assert!(drawn > 100, "face {i}: {drawn}");
+        }
+    }
+
+    /// E211-M1
+    #[test]
+    fn a_box_has_whole_rows() {
+        let face = Face::parse(crate::font::VENDORED[0], 0).unwrap();
+        let dash = face.glyph_index('\u{2014}').unwrap().0;
+        for px in [9.0, 13.0, 16.0, 40.5] {
+            let (g, soft) = (rasterize(&face, dash, px), draw(&face, dash, px, false));
+            assert!(g.height >= 1 && g.height.abs_diff(soft.height) <= 1 && g.top.abs_diff(soft.top) <= 1);
+            let row = &g.coverage[..g.width];
+            assert!(row[1..g.width - 1].iter().all(|&c| c == 255), "{row:?}");
+            assert!(g.coverage.chunks(g.width).all(|r| r == row));
         }
     }
 
