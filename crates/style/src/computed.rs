@@ -646,6 +646,20 @@ pub enum ClipGeometryBox {
     PaddingBox,
     ContentBox,
     MarginBox,
+    /// E212-M5: those of an SVG element, and what they are of a box: `of_box`.
+    FillBox,
+    StrokeBox,
+    ViewBox,
+}
+
+impl ClipGeometryBox {
+    pub fn of_box(self) -> ClipGeometryBox {
+        match self {
+            ClipGeometryBox::FillBox => ClipGeometryBox::ContentBox,
+            ClipGeometryBox::StrokeBox | ClipGeometryBox::ViewBox => ClipGeometryBox::BorderBox,
+            b => b,
+        }
+    }
 }
 
 /// A `clip-path` basic shape (E32-M1). Lengths/percentages resolve against the

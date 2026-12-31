@@ -38,7 +38,6 @@ fn rounded(b: Rect, r: Radii) -> Vec<(f32, f32)> {
 pub fn area_corners(s: &ComputedStyle, b: Rect, area: ClipGeometryBox, m: &EdgeSizes, e: &EdgeSizes) -> Radii {
     let r = used_radius(s, b);
     match area {
-        ClipGeometryBox::BorderBox => r,
         ClipGeometryBox::PaddingBox | ClipGeometryBox::ContentBox => inset_radius(r, e),
         ClipGeometryBox::MarginBox => {
             // A small radius grows by less, down to none for a square corner.
@@ -49,6 +48,7 @@ pub fn area_corners(s: &ComputedStyle, b: Rect, area: ClipGeometryBox, m: &EdgeS
             let (x, y) = ([m.left, m.right, m.right, m.left], [m.top, m.top, m.bottom, m.bottom]);
             Radii { x: std::array::from_fn(|i| grown(r.x[i], x[i])), y: std::array::from_fn(|i| grown(r.y[i], y[i])) }
         }
+        _ => r,
     }
 }
 
@@ -81,9 +81,9 @@ impl Outline {
         let boxed = |a: ClipGeometryBox| {
             frame.rect_back(match a {
                 ClipGeometryBox::MarginBox => own,
-                ClipGeometryBox::BorderBox => d.border_box(),
                 ClipGeometryBox::PaddingBox => d.padding_box(),
                 ClipGeometryBox::ContentBox => d.content_box(),
+                _ => d.border_box(),
             })
         };
         let between = |o: Rect, i: Rect| EdgeSizes {

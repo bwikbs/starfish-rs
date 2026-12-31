@@ -1733,6 +1733,12 @@ pub(crate) fn svg_path(geom: &SvgGeom) -> Option<tiny_skia::Path> {
             }
         }
         &SvgGeom::Ellipse { cx, cy, rx, ry } => {
+            // E212-M6: a small one is of too few curves to be round, above all drawn
+            // larger (`objectBoundingBox`).
+            if rx > 0.0 && ry > 0.0 && rx.max(ry) < 100.0 {
+                pb.push_oval(SkRect::from_xywh(-100.0, -100.0, 200.0, 200.0)?);
+                return pb.finish()?.transform(Transform::from_row(rx / 100.0, 0.0, 0.0, ry / 100.0, cx, cy));
+            }
             let sr = SkRect::from_xywh(cx - rx, cy - ry, 2.0 * rx, 2.0 * ry)?;
             pb.push_oval(sr);
         }
@@ -2766,8 +2772,7 @@ fn composite_clip_path_layer(
 /// E38-M3: composite `layer` clipped to the UNION of SVG `<clipPath>` child
 /// shapes. Each `(geom, m)` is built in USER space via `svg_path` then placed in
 /// device space by the `[a,b,c,d,e,f]` matrix `m`; all are filled (non-zero)
-/// into ONE mask so the result is their union. If no path can be built, the
-/// layer composites unclipped (graceful, mirroring `composite_clip_path_layer`).
+/// into ONE mask so the result is their union.
 fn composite_svg_clip_layer(
     dst: &mut Pixmap,
     layer: &Pixmap,
@@ -2788,10 +2793,7 @@ fn composite_svg_clip_layer(
         ));
     }
     if paths.is_empty() {
-        if let Some(sub) = px_sub(layer, d) {
-            composite_layer(dst, &sub, d[0], d[1], 1.0, BlendMode::Normal);
-        }
-        return d;
+        return PX_EMPTY; // E212-M5: nothing is in it
     }
     composite_masked(dst, layer, clip, d, slot, |mask| {
         for (path, t, rule) in &paths {

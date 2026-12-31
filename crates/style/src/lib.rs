@@ -89,7 +89,7 @@ pub use matching::{language, matches, with_scope};
 pub use memory::sheets_memory; // E104-M2
 pub use selection::selection_colors; // E101-M2
 pub use validity::{validity, will_validate, Validity}; // E58-M3
-pub use properties::declaration_valid; // E107-M7
+pub use properties::{clip_path_attribute, declaration_valid}; // E107-M7
 pub use grammar::positions_text; // E149-M4
 pub use media::media_matches;
 pub use starfish_css::{ColorScheme, Contrast, PointerKind, PseudoElement, Rgba};

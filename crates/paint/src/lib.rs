@@ -40,6 +40,7 @@ mod svg_filter; // E100-M1
 mod drag; // E179-M1
 mod svg_hit; // E156-M3
 pub(crate) use starfish_layout::svg_path;
+mod svg_clip;
 mod svg_text; // E160-M3
 mod textsel; // E101-M3
 mod sane; // E152-M2

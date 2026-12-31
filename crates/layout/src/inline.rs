@@ -1676,8 +1676,14 @@ pub(crate) fn replaced_size(
     doc: &Document,
     images: &dyn ImageSource,
 ) -> (f32, f32) {
-    let Natural { size, default } = natural_size(b, doc, images);
-    let ratio = replaced_ratio(b, style, doc, images);
+    let Natural { mut size, default } = natural_size(b, doc, images);
+    let mut ratio = replaced_ratio(b, style, doc, images);
+    // E212-M6: an SVG document is as large as the window, unless it says else.
+    if b.kind == BoxKind::Svg && doc.parent(b.style.node()) == Some(doc.root()) {
+        ratio = ratio.filter(|_| size.width.is_some() && size.height.is_some());
+        size.width = size.width.or(Some(cbw));
+        size.height = size.height.or(b.cb_height);
+    }
     let (pb_h, pb_v) = replaced_pb(style, cbw);
     let sizing = style.box_sizing;
     let on_height = |l: &Length| drop_percent(l, b.cb_height);
