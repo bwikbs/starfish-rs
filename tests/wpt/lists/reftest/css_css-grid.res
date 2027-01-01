@@ -339,9 +339,9 @@ http://web-platform.test:8000/css/css-grid/grid-definition/grid-template-columns
 http://web-platform.test:8000/css/css-grid/grid-flex-spanning-items-001.html
 http://web-platform.test:8000/css/css-grid/grid-in-table-cell-with-img.html
 http://web-platform.test:8000/css/css-grid/grid-item-non-auto-height-stretch-001.html
-# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/grid-item-non-auto-height-stretch-002.html
+http://web-platform.test:8000/css/css-grid/grid-item-non-auto-height-stretch-002.html
 http://web-platform.test:8000/css/css-grid/grid-item-non-auto-height-stretch-003.html
-# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/grid-item-non-auto-height-stretch-004.html
+http://web-platform.test:8000/css/css-grid/grid-item-non-auto-height-stretch-004.html
 http://web-platform.test:8000/css/css-grid/grid-item-percentage-quirk-001.html
 http://web-platform.test:8000/css/css-grid/grid-item-percentage-quirk-002.html
 http://web-platform.test:8000/css/css-grid/grid-items/anonymous-grid-item-001.html

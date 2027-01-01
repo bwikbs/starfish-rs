@@ -171,7 +171,10 @@ fn leading_at(
         _ => false,
     };
     let empty = zero(&s.height)
-        && zero(&s.min_height)
+        && match &s.min_height {
+            Length::Calc { px, .. } if !definite => *px <= 0.0,
+            l => zero(l),
+        }
         && s.aspect_ratio.is_none()
         && s.border_bottom_width == 0.0
         && pad(&s.padding_bottom) == 0.0;

@@ -1793,14 +1793,19 @@ pub(crate) fn definite_height(style: &ComputedStyle, cb_h: Option<f32>, pb_v: f3
 
 /// min/max-height clamp of a content height (E13-M1). Only acts when a
 /// constraint is set, so default pages stay byte-identical. E92-M2: a
-/// percentage resolves against a definite `cb_h`, else acts as `0` / `none`.
+/// percentage resolves against a definite `cb_h`, else acts as `0` / `none`; with no `cb_h`
+/// that in a `calc()` is 0 in `min-height`, and `max-height` is `none`.
 pub(crate) fn clamp_height(h: f32, style: &ComputedStyle, cb_h: Option<f32>, pb_v: f32) -> f32 {
     if matches!(style.max_height, Length::Auto) && matches!(style.min_height, Length::Auto) {
         return h;
     }
+    let min = match (&style.min_height, cb_h) {
+        (Length::Percent(_), None) => Length::Auto,
+        (l, _) => l.clone(),
+    };
     clamp_size(
         h,
-        &drop_percent(&style.min_height, cb_h),
+        &min,
         &drop_percent(&style.max_height, cb_h),
         cb_h.unwrap_or(0.0),
         style.box_sizing,

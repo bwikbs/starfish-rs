@@ -96,7 +96,7 @@ http://web-platform.test:8000/css/css-multicol/intrinsic-size-004.html
 http://web-platform.test:8000/css/css-multicol/intrinsic-size-005.html
 http://web-platform.test:8000/css/css-multicol/intrinsic-width-change-column-count.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/large-actual-column-count.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/max-height-stretch-relayout.html
+http://web-platform.test:8000/css/css-multicol/max-height-stretch-relayout.html
 http://web-platform.test:8000/css/css-multicol/move-with-text-after-paint.html
 http://web-platform.test:8000/css/css-multicol/multicol-basic-001.html
 http://web-platform.test:8000/css/css-multicol/multicol-basic-002.html

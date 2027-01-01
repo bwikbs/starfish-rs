@@ -21,17 +21,25 @@ impl StyledTree {
         let mut tree = self.clone();
         for (&n, s) in self.styles.iter().filter(|(_, s)| stretches(s)) {
             let parent = doc.composed_parent(n).and_then(|p| self.get(p));
-            tree.styles.insert(n, Rc::new(filled(s, parent)));
+            tree.styles.insert(n, Rc::new(filled(s, parent, !plain(doc, n))));
         }
         for side in sides {
             for (&n, parent) in &self.styles {
                 if let Some((s, text)) = self.pseudo(n, side.clone()).filter(|(s, _)| stretches(s)) {
-                    tree.pseudo_map(&side).insert(n, Box::new((filled(s, Some(parent)), text.clone())));
+                    tree.pseudo_map(&side).insert(n, Box::new((filled(s, Some(parent), true), text.clone())));
                 }
             }
         }
         Some(tree)
     }
+}
+
+/// Whether an element as wide as `auto` is as wide as its block.
+fn plain(doc: &Document, n: starfish_dom::NodeId) -> bool {
+    !matches!(
+        doc.tag_name(n),
+        Some("img" | "svg" | "canvas" | "video" | "audio" | "iframe" | "object" | "embed" | "input" | "button" | "select" | "textarea" | "meter" | "progress" | "fieldset" | "legend" | "math") | None
+    )
 }
 
 const STRETCH: Length = Length::Content(ContentSize::Stretch);
@@ -65,7 +73,7 @@ fn fill(sizes: [&mut Length; 3], with: &Length) {
 /// `s`, of a box in one styled `parent`, with lengths for `stretch`.
 // shortcut: what a `min()` or `max()` of a percentage gives around the box does not count, and
 // percentages over and under it are of the height; upgrade if a page has both.
-fn filled(s: &ComputedStyle, parent: Option<&ComputedStyle>) -> ComputedStyle {
+fn filled(s: &ComputedStyle, parent: Option<&ComputedStyle>, replaced: bool) -> ComputedStyle {
     let less = |around: &[&Length], borders: f32| {
         let (px, percent) = around.iter().fold((borders, 0.0), |(px, percent), l| match l {
             Length::Px(v) => (px + v, percent),
@@ -102,6 +110,13 @@ fn filled(s: &ComputedStyle, parent: Option<&ComputedStyle>) -> ComputedStyle {
     // (Not across the line of a flex item.)
     let flex = parent.filter(|p| matches!(p.display, Display::Flex | Display::InlineFlex));
     let across = flex.map(|p| p.flex_direction.is_row() == p.writing_mode.is_vertical());
+    // In a block `auto` does that, and beside a float.
+    let block = |p: &ComputedStyle| matches!(p.display, Display::Block | Display::FlowRoot | Display::InlineBlock);
+    let across_page = !s.writing_mode.is_vertical() && parent.is_some_and(|p| !p.writing_mode.is_vertical());
+    let auto = flows && across_page && s.aspect_ratio.is_none() && matches!(s.display, Display::Block | Display::FlowRoot | Display::Flex | Display::Grid) && parent.is_some_and(block);
+    if auto && !replaced && s.width == STRETCH {
+        to.width = Length::Auto;
+    }
     if across != Some(true) {
         fill([&mut to.width, &mut to.min_width, &mut to.max_width], &width);
     }

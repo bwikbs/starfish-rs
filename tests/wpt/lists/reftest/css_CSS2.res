@@ -2431,7 +2431,7 @@ http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-backgrounds-0
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-backgrounds-003.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-border-padding-001.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-border-padding-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-border-padding-003.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-border-padding-003.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-004.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-005.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-006.xht
@@ -3798,9 +3798,9 @@ http://web-platform.test:8000/css/CSS2/normal-flow/negative-margin-shrinking-con
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/overflow-scroll-paint-order.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/replaced-intrinsic-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/replaced-intrinsic-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/replaced-intrinsic-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/replaced-intrinsic-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/replaced-intrinsic-005.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/replaced-intrinsic-003.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/replaced-intrinsic-004.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/replaced-intrinsic-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/resizable-iframe-paint-order.html
 http://web-platform.test:8000/css/CSS2/normal-flow/root-box-001.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/table-in-inline-001.xht

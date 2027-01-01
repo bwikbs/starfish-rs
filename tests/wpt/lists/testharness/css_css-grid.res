@@ -404,7 +404,7 @@ http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-padd
 http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-paddings-vertical-rl-002.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-items-relative-offsets-001.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-items-relative-offsets-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-minimum-size-grid-items-021.html
+http://web-platform.test:8000/css/css-grid/grid-items/grid-minimum-size-grid-items-021.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-minimum-size-grid-items-022.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-minimum-size-grid-items-023.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-minimum-size-grid-items-024.html
@@ -521,7 +521,7 @@ http://web-platform.test:8000/css/css-grid/inheritance.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/flex-and-intrinsic-sizes-001.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/flex-sizing-columns-min-max-width-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/layout-algorithm/flex-sizing-rows-min-max-height-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-automatic-minimum-for-auto-columns-001.html
+http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-automatic-minimum-for-auto-columns-001.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-automatic-minimum-for-auto-rows-001.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-container-percentage-001.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-container-percentage-002.html
@@ -580,7 +580,7 @@ http://web-platform.test:8000/css/css-grid/parsing/grid-template-columns-intrins
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-columns-intrinsic-auto-repeat-computed-nogrid.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-columns-intrinsic-auto-repeat-computed-withcontent.tentative.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-columns-intrinsic-auto-repeat-computed.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-columns-invalid.html
+http://web-platform.test:8000/css/css-grid/parsing/grid-template-columns-invalid.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-columns-repeat-intrinsic-valid.tentative.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-columns-valid.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-important.html
@@ -595,7 +595,7 @@ http://web-platform.test:8000/css/css-grid/parsing/grid-template-rows-intrinsic-
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-rows-intrinsic-auto-repeat-computed-nogrid.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-rows-intrinsic-auto-repeat-computed-withcontent.tentative.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-rows-intrinsic-auto-repeat-computed.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-rows-invalid.html
+http://web-platform.test:8000/css/css-grid/parsing/grid-template-rows-invalid.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-rows-repeat-intrinsic-valid.tentative.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-rows-valid.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-shorthand-areas-valid.html

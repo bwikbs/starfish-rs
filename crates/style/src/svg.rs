@@ -251,7 +251,8 @@ pub(crate) fn attributes(doc: &Document, el: NodeId) -> Vec<(&str, Option<String
     };
     // `hidden` is of HTML elements only: undo the UA sheet's `[hidden]`.
     let hidden = doc.get_attribute(el, "hidden").map(|_| ("display", Some("inline".into())));
-    hidden.into_iter().chain(attrs.map(|a| (&*a.name, Some(value(a))))).collect()
+    let attrs = attrs.map(|a| (&*a.name, value(a))).filter(|(n, v)| *n != "transform-origin" || v.contains("var(") || crate::declaration_valid(n, v) != Some(false));
+    hidden.into_iter().chain(attrs.map(|(n, v)| (n, Some(v)))).collect()
 }
 
 #[cfg(test)]
