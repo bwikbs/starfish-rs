@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 PR: Epic 219. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
-- **Epic 1–219 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: Epic 220. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–220 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -462,6 +462,9 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
     - 219: `text-box-trim`. 값은 `style/src/text_box.rs`. 첫 줄과 마지막 줄의 줄 상자 높이 자체를 깎습니다(`layout_inline`의 `line_of`,
       `Aligner::trim`). 어느 자식의 줄인지는 부모가 `LayoutBox::trim`으로 내려보냅니다(`block.rs`의 `trim_children`). 다단은
       `LayoutBox::trim_cut`/`spare`로 단마다 깎습니다(`multicol.rs`의 `Long::parts`). 남은 것은 `docs/ROADMAP-epic219.md`.
+    - 220: `margin-trim`. 값은 `style/src/margin_trim.rs`. 잘린 여백은 `LayoutBox::margins_off`에 표시하고 `style_of`가 0으로 돌려주므로
+      여백을 읽는 모든 곳이 그대로 따릅니다. 블록은 레이아웃 전에 `margins::trim`이 정하고(세로쓰기 틀에 들어갈 때 다시), 플렉스와 그리드는
+      줄과 칸이 정해진 뒤 각자 정합니다. 남은 것은 `docs/ROADMAP-epic220.md`.
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.

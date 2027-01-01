@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 817,
+    "ms": 350,
     "outcome": "pass",
     "subtests": [
       {
@@ -259,7 +259,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1265,
+    "ms": 734,
     "outcome": "pass",
     "subtests": [
       {
@@ -987,7 +987,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 985,
+    "ms": 351,
     "outcome": "pass",
     "subtests": [
       {
@@ -1245,7 +1245,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1223,
+    "ms": 373,
     "outcome": "pass",
     "subtests": [
       {
@@ -1503,7 +1503,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 708,
+    "ms": 366,
     "outcome": "pass",
     "subtests": [
       {
@@ -1761,7 +1761,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 620,
+    "ms": 346,
     "outcome": "pass",
     "subtests": [
       {
@@ -1969,7 +1969,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1013,
+    "ms": 566,
     "outcome": "pass",
     "subtests": [
       {
@@ -2697,7 +2697,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 827,
+    "ms": 347,
     "outcome": "pass",
     "subtests": [
       {
@@ -2905,7 +2905,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 573,
+    "ms": 378,
     "outcome": "pass",
     "subtests": [
       {
@@ -3113,7 +3113,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1303,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -3321,7 +3321,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 490,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -3334,7 +3334,666 @@
   },
   {
     "kind": "testharness",
-    "ms": 524,
+    "ms": 271,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".collapsed 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".collapsed 2",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/block-container-block-end-last-child-with-border.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 245,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".collapsed 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".collapsed 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".collapsed 3",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/block-container-block-end-nested-last-child-with-border.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".collapsed 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".collapsed 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".collapsed 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".collapsed 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".collapsed 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".collapsed 6",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".collapsed 7",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/block-container-block-end-self-collapsing-children-nested-at-bottom.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 310,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".collapsed 1",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/block-container-block-end-self-collapsing-children-nested-margin-trim.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 252,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".collapsed 1",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/block-container-block-end-self-collapsing-children-offsets-nested-multiple-times.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 286,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "container > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "container > item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "container > item 3",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/block-container-block-end-self-collapsing-children-offsets-nested-once.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "container > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "container > item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "container > item 3",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/block-container-block-end-self-collapsing-children-offsets-vert-lr.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "container > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "container > item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "container > item 3",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/block-container-block-end-self-collapsing-children-offsets.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 308,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 6",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 7",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 8",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 9",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 10",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 11",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/block-container-block-end-nested-child.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 259,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 6",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 7",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 8",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 9",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 10",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 11",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 12",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 13",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 14",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 15",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 16",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 17",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 18",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/block-container-block-end-with-self-collapsing-children.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "item 1",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/block-container-block-end.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 266,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "item 4",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/block-container-block-start-child-with-border.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "container, item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "container, item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "container, item 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "container, item 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "container, item 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "container, item 6",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "container, item 7",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/block-container-block-start-self-collapsing-nested.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 346,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "item 1",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/block-container-block-start.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 369,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "flexbox > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 2",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/flexbox-column-block-end.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "flexbox > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 2",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/flexbox-column-block-start.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 259,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "flexbox > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 3",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/flexbox-column-inline-end.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "flexbox > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 3",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/flexbox-column-inline-start.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 239,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "flexbox > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 4",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/flexbox-column-multi-line-block-end.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "flexbox > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 4",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/flexbox-column-multi-line-block-start.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "flexbox > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 4",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/flexbox-column-multi-line-block.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 371,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "flexbox > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 4",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/flexbox-column-multi-line-inline-end.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "flexbox > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 4",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/flexbox-column-multi-line-inline-start.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -3352,7 +4011,369 @@
   },
   {
     "kind": "testharness",
-    "ms": 880,
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "flexbox > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 3",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/flexbox-row-block-end.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 245,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "flexbox > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 3",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/flexbox-row-block-start.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 382,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "flexbox > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 3",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/flexbox-row-block.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 316,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "flexbox > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 3",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/flexbox-row-inline-end.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "flexbox > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 3",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/flexbox-row-inline-start.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "flexbox > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 4",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/flexbox-row-multi-line-block-end.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "flexbox > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 4",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/flexbox-row-multi-line-block-start.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "flexbox > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 4",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/flexbox-row-multi-line-block.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 295,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "flexbox > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 4",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/flexbox-row-multi-line-inline-end.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "flexbox > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "flexbox > item 4",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/flexbox-row-multi-line-inline-start.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "grid > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "grid > item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "grid > item 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "grid > item 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "grid > item 5",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/grid-block-end-column-auto-flow.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 356,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "grid > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "grid > item 2",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/grid-block-end-item-spans-multiple-rows.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "grid > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "grid > item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "grid > item 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "grid > item 4",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/grid-block-end.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "grid > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "grid > item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "grid > item 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "grid > item 4",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/grid-block-start.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -3370,7 +4391,86 @@
   },
   {
     "kind": "testharness",
-    "ms": 839,
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "grid > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "grid > item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "grid > item 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "grid > item 4",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/grid-inline-end-items-in-last-column-trimmed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 234,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "grid > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "grid > item 2",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/grid-inline-start-item-negative-span.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "grid > item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "grid > item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "grid > item 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "grid > item 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "grid > item 5",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/margin-trim/computed-margin-values/grid-inline-start.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -3408,7 +4508,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1541,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -3426,7 +4526,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1042,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -3464,7 +4564,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1961,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -3497,7 +4597,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 509,
+    "ms": 239,
     "outcome": "pass",
     "subtests": [
       {
@@ -3520,7 +4620,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1511,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -3553,7 +4653,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 590,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -3611,7 +4711,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 731,
+    "ms": 331,
     "outcome": "pass",
     "subtests": [
       {
@@ -3654,7 +4754,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 673,
+    "ms": 260,
     "outcome": "fail",
     "subtests": [
       {
@@ -3702,7 +4802,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 494,
+    "ms": 239,
     "outcome": "pass",
     "subtests": [
       {
@@ -3745,7 +4845,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1275,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -3853,7 +4953,293 @@
   },
   {
     "kind": "testharness",
-    "ms": 638,
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property margin-trim value 'none'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property margin-trim value 'block'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property margin-trim value 'inline'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property margin-trim value 'block-start block-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property margin-trim value 'inline-start inline-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property margin-trim value 'block-start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property margin-trim value 'block-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property margin-trim value 'inline-start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property margin-trim value 'inline-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property margin-trim value 'block-start inline-start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property margin-trim value 'inline-start block-start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property margin-trim value 'inline-end block-start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property margin-trim value 'inline-end block-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property margin-trim value 'block-start block-end inline-start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property margin-trim value 'block-start inline-start block-end inline-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property margin-trim value 'block-start block-end inline-end inline-start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property margin-trim value 'block-start block-end inline-start inline-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property margin-trim value 'inline-start block-end block-start inline-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property margin-trim value 'inline-start inline-end block-start block-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property margin-trim value 'inline-end block-end inline-start block-start'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/parsing/margin-trim-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"block\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"inline\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"block-start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"block-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"inline-start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"inline-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"block inline\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"inline block\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"block-start block-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"inline-start inline-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"block-end block-start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"inline-end inline-start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"inline-start block-start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"inline-end block-start block-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"block-start inline-start block-end inline-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"block-start block-end inline-end inline-start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"block-start block-end inline-start inline-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"inline-start block-end block-start inline-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"inline-start inline-end block-start block-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"inline-end block-end inline-start block-start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"block block\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"inline inline\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"block inline-start inline-end\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"block block-start block-end\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"block-start block-end block\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"block-start block-start\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"block 10px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"left\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"none block\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"none block-start\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"inline none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['margin-trim'] = \"inline-end none\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-box/parsing/margin-trim.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -3936,7 +5322,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 665,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -4004,7 +5390,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 639,
+    "ms": 331,
     "outcome": "pass",
     "subtests": [
       {
@@ -4047,7 +5433,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 964,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -4115,7 +5501,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2086,
+    "ms": 239,
     "outcome": "pass",
     "subtests": [
       {
@@ -4158,7 +5544,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 516,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -4196,7 +5582,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1929,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -4244,7 +5630,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 500,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -4317,7 +5703,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1925,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -4425,7 +5811,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1350,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -4488,7 +5874,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1129,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -4511,7 +5897,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1431,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -4529,7 +5915,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 905,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -4552,7 +5938,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 437,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -4625,7 +6011,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 475,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
