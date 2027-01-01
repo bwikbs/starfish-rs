@@ -57,6 +57,9 @@ pub enum PseudoElement {
     /// light child of the shadow host that matches one of the inner compounds.
     /// E136-M2: with the pseudo-element of it that follows, if any.
     Slotted(Vec<Selector>, Option<Box<PseudoElement>>),
+    /// E229-M1: `::part(<names>)`, and what follows it: the pseudo-classes and the
+    /// pseudo-element of the part. The rest of the compound is about the host.
+    Part(Vec<String>, Box<Compound>),
     /// E101-M2: `::selection` — the highlight of selected text. Not cascaded
     /// per element: the painter asks for its style (`with_highlights`).
     Selection,
@@ -216,12 +219,40 @@ pub enum PseudoClass {
     /// → matches only when the host matches one of the listed selectors. Matched
     /// specially in the cascade (host scope), never via the normal matcher.
     Host(Option<Vec<Selector>>),
+    /// E229-M2: `:host-context(<compound-selector>)`: as `:host`, where the host or what it
+    /// is in, out of its tree too, matches.
+    HostContext(Vec<Selector>),
+    /// E229-M2: `:has-slotted` — a slot that shows other nodes than its own.
+    HasSlotted,
     /// E136-M1: `:visited` never matches, and unlike an unknown one is valid
     /// in `:not()`.
     Visited,
     /// An unknown pseudo-class (`:foo`). Parsed so the rule survives, but never
     /// matches.
     NeverMatch,
+}
+
+impl PseudoClass {
+    /// E229-M1: whether it can follow `::part()` (CSS Shadow Parts §3): not what depends on
+    /// the tree. What `:is()` may not have there is dropped.
+    fn of_part(&mut self) -> bool {
+        use PseudoClass::*;
+        let fits = |s: &mut Selector| match &mut s.parts[..] {
+            [SelectorPart::Compound(c)] => c.pseudos.iter_mut().all(Self::of_part),
+            _ => false,
+        };
+        match self {
+            Is(list) | Where(list) => {
+                list.retain_mut(fits);
+                true
+            }
+            Not(list) => list.iter_mut().all(fits),
+            FirstChild | LastChild | OnlyChild | FirstOfType | LastOfType | OnlyOfType | NthChild(_) | NthOfType(_)
+            | NthLastChild(_) | NthLastOfType(_) | NthChildOf { .. } | Root | Empty | Scope | Has(_) | Host(_)
+            | HostContext(_) => false,
+            _ => true,
+        }
+    }
 }
 
 /// `An+B`, e.g. `2n+1` → {a:2, b:1}; `odd` → {a:2, b:1}; `even` → {a:2, b:0};
@@ -284,17 +315,30 @@ impl Selector {
     // shortcut: one that `:is()` or `:has()` dropped is not seen; keep them when a page asks.
     pub(crate) fn is_known(&self) -> bool {
         self.parts.iter().all(|p| match p {
-            SelectorPart::Compound(c) if c.pseudo_element == Some(PseudoElement::Unshown) => false,
-            SelectorPart::Compound(c) => c.pseudos.iter().all(|p| match p {
-                PseudoClass::NeverMatch => false,
-                PseudoClass::Is(l) | PseudoClass::Where(l) | PseudoClass::Not(l) => l.iter().all(Selector::is_known),
-                PseudoClass::Has(l) => !l.is_empty() && l.iter().all(|r| r.selector.is_known()),
-                _ => true,
-            }),
-            SelectorPart::Combinator(_) => true,
+            SelectorPart::Compound(c) => c.is_known(),
+            _ => true,
         })
     }
+}
 
+impl Compound {
+    fn is_known(&self) -> bool {
+        let shown = match &self.pseudo_element {
+            Some(PseudoElement::Unshown) => false,
+            Some(PseudoElement::Part(_, rest)) => rest.is_known(),
+            Some(PseudoElement::Slotted(list, _)) => !list.is_empty(),
+            _ => true,
+        };
+        shown && self.pseudos.iter().all(|p| match p {
+                PseudoClass::NeverMatch => false,
+                PseudoClass::Is(l) | PseudoClass::Where(l) | PseudoClass::Not(l) => !l.is_empty() && l.iter().all(Selector::is_known),
+                PseudoClass::Has(l) => !l.is_empty() && l.iter().all(|r| r.selector.is_known()),
+                _ => true,
+        })
+    }
+}
+
+impl Selector {
     /// E62-M3: a synthetic `:root` selector, used as the implicit scope root of
     /// a prelude-less `@scope { … }` block (MVP: bare `@scope` scopes to the
     /// document root rather than to its parent context).
@@ -358,6 +402,14 @@ fn add_compound_specificity(spec: &mut Specificity, c: &Compound) {
                     }
                 }
             }
+            PseudoClass::HostContext(list) => {
+                spec.b += 1;
+                if let Some(max) = list.iter().map(|s| s.specificity).max() {
+                    spec.a += max.a;
+                    spec.b += max.b;
+                    spec.c += max.c;
+                }
+            }
             // Every other pseudo-class (incl. NeverMatch) is class-level.
             _ => spec.b += 1,
         }
@@ -373,6 +425,10 @@ fn add_compound_specificity(spec: &mut Specificity, c: &Compound) {
                 spec.b += max.b;
                 spec.c += max.c;
             }
+        }
+        Some(PseudoElement::Part(_, rest)) => {
+            spec.c += 1;
+            add_compound_specificity(spec, rest);
         }
         Some(_) => spec.c += 1,
         None => {}
@@ -456,16 +512,39 @@ mod builder {
             self.current.attrs.push(attr);
         }
 
-        pub(crate) fn push_pseudo(&mut self, pseudo: PseudoClass) {
+        pub(crate) fn push_pseudo(&mut self, mut pseudo: PseudoClass) {
+            match &mut self.current.pseudo_element {
+                // E229-M1: what an element is by itself, not where it is.
+                Some(PseudoElement::Part(_, rest)) if self.pending.is_none() => {
+                    self.invalid |= rest.pseudo_element.is_some() || !pseudo.of_part();
+                    return rest.pseudos.push(pseudo);
+                }
+                // No pseudo-class is allowed here: the forgiving ones match nothing.
+                Some(PseudoElement::Slotted(list, None)) if self.pending.is_none() => {
+                    self.invalid |= !matches!(pseudo, PseudoClass::Is(_) | PseudoClass::Where(_));
+                    return list.clear();
+                }
+                _ => {}
+            }
             self.before_simple();
             self.current.pseudos.push(pseudo);
         }
 
+        pub(crate) fn set_part(&mut self, names: Vec<String>) {
+            self.set_pseudo_element(PseudoElement::Part(names, Box::new(Compound::new())));
+        }
+
         pub(crate) fn set_pseudo_element(&mut self, pe: PseudoElement) {
-            use PseudoElement::{After, Before, Marker, Placeholder, Slotted};
+            use PseudoElement::{After, Before, Marker, Part, Placeholder, Slotted, Unshown};
+            // E229-M1
+            if let Some(Part(_, rest)) = &mut self.current.pseudo_element {
+                self.invalid |= self.pending.is_some() || rest.pseudo_element.is_some() || matches!(pe, Part(..) | Slotted(..));
+                rest.pseudo_element = Some(pe);
+                return;
+            }
             // E136-M2: a tree-abiding pseudo-element may follow `::slotted()`.
             if let Some(Slotted(_, inner @ None)) = &mut self.current.pseudo_element {
-                if self.pending.is_none() && matches!(pe, Before | After | Marker | Placeholder) {
+                if self.pending.is_none() && matches!(pe, Before | After | Marker | Placeholder | Unshown) {
                     *inner = Some(Box::new(pe));
                     return;
                 }

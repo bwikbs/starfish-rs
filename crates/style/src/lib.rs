@@ -577,7 +577,7 @@ impl StyledTree {
             PseudoElement::FirstLine => self.first_line_of.get(&id),
             // E33-M3: `::slotted` is not a generated-content pseudo.
             // E101-M2: nor is `::selection`.
-            PseudoElement::Slotted(..) | PseudoElement::Selection | PseudoElement::Highlight(_) | PseudoElement::Unshown => None,
+            PseudoElement::Slotted(..) | PseudoElement::Part(..) | PseudoElement::Selection | PseudoElement::Highlight(_) | PseudoElement::Unshown => None,
         };
         boxed.map(|b| &**b)
     }
@@ -637,7 +637,7 @@ impl StyledTree {
                 .collect(),
             false => Vec::new(),
         };
-        let scoped = scoped::Scoped::new(&ua, &owned, vp);
+        let scoped = scoped::Scoped::new(&ua, &owned, vp, sheets);
         let mut scoped_caches = scoped.caches();
         for host in hosts {
             // Only block containers have a first line (not flex, grid or
@@ -693,6 +693,11 @@ impl StyledTree {
                 }
             }
         }
+    }
+
+    /// E229-M3: whether a shadow tree has `@keyframes`.
+    pub fn has_shadow_keyframes(&self) -> bool {
+        self.scopes.values().any(|list| list.iter().any(|s| !s.keyframes.is_empty()))
     }
 
     /// E139-M1: the entry of a pseudo-element that can be animated.
@@ -827,7 +832,7 @@ pub fn style_tree_containers(
 
     // sr → its active rules (UA + the scoped sheets). Document author sheets are
     // intentionally excluded (encapsulation).
-    let scoped_active = scoped::Scoped::new(&ua, &shadow_owned, vp);
+    let scoped_active = scoped::Scoped::new(&ua, &shadow_owned, vp, &active);
     let mut scoped_caches = scoped_active.caches();
 
     let shadow_version = doc.shadow_version();
@@ -911,6 +916,9 @@ pub fn restyle_interaction(
     // E103-M5: was `Option<bool>` (any change) — now the changed elements
     // with what they were; empty = no style changed.
     use matching::{ACTIVE, FOCUS, FOCUS_WITHIN, HOVER, TARGET};
+    if doc.has_shadow_trees() && starfish_css::host_context_seen() {
+        return None; // E229-M2
+    }
     let ua = ua::ua_stylesheet(doc.mode() == starfish_dom::DocumentMode::Quirks);
     let now = doc.interaction();
     let nodes = [old.hover, old.active, old.focus, old.target, now.hover, now.active, now.focus, now.target];
@@ -927,7 +935,7 @@ pub fn restyle_interaction(
             .collect(),
         false => Vec::new(),
     };
-    let scoped = scoped::Scoped::new(&ua, &owned, vp);
+    let scoped = scoped::Scoped::new(&ua, &owned, vp, &active);
     let (mut reach, mut used) = (Vec::new(), 0);
     for (_, rules) in active.iter().chain(scoped.lists.iter().flat_map(|l| &l[1..])) {
         for (rule, _) in rules {
@@ -1065,13 +1073,13 @@ fn restyle_marked(
             .collect(),
         false => Vec::new(),
     };
-    let scoped = scoped::Scoped::new(&ua, &owned, vp);
+    let scoped = scoped::Scoped::new(&ua, &owned, vp, active);
     let mut walk = Restyle {
         doc,
         sheets: active,
         vp,
         tree,
-        keyframes: keyframes_by_name(author_sheets),
+        keyframes: Keyframes { doc, page: keyframes_by_name(author_sheets), scopes: &tree.scopes },
         at_seconds,
         anim_rfs,
         from_tree,
@@ -1193,7 +1201,7 @@ struct Restyle<'a> {
     sheets: &'a ActiveSheets<'a>,
     vp: Viewport,
     tree: &'a StyledTree,
-    keyframes: HashMap<&'a str, &'a KeyframesRule>,
+    keyframes: Keyframes<'a>,
     at_seconds: Option<f32>,
     anim_rfs: f32,
     from_tree: Option<&'a StyledTree>,
@@ -1915,6 +1923,7 @@ fn style_node(
                 // E101-M2: `Selection` is not cascaded.
                 PseudoElement::After
                 | PseudoElement::Slotted(..)
+                | PseudoElement::Part(..)
                 | PseudoElement::Selection
                 | PseudoElement::Highlight(_)
                 | PseudoElement::Unshown => {
@@ -1989,8 +1998,9 @@ pub fn apply_animations(
     at_seconds: f32,
     vp: Viewport,
 ) {
-    let kf_by_name = keyframes_by_name(author_sheets);
-    if kf_by_name.is_empty() {
+    let scopes = tree.scopes.clone();
+    let kf_by_name = Keyframes { doc, page: keyframes_by_name(author_sheets), scopes: &scopes };
+    if kf_by_name.page.is_empty() && !tree.has_shadow_keyframes() {
         return;
     }
 
@@ -2059,6 +2069,43 @@ pub fn parse_easing(value: &str) -> Option<Easing> {
     };
     properties::apply_declaration(&mut style, &decl, ctx, &Default::default());
     style.animation.first().map(|a| a.timing.clone())
+}
+
+/// E229-M3: the `@keyframes` rules, by name and where the name is used.
+pub(crate) struct Keyframes<'a> {
+    doc: &'a Document,
+    page: HashMap<&'a str, &'a KeyframesRule>,
+    scopes: &'a HashMap<NodeId, scoped::SheetList>,
+}
+
+impl Keyframes<'_> {
+    /// Those of the shadow tree `tree`, of one around it, or of the document (CSS Scoping §3.5).
+    pub(crate) fn get(&self, name: &str, tree: Option<NodeId>) -> Option<&KeyframesRule> {
+        let trees = std::iter::successors(tree, |&sr| self.doc.enclosing_shadow_root(sr));
+        let mut lists = trees.filter_map(|sr| self.scopes.get(&sr));
+        lists.find_map(|list| last_keyframes(list, name)).or_else(|| self.page.get(name).copied())
+    }
+}
+
+fn last_keyframes<'s>(sheets: &'s [Stylesheet], name: &str) -> Option<&'s KeyframesRule> {
+    sheets.iter().rev().find_map(|s| s.keyframes.iter().rev().find(|k| k.name == name))
+}
+
+/// E229-M3: what `f` makes of the `@keyframes` rule `name` is for a declaration in the shadow
+/// tree `tree`, or in the document, which has `sheets`.
+pub fn with_keyframes<R>(
+    doc: &Document,
+    sheets: &[Stylesheet],
+    tree: Option<NodeId>,
+    name: &str,
+    f: impl FnOnce(&KeyframesRule) -> R,
+) -> Option<R> {
+    for sr in std::iter::successors(tree, |&sr| doc.enclosing_shadow_root(sr)) {
+        if let Some(rule) = last_keyframes(&scoped::sheets_of(doc, sr), name) {
+            return Some(f(rule));
+        }
+    }
+    last_keyframes(sheets, name).map(f)
 }
 
 /// name → keyframes rule (last definition wins).

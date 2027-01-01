@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use starfish_css::Stylesheet;
+use starfish_css::{PseudoElement, Rule, Stylesheet};
 use starfish_dom::{Document, NodeId};
 
 use crate::cascade::CascadeCache;
@@ -56,10 +56,23 @@ pub(crate) struct Scoped<'a> {
     of: HashMap<NodeId, usize>,
     pub lists: Vec<ActiveSheets<'a>>,
     ids: Vec<Vec<starfish_css::SheetId>>,
+    /// E229-M1: the rules with `::part()` in each of `lists`, and at the end those of the page.
+    parts: Vec<Vec<PartRule<'a>>>,
+}
+
+/// The rule, its layer, and where it is in the sheets.
+type PartRule<'a> = (&'a Rule, u32, (u32, u32));
+
+fn part_rules<'a>(active: &ActiveSheets<'a>) -> Vec<PartRule<'a>> {
+    let of_part = |r: &Rule| r.selectors.iter().any(|s| matches!(s.pseudo_element(), Some(PseudoElement::Part(..))));
+    let rules = (0..).zip(active).filter(|(_, l)| l.0 == crate::Origin::Author);
+    let rules = rules.flat_map(|(i, (_, rules))| (0..).zip(rules).map(move |(j, &(r, layer))| (r, layer, (i, j))));
+    rules.filter(|r| of_part(r.0)).collect()
 }
 
 impl<'a> Scoped<'a> {
-    pub(crate) fn new(ua: &'a Stylesheet, all: &'a [(NodeId, SheetList)], vp: Viewport) -> Self {
+    /// `page`: the rules of the document.
+    pub(crate) fn new(ua: &'a Stylesheet, all: &'a [(NodeId, SheetList)], vp: Viewport, page: &ActiveSheets<'a>) -> Self {
         let mut out = Scoped::default();
         let mut known = HashMap::new();
         for (sr, list) in all {
@@ -69,6 +82,9 @@ impl<'a> Scoped<'a> {
                 out.lists.len() - 1
             });
             out.of.insert(*sr, at);
+        }
+        if !out.is_empty() {
+            out.parts = out.lists.iter().chain([page]).map(part_rules).collect();
         }
         out
     }
@@ -86,6 +102,15 @@ impl<'a> Scoped<'a> {
         self.at(sr).map(|i| &self.lists[i])
     }
 
+    /// E229-M1: `None`: of the page.
+    pub(crate) fn parts(&self, sr: Option<NodeId>) -> &[PartRule<'a>] {
+        let list = match sr {
+            Some(sr) => self.at(sr).and_then(|i| self.parts.get(i)),
+            None => self.parts.last(),
+        };
+        list.map_or(&[], |l| l)
+    }
+
     pub(crate) fn is_empty(&self) -> bool {
         self.of.is_empty()
     }
@@ -93,7 +118,9 @@ impl<'a> Scoped<'a> {
     /// Whether the rules of all the shadow trees that count for `n` are here.
     pub(crate) fn covers(&self, doc: &Document, n: NodeId) -> bool {
         let slots = std::iter::successors(Some(n), |&n| doc.assigned_slot(n));
-        let trees = slots.map(|s| doc.enclosing_shadow_root(s)).chain([doc.shadow_root(n)]);
+        // (E229-M1: a part has rules in the trees its own is in.)
+        let own = std::iter::successors(doc.enclosing_shadow_root(n), |&sr| doc.enclosing_shadow_root(sr));
+        let trees = slots.map(|s| doc.enclosing_shadow_root(s)).chain([doc.shadow_root(n)]).chain(own.map(Some));
         trees.flatten().all(|sr| self.of.contains_key(&sr))
     }
 }

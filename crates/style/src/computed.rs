@@ -2021,6 +2021,8 @@ pub struct Animation {
     pub paused: bool,
     /// `animation-composition` (E139-M3).
     pub composite: crate::animate::Composite,
+    /// E229-M3: the shadow tree its name is of, `None`: the document.
+    pub tree: Option<starfish_dom::NodeId>,
 }
 
 /// Which property a [`Transition`] watches (E17-M3).
@@ -2056,6 +2058,7 @@ impl Default for Animation {
             fill_mode: AnimFillMode::None,
             paused: false,
             composite: Default::default(),
+            tree: None,
         }
     }
 }

@@ -362,6 +362,11 @@ impl Reach {
                 }
                 level = level.max(1);
             }
+            // E229-M1: and of this about the host, which the part is in.
+            Some(PseudoElement::Part(_, rest)) => {
+                self.compound(rest, level)?;
+                level = level.max(1);
+            }
             Some(
                 PseudoElement::Before
                 | PseudoElement::After
@@ -509,7 +514,9 @@ impl Reach {
                     self.in_has = false;
                     if level > 0 {
                         let mut rest = c.clone();
-                        rest.pseudos.retain(|p| !matches!(p, PseudoClass::Has(_) | PseudoClass::Host(_)));
+                        rest.pseudos.retain(|p| {
+                            !matches!(p, PseudoClass::Has(_) | PseudoClass::Host(_) | PseudoClass::HostContext(_))
+                        });
                         let ask = (!self.outside).then(|| Compound {
                             tag: None,
                             ns: None,
@@ -554,7 +561,13 @@ impl Reach {
                         self.selector(s, 3)?;
                     }
                 }
-                PseudoClass::Host(None) => {}
+                // (`hosts` has those whose slots show other nodes.)
+                PseudoClass::Host(None) | PseudoClass::HasSlotted => {}
+                PseudoClass::HostContext(list) => {
+                    for s in list {
+                        self.selector(s, level.max(1))?;
+                    }
+                }
                 PseudoClass::Host(Some(list)) => {
                     for s in list {
                         self.selector(s, level)?;
@@ -621,6 +634,11 @@ pub fn restyle_mutation(
     let active = active_sheets(&ua, author_sheets, vp);
     // E155-M1: the shadow trees whose rules read what changed, or have changed.
     let hosted = doc.has_shadow_trees();
+    // shortcut: with `:host-context()` all is styled again; have the sheets of all trees here
+    // when a page with one is slow.
+    if hosted && starfish_css::host_context_seen() {
+        return None;
+    }
     let mut owned: Vec<(NodeId, scoped::SheetList)> = Vec::new();
     if hosted {
         let here = |n: &NodeId| n.index() < doc.node_count();
@@ -634,7 +652,7 @@ pub fn restyle_mutation(
         }
         owned.extend(trees.into_iter().map(|sr| (sr, scoped::sheets_of(doc, sr))));
     }
-    let scoped = scoped::Scoped::new(&ua, &owned, vp);
+    let scoped = scoped::Scoped::new(&ua, &owned, vp, &active);
     // The hosts whose shadow tree has other sheets now, and (`true`) those whose slots
     // may show other nodes.
     let mut hosts: HashMap<NodeId, bool> = HashMap::new();
@@ -780,6 +798,10 @@ pub fn restyle_mutation(
         texts.insert(p);
         if doc.shadow_root(p).is_some() {
             hosts.insert(p, true);
+        }
+        // E229-M2: what a slot has is slotted on where it is in another.
+        if hosted && slot(p) && doc.assigned_slot(p).is_some() {
+            hosts.extend(doc.parent(p).map(|h| (h, true)));
         }
         // Its child elements as they were, against what they are.
         let mut before = Vec::new();

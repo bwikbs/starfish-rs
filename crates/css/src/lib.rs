@@ -18,7 +18,7 @@ mod math;
 pub use anchor::{anchors_seen, has_anchor, replace_anchors, AnchorFn}; // E227-M1
 pub use math::{math_types, media_px, serialize_specified_math}; // E109-M3, E110-M5
 pub mod parser;
-pub use parser::{snap_seen, parse_media_query, parse_scope, register_layer};
+pub use parser::{host_context_seen, snap_seen, parse_media_query, parse_scope, register_layer};
 pub use parser::{absolute_urls, font_format_supported, font_tech_supported}; // E152-M1
 pub use parser::{font_descriptor, font_face, font_faces}; // E152-M3
 pub mod selector;

@@ -68,11 +68,14 @@ pub(crate) struct ForeignRule<'a> {
     specificity: Specificity,
     near: u32,
     context: i32,
+    /// E229-M1: where it is in the sheets of its tree.
+    at: (u32, u32),
 }
 
 /// E136-M2: the rules of the shadow trees `scoped` that match `node`, or its
 /// pseudo-element `pe`, from outside: those of the tree it is slotted into, of
-/// the one that slot is slotted into, ..., and of its own shadow tree.
+/// the one that slot is slotted into, ..., and of its own shadow tree. E229-M1: and those
+/// with `::part()` of its own tree and of the ones that is in.
 pub(crate) fn foreign_rules<'a>(
     doc: &Document,
     node: NodeId,
@@ -104,15 +107,78 @@ pub(crate) fn foreign_rules<'a>(
         let seen_from = slot.map_or(Some(sr), |_| None);
         let at = slot.unwrap_or(node);
         let author = sheets.iter().filter(|(origin, _)| *origin == Origin::Author);
-        for &(rule, layer) in author.flat_map(|(_, rules)| rules) {
+        for (at_rule, &(rule, layer)) in (0..).zip(author.flat_map(|(_, rules)| rules)) {
             let of = |s: &Selector| Some((s.specificity, crate::matching::in_scope(doc, at, seen_from, rule, || hit(&s))?));
             let best = rule.selectors.iter().filter_map(of).max();
             if let Some((specificity, near)) = best.filter(|_| holds(rule, around)) {
-                out.push(ForeignRule { rule, layer, specificity, near, context });
+                out.push(ForeignRule { rule, layer, specificity, near, context, at: (0, at_rule) });
             }
         }
     }
+    part_rules(doc, node, pe, scoped, around, &mut out);
     out
+}
+
+fn part_rules<'a>(
+    doc: &Document,
+    node: NodeId,
+    pe: Option<&PseudoElement>,
+    scoped: &crate::scoped::Scoped<'a>,
+    around: Option<crate::container::Around>,
+    out: &mut Vec<ForeignRule<'a>>,
+) {
+    let Some(part) = doc.get_attribute(node, "part") else { return };
+    let Some(mut tree) = doc.enclosing_shadow_root(node) else { return };
+    let mut names: Vec<&str> = part.split_ascii_whitespace().collect();
+    let first = out.len();
+    for context in (i32::MIN..=0).rev() {
+        let (Some(host), false) = (doc.parent(tree), names.is_empty()) else { break };
+        let outer = doc.enclosing_shadow_root(host);
+        // `:host::part()` in the tree, then what is around the host.
+        for (rules, seen, context) in [(scoped.parts(Some(tree)), Some(tree), context), (scoped.parts(outer), None, context - 1)] {
+            let hit = |sel: &Selector| match sel.pseudo_element() {
+                Some(PseudoElement::Part(of, rest)) => {
+                    rest.pseudo_element.as_ref() == pe
+                        && of.iter().all(|n| names.contains(&&**n))
+                        && crate::matching::compound_matches(doc, node, rest, None)
+                        && match seen {
+                            Some(sr) => host_matches(doc, sr, sel, None) == Some(true),
+                            None => matches(doc, host, sel),
+                        }
+                }
+                _ => false,
+            };
+            for &(rule, layer, at) in rules {
+                let of = |s: &Selector| Some((s.specificity, crate::matching::in_scope(doc, host, seen, rule, || hit(s))?));
+                let best = rule.selectors.iter().filter_map(of).max();
+                if let Some((specificity, near)) = best.filter(|_| holds(rule, around)) {
+                    out.push(ForeignRule { rule, layer, specificity, near, context, at });
+                }
+            }
+        }
+        let Some(outer) = outer else { break };
+        // `exportparts="inner, inner: outer"`
+        let list = doc.get_attribute(host, "exportparts").unwrap_or_default().split(',');
+        let pairs = list.filter_map(|p| {
+            let (from, to) = p.split_once(':').unwrap_or((p, p));
+            let (from, to) = (from.trim_ascii(), to.trim_ascii());
+            (names.contains(&from) && !to.is_empty() && !to.contains([':', ' '])).then_some(to)
+        });
+        names = pairs.collect();
+        tree = outer;
+    }
+    out[first..].sort_by_key(|f| (-f.context, f.at));
+}
+
+/// E229-M1: `own`, and the rules with `:host::part()` of the same tree where they are among them.
+fn with_parts<'r>(own: &'r [RuleMatch], foreign: &[ForeignRule]) -> std::borrow::Cow<'r, [RuleMatch]> {
+    let mut parts = foreign.iter().filter(|f| f.context == 0).map(|f| (f.at.0, f.at.1, f.specificity, f.near)).peekable();
+    if parts.peek().is_none() {
+        return own.into();
+    }
+    let mut all: Vec<RuleMatch> = own.iter().copied().chain(parts).collect();
+    all.sort_by_key(|m| (m.0, m.1));
+    all.into()
 }
 
 /// Whether the `@container` queries `rule` is in hold.
@@ -138,7 +204,7 @@ fn push_foreign<'a>(
     matched: &mut Vec<MatchedDecl<'a>>,
     source_order: &mut usize,
 ) {
-    for f in foreign {
+    for f in foreign.iter().filter(|f| f.context != 0) {
         let rule = *source_order;
         for declaration in &f.rule.declarations {
             matched.push(MatchedDecl {
@@ -154,6 +220,31 @@ fn push_foreign<'a>(
             });
             *source_order += 1;
         }
+    }
+}
+
+/// The shadow tree the declaration at `context` (`MatchedDecl::context`) of `element` is in;
+/// `None`: the document.
+pub(crate) fn tree_of(doc: &Document, element: NodeId, context: i32) -> Option<NodeId> {
+    let Ok(inwards) = usize::try_from(context) else {
+        // E229-M1: by `::part()`.
+        let outer = std::iter::successors(doc.enclosing_shadow_root(element), |&sr| doc.enclosing_shadow_root(sr));
+        return outer.skip(1).nth(context.unsigned_abs() as usize - 1);
+    };
+    let slots: Vec<_> = std::iter::successors(doc.assigned_slot(element), |&s| doc.assigned_slot(s)).collect();
+    match inwards.checked_sub(1) {
+        None => doc.enclosing_shadow_root(element),
+        Some(i) if i < slots.len() => doc.enclosing_shadow_root(slots[i]),
+        Some(i) if i == slots.len() => doc.shadow_root(element),
+        Some(_) => None,
+    }
+}
+
+/// E229-M3: the names of animations in the declaration of `name` just applied are of its tree.
+fn names_of_tree(style: &mut ComputedStyle, name: &str, context: i32, doc: &Document, element: NodeId) {
+    if matches!(name, "animation" | "animation-name") && !style.animation.is_empty() && doc.has_shadow_trees() {
+        let tree = tree_of(doc, element, context);
+        style.animation.iter_mut().for_each(|a| a.tree = tree);
     }
 }
 
@@ -221,6 +312,7 @@ fn pseudo_is_position_dependent(pc: &PseudoClass) -> bool {
         | PseudoClass::Default
         | PseudoClass::PlaceholderShown
         | PseudoClass::Scope
+        | PseudoClass::HasSlotted // E229-M2
         | PseudoClass::Lang(_)
         | PseudoClass::Dir(_) // E108-M5
         // E77-M2: interaction state lives on the Document (and `:hover`/`:active`/
@@ -270,6 +362,7 @@ fn pseudo_is_position_dependent(pc: &PseudoClass) -> bool {
         // E33-M3: `:host` never matches via the ordinary matcher (always false),
         // so it is position-INDEPENDENT for caching purposes.
         | PseudoClass::Host(_)
+        | PseudoClass::HostContext(_)
         // tag/id/class/attr and unknown-pseudo NeverMatch are own-feature only.
         | PseudoClass::Visited
         | PseudoClass::NeverMatch => false,
@@ -1149,7 +1242,7 @@ fn apply_rules(
     // Rebuild the `MatchedDecl` list from `per_rule` (matched rules in the SAME
     // (sheet, rule) order the full scan walked), preserving the per-rule
     // source_order increments so the downstream sort tiebreak is identical.
-    for &(si, ri, spec, near) in per_rule.iter() {
+    for &(si, ri, spec, near) in with_parts(per_rule, foreign).iter() {
         let (origin, rules) = &sheets[si as usize];
         let (rule, rank) = &rules[ri as usize];
         let from = source_order;
@@ -1289,6 +1382,7 @@ fn apply_rules(
             &mut border_color_set,
         );
         crate::anchor::from_tree(style, &m.declaration.name, m.context, doc, element);
+        names_of_tree(style, &m.declaration.name, m.context, doc, element);
     }
     monospace_size(style, parent);
     let mut of_line = custom.clone();
@@ -1336,6 +1430,7 @@ fn apply_rules(
             &mut border_color_set,
         );
         crate::anchor::from_tree(style, &decl.name, m.context, doc, element);
+        names_of_tree(style, &decl.name, m.context, doc, element);
         if decl.name == "font" {
             let own = std::mem::replace(&mut style.font_size, font_size.0);
             style.font_size_absolute = font_size.1;
@@ -1617,7 +1712,7 @@ pub(crate) fn cascade_pseudo(
 
     // E91-M4: candidate rules from the index, in (sheet, rule) order.
     let found = holding(Rc::new(index.matches(doc, element, sheets, Some(&side), anc)), sheets, around);
-    for &(si, ri, spec, near) in found.iter() {
+    for &(si, ri, spec, near) in with_parts(&found, foreign).iter() {
         let (origin, rules) = &sheets[si as usize];
         let (rule, rank) = &rules[ri as usize];
         let from = source_order;
@@ -1726,6 +1821,7 @@ pub(crate) fn cascade_pseudo(
             &mut border_color_set,
         );
         crate::anchor::from_tree(&mut style, &m.declaration.name, m.context, doc, element);
+        names_of_tree(&mut style, &m.declaration.name, m.context, doc, element);
     }
     monospace_size(&mut style, element_style);
     let mut of_line = custom.clone();
@@ -1786,6 +1882,7 @@ pub(crate) fn cascade_pseudo(
                 &mut border_color_set,
             );
             crate::anchor::from_tree(&mut style, &decl.name, m.context, doc, element);
+            names_of_tree(&mut style, &decl.name, m.context, doc, element);
             if decl.name == "font" {
                 let own = std::mem::replace(&mut style.font_size, font_size.0);
                 style.font_size_absolute = font_size.1;

@@ -3,7 +3,7 @@
 // `valid(property, value)`, `timing(…timingArgs, localTime, backwards)` (the
 // computed timing), `sync(id, element, …)` (the state the render samples from
 // now on), and for CSS animations and transitions (E139-M1) `hook(f, step)`,
-// `flush()`, `styleChange()`, `keyframes(name, easing)`, `transition(…)`,
+// `flush()`, `styleChange()`, `keyframes(name, easing, tree)`, `transition(…)`,
 // `current(…)`, `commit(…)`, `hears(element, type)`, `at(id, ms)`, `soon()`,
 // `due()`, `order(elements)`: see there.
 // Procedures follow Web Animations Level 1 §4.4 (play, pause, finish …).
@@ -1085,10 +1085,10 @@
     const next = [];
     for (let i = list.length - 1; i >= 0; i--) {
       const [name, duration, delay, iterations, direction, fill, easing, ...more] = list[i];
-      const [composite, paused] = more;
-      const key = name + '|' + easing;
+      const [composite, paused, tree] = more;
+      const key = name + '|' + easing + '|' + tree;
       if (!rules.has(key)) {
-        const text = native.keyframes(name, easing);
+        const text = native.keyframes(name, easing, tree);
         rules.set(key, { text, frames: text && cssFrames(JSON.parse(text)) });
       }
       const { text: rule, frames } = rules.get(key);
