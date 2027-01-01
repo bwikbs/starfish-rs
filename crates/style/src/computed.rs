@@ -2499,6 +2499,8 @@ pub struct ComputedStyle {
     pub text_align: TextAlign,
     /// `text-align-last`; initial `None` (`auto`), INHERITED (E211-M2).
     pub text_align_last: Option<TextAlign>,
+    /// E220-M1: `margin-trim`, NOT inherited.
+    pub margin_trim: crate::margin_trim::MarginTrim,
     /// E219-M1: `text-box-trim`, NOT inherited, and `text-box-edge`, which is.
     pub text_box_trim: crate::text_box::TextBoxTrim,
     pub text_box_edge: crate::text_box::TextBoxEdge,
@@ -2958,7 +2960,7 @@ pub const REPAINT_FIELDS: &[&str] = &[
 pub const REFLOW_FIELDS: &[&str] = &[
     "width", "height", "aspect_ratio", "aspect_ratio_auto", "box_sizing", "vertical_align", "min_width",
     "min_height", "max_width", "max_height", "margin_top", "margin_right", "margin_bottom",
-    "margin_left", "padding_top", "padding_right", "padding_bottom", "padding_left",
+    "margin_left", "margin_trim", "padding_top", "padding_right", "padding_bottom", "padding_left",
     "border_top_width", "border_right_width", "border_bottom_width", "border_left_width",
     "border_style", "background_color", "background_layers", "object_fit", "object_position", "object_view_box",
     "font_size", "font_size_absolute", "font_weight", "font_style", "line_height", "text_align", "text_align_last", "text_box_trim", "text_box_edge", "text_indent", "text_indent_on",
@@ -3099,6 +3101,7 @@ impl ComputedStyle {
                 "line_height" => self.line_height.clone_from(&old.line_height),
                 "text_align" => self.text_align.clone_from(&old.text_align),
                 "text_align_last" => self.text_align_last.clone_from(&old.text_align_last),
+                "margin_trim" => self.margin_trim = old.margin_trim,
                 "text_box_trim" => self.text_box_trim = old.text_box_trim,
                 "text_box_edge" => self.text_box_edge = old.text_box_edge,
                 "text_indent" => self.text_indent.clone_from(&old.text_indent),
@@ -3624,6 +3627,7 @@ impl ComputedStyle {
             line_height: LineHeight::Normal,
             text_align: TextAlign::Start,
             text_align_last: None,
+            margin_trim: Default::default(),
             text_box_trim: Default::default(),
             text_box_edge: None,
             text_indent: LengthPct::Px(0.0),

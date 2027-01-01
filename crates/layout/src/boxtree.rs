@@ -260,6 +260,8 @@ pub struct LayoutBox {
     /// E218-M2: `line-clamp` shows a box only down to there (minus infinity: not at all,
     /// and it is not scrolled to).
     pub seen_to: Option<f32>,
+    /// E220-M2: which of its margins (top, right, bottom, left) a `margin-trim` takes off.
+    pub(crate) margins_off: [bool; 4],
     /// E219-M2: the `text-box-trim` of boxes around this one that is for its lines.
     pub(crate) trim: starfish_style::text_box::TextBoxTrim,
     /// E219-M4: which lines here are trimmed where they are the first or the last ones of a
@@ -423,6 +425,7 @@ impl LayoutBox {
             grid_area: None,    // E141-M4
             ellipsis_hidden: false,
             seen_to: None,
+            margins_off: [false; 4],
             trim: Default::default(),
             trim_cut: Default::default(),
             spare: (0.0, 0.0),
@@ -490,6 +493,7 @@ impl LayoutBox {
             cb_height: self.cb_height,
             part: self.part,
             missing: self.missing,
+            margins_off: self.margins_off,
             borders: self.borders,
             ruby_base: self.ruby_base,
             ..LayoutBox::new(self.kind, self.style.clone())
@@ -2202,6 +2206,18 @@ fn shape(b: &LayoutBox, out: &mut std::collections::HashMap<NodeId, u64>) -> u64
 /// E96-M6: borrows the styled tree's style (a full clone per call was a large
 /// share of layout); callers that edit it use `Cow::to_mut`.
 pub(crate) fn style_of<'a>(styled: &'a StyledTree, b: &LayoutBox) -> Cow<'a, ComputedStyle> {
+    if b.margins_off != [false; 4] {
+        // E220-M2
+        let mut s = whole_style(styled, b).into_owned();
+        let sides = [&mut s.margin_top, &mut s.margin_right, &mut s.margin_bottom, &mut s.margin_left];
+        sides.into_iter().zip(b.margins_off).filter(|(_, off)| *off).for_each(|(m, _)| *m = Length::Px(0.0));
+        return Cow::Owned(s);
+    }
+    whole_style(styled, b)
+}
+
+/// The same with the margins that are trimmed.
+fn whole_style<'a>(styled: &'a StyledTree, b: &LayoutBox) -> Cow<'a, ComputedStyle> {
     match &b.style {
         BoxStyleRef::Node(id) if b.missing.is_some() => {
             let of = |s: &ComputedStyle| b.missing.map(|m| m.style(s, !b.children.is_empty()));

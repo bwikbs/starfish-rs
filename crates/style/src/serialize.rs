@@ -18,6 +18,8 @@ pub struct Used {
     pub height: f32,
     /// Top, right, bottom, left.
     pub margin: [f32; 4],
+    /// E220-M2: which of them the `margin-trim` of a box around it took off.
+    pub trimmed: [bool; 4],
     pub padding: [f32; 4],
     pub border: [f32; 4],
     /// `min-width: auto` stays `auto` (a flex or grid item, a box with an
@@ -497,6 +499,7 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         let m = [&c.margin_top, &c.margin_right, &c.margin_bottom, &c.margin_left][s];
         // A length as it is (Chrome): not what an over-constrained box gives it.
         return Some(match (m, used) {
+            (_, Some(u)) if u.trimmed[s] => px(0.0), // E220-M2
             (Length::Px(v), _) => px(*v),
             (_, Some(u)) => px(u.margin[s]),
             _ => length(m),
@@ -977,6 +980,7 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "container-name" => c.container_name.clone().unwrap_or_else(|| "none".into()),
         "shape-margin" => length_pct(&c.shape_margin),
         "initial-letter" => c.initial_letter.map_or("normal".into(), num),
+        "margin-trim" => c.margin_trim.text(), // E220-M1
         // E219-M1
         "text-box" | "text-box-trim" | "text-box-edge" => crate::text_box::text(name, (c.text_box_trim, c.text_box_edge)),
         // E218-M1

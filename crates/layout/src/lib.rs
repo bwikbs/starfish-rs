@@ -117,6 +117,11 @@ impl LayoutBox {
         self.style(styled).filter(|_| !matches!(self.style, BoxStyleRef::Anonymous(_)))
     }
 
+    /// E220-M2: which of its margins (top, right, bottom, left) a `margin-trim` took off.
+    pub fn margins_off(&self) -> [bool; 4] {
+        self.margins_off
+    }
+
     /// The `overflow` in effect on the box: the root's, or the `<body>`'s when
     /// the root has none, is the window's instead.
     pub fn overflow(&self, styled: &StyledTree) -> Overflows {
@@ -481,8 +486,12 @@ fn lay_out(
         page: Some(styled),
         vertical: styled.has(|s| s.writing_mode.is_vertical()),
         measures: measures.into(),
+        trims: styled.has(|s| s.margin_trim != Default::default()), // E220-M2
         ..Default::default()
     };
+    if cache.trims {
+        margins::trim(&mut root, styled, doc);
+    }
     if let Some((prev, damaged, nodes)) = prev {
         // E103-M4
         let mut dirty = std::collections::HashSet::new();
@@ -7262,6 +7271,38 @@ mod tests {
         assert_eq!(c.dimensions.content.height, 60.0);
         assert!(!box_for(&root, find_id(&doc, "a")).unwrap().ellipsis_hidden);
         assert_eq!(line_boxes_of(&root, &doc, "p").len(), 2);
+    }
+
+    #[test]
+    fn margin_trim_takes_off_the_margins_at_the_edges() {
+        // E220-M2: the size of a box with its own flow around `html`.
+        let size = |css: &str, html: &str| {
+            let (doc, t) = build(
+                &format!("<html><body><div id='c'>{html}</div></body></html>"),
+                &format!("body{{margin:0}} p{{margin:5px;width:20px;height:10px}} #c{{overflow:hidden;{css}}} .e{{height:0}} .b{{border:1px solid}}"),
+            );
+            let root = layout(&doc, &t, 800.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+            let r = box_for(&root, find_id(&doc, "c")).unwrap().dimensions.content;
+            (r.width, r.height)
+        };
+        let two = "<p></p><p></p>";
+        assert_eq!(size("", two).1, 35.0);
+        assert_eq!(size("margin-trim:block-start", two).1, 30.0);
+        assert_eq!(size("margin-trim:block", two).1, 25.0);
+        // Through boxes without an edge and past empty ones, not inside a border.
+        assert_eq!(size("margin-trim:block", "<p class='e'></p><div><p></p></div>").1, 10.0);
+        assert_eq!(size("margin-trim:block", "<div class='b'><p></p></div>").1, 22.0);
+        // Vertical lines: the blocks go from the right to the left.
+        assert_eq!(size("margin-trim:block;writing-mode:vertical-rl;width:max-content", two).0, 45.0);
+        // E220-M3: the items on each line of a flex container, two on one as their last
+        // margin does not count.
+        let flex = "display:flex;flex-wrap:wrap;width:50px;margin-trim:";
+        assert_eq!(size(&format!("{flex}inline"), "<p></p><p></p><p></p>").1, 40.0);
+        assert_eq!(size(&format!("{flex}block"), "<p></p><p></p>").1, 30.0);
+        // E220-M4
+        let grid = "display:inline-grid;grid-template-columns:auto auto;margin-trim:";
+        assert_eq!(size(&format!("{grid}block inline"), "<p></p><p></p><p></p>"), (50.0, 30.0));
+        assert_eq!(size(&format!("{grid}inline-end"), two), (55.0, 20.0));
     }
 
     #[test]

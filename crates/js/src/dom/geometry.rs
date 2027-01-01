@@ -182,6 +182,7 @@ pub(crate) fn used_box(ctx: &mut Context, id: NodeId) -> JsResult<Option<starfis
             width: d.content.width,
             height: d.content.height,
             margin: edges(&d.margin),
+            trimmed: b.margins_off(),
             padding: edges(&d.padding),
             border: edges(&d.border),
             auto_min: false,
