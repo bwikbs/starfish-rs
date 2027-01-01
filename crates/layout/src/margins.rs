@@ -173,7 +173,7 @@ fn leading_at(
 }
 
 /// Whether the inline-level box `c` makes a line box with a height.
-fn takes_a_line(c: &LayoutBox, styled: &StyledTree) -> bool {
+pub(crate) fn takes_a_line(c: &LayoutBox, styled: &StyledTree) -> bool {
     match c.kind {
         _ if c.oof_on_line => false,
         BoxKind::TextRun => {

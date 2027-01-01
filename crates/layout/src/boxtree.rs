@@ -260,6 +260,12 @@ pub struct LayoutBox {
     /// E218-M2: `line-clamp` shows a box only down to there (minus infinity: not at all,
     /// and it is not scrolled to).
     pub seen_to: Option<f32>,
+    /// E219-M2: the `text-box-trim` of boxes around this one that is for its lines.
+    pub(crate) trim: starfish_style::text_box::TextBoxTrim,
+    /// E219-M4: which lines here are trimmed where they are the first or the last ones of a
+    /// column, and how much that takes off the start and the end of a line.
+    pub(crate) trim_cut: starfish_style::text_box::TextBoxTrim,
+    pub(crate) spare: (f32, f32),
     /// E218-M2: which of its lines a box keeps.
     pub(crate) clamp: Option<Box<crate::clamp::Clamp>>,
     /// E140-M2: on a `TextRun`: a fullwidth mark that `text-spacing-trim` sets
@@ -417,6 +423,9 @@ impl LayoutBox {
             grid_area: None,    // E141-M4
             ellipsis_hidden: false,
             seen_to: None,
+            trim: Default::default(),
+            trim_cut: Default::default(),
+            spare: (0.0, 0.0),
             clamp: None,
             half: false,
             space: None,

@@ -10,13 +10,14 @@
 use std::collections::HashMap;
 
 use starfish_dom::{Document, NodeId};
+use starfish_style::text_box::TextBoxTrim;
 use starfish_style::{
     Break, ColumnFill, ColumnSpan, ComputedStyle, Direction, Length, Overflow, Position,
     StyledTree,
 };
 
 use crate::block::{content_from_specified, layout_absolutes, layout_block, layout_block_children};
-use crate::block::{relative_offset, resolve, resolve_or_zero};
+use crate::block::{join_trim, pass_trim, relative_offset, resolve, resolve_or_zero};
 use crate::boxtree::{is_out_of_flow, BoxKind, BoxStyleRef, LayoutBox};
 use crate::cache::LayoutCache;
 use crate::dimensions::{Dimensions, Rect};
@@ -135,9 +136,21 @@ pub(crate) fn layout_multicol(
     let mut cuts: Vec<ColumnRow> = Vec::new();
     // The bottom margin of the spanner just above.
     let mut open = 0.0_f32;
+    // E219-M4: the first thing in it is trimmed at the start, also in the other columns beside
+    // it, and the last one at the end.
+    let trims = join_trim(b.trim, s);
+    let plain = trims.start || trims.end;
+    let plain = plain.then(|| {
+        let mut s = s.clone();
+        s.text_box_trim = TextBoxTrim::default();
+        s
+    });
+    let (mut first, ends_in) = (true, last.is_empty().then(|| parts.len().wrapping_sub(1)));
     let parts = parts.into_iter().map(|(kids, spanner)| (kids, Some(spanner)));
-    for (mut kids, spanner) in parts.chain([(last, None)]) {
+    for (nth, (mut kids, spanner)) in parts.chain([(last, None)]).enumerate() {
+        let mut trim = TextBoxTrim { start: trims.start && first, end: trims.end && spanner.is_none() };
         if !kids.is_empty() {
+            first = false;
             y = begin(y);
             let mut nested = Vec::new();
             nested_in(&kids, styled, &mut nested);
@@ -161,6 +174,8 @@ pub(crate) fn layout_multicol(
                 long.cb_height = b.cb_height;
                 long.first_line = b.first_line && placed.is_empty();
                 long.dimensions.content = Rect { y, width: col_w, height: 0.0, ..content };
+                (long.trim, long.trim_cut) = (trim, trim);
+                let s = plain.as_ref().unwrap_or(s);
                 let (cb, floats) = (long.dimensions, &mut FloatContext::default());
                 layout_block_children(&mut long, s, cb, styled, doc, m, images, floats, cache);
                 long.source = None;
@@ -253,6 +268,9 @@ pub(crate) fn layout_multicol(
             y = to.filter(|to| y <= to + 1.0).unwrap_or(y);
         }
         let Some(mut spanner) = spanner else { break };
+        trim = TextBoxTrim { start: trims.start && first, end: trims.end && ends_in == Some(nth) };
+        first = false;
+        pass_trim(&mut spanner, trim, TextBoxTrim::default(), styled);
         y = begin(y);
         // The margins of two spanners in a row collapse.
         if let Some(s) = spanner.own_style(styled) {
@@ -430,6 +448,8 @@ struct Long<'a> {
     levels: Levels<'a>,
     end: f32,
     tallest: f32,
+    /// E219-M4: the lines that are trimmed at the ends of a column: where each is, and how much.
+    trims: Vec<((f32, f32), (f32, f32))>,
 }
 
 /// Columns side by side, `h` high from `y` on.
@@ -688,7 +708,9 @@ impl<'a> Long<'a> {
         note(b, styled, true, &mut levels);
         let ends = b.children.iter().map(|c| lowest(c, styled));
         let end = ends.fold(b.dimensions.content.y, f32::max);
-        Long { b, styled, levels, end, tallest: tallest(b, styled) }
+        let mut trims = Vec::new();
+        trimmed(b, &mut trims);
+        Long { b, styled, levels, end, tallest: tallest(b, styled), trims }
     }
 
     /// How high the content is from `start` on.
@@ -699,7 +721,9 @@ impl<'a> Long<'a> {
 
     /// `n` columns of it are not lower than this.
     fn least(&self, n: u32, start: (f32, f32)) -> f32 {
-        (self.total(start) / n as f32).max(self.tallest)
+        let least = (self.total(start) / n as f32).max(self.tallest);
+        let most = self.trims.iter().map(|(_, (up, down))| up.max(0.0) + down.max(0.0)).fold(0.0, f32::max);
+        if most > 0.0 { (least - most).max(1.0) } else { least }
     }
 
     /// Where columns `h` high are cut; the first starts with what is at `from`. What
@@ -721,12 +745,31 @@ impl<'a> Long<'a> {
                 let from = floor.max(from + 1.0);
                 next = Part { from, origin: from, end: floor };
             }
-            parts.push(Part { from, origin, end: next.end });
-            (from, origin) = (next.from, next.origin);
+            let line = |y: f32, of: fn(&(f32, f32)) -> f32| self.trims.iter().find(|t| (of(&t.0) - y).abs() < EPS);
+            let under = line(next.end, |l| l.1).map_or(0.0, |t| t.1 .1);
+            let over = line(next.from, |l| l.0).map_or(0.0, |t| t.1 .0);
+            parts.push(Part { from, origin, end: next.end - under });
+            (from, origin) = (next.from, next.origin + over);
         }
         parts.push(Part { from, origin, end });
         parts
     }
+}
+
+/// Put the lines in `b` that are trimmed at the ends of a column in `out`.
+fn trimmed(b: &LayoutBox, out: &mut Vec<((f32, f32), (f32, f32))>) {
+    for c in b.children.iter().filter(|c| c.trim_cut != TextBoxTrim::default()) {
+        match c.kind {
+            BoxKind::LineBox => out.push((extent(c), of_line(c))),
+            _ => trimmed(c, out),
+        }
+    }
+}
+
+/// How much is taken off the line `l` at the start and the end of a column.
+fn of_line(l: &LayoutBox) -> (f32, f32) {
+    let on = |trims, by| if trims { by } else { 0.0 };
+    (on(l.trim_cut.start, l.spare.0), on(l.trim_cut.end, l.spare.1))
 }
 
 /// The top and bottom border edge.
@@ -862,6 +905,7 @@ fn note<'a>(
         let piece = b.in_rows && is_piece(c, styled);
         let (mut below, mut breaks) = (bottom, false);
         if line {
+            let bottom = bottom - of_line(c).1;
             let reach = level.lines.last().map_or(bottom, |l| l.reach.max(bottom));
             level.lines.push(Line { top, bottom, reach });
         } else if monolithic(c, styled) {

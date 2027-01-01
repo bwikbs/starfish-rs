@@ -43,17 +43,17 @@ http://web-platform.test:8000/css/css-inline/parsing/line-height-valid.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/parsing/vertical-align-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-inline/parsing/vertical-align-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/parsing/vertical-align-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/inheritance.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-computed.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-edge-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-edge-valid.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-shorthand.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-trim-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-trim-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-trim-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-valid.html
+http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/inheritance.html
+http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-computed.html
+http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-edge-computed.html
+http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html
+http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-edge-valid.html
+http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-invalid.html
+http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-shorthand.html
+http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-trim-computed.html
+http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-trim-invalid.html
+http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-trim-valid.html
+http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-on-non-root-inline-box.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-multicol-013.html
+http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-multicol-013.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-om-001.html

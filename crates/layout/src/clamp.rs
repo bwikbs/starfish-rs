@@ -133,6 +133,8 @@ struct Search<'a> {
     styled: &'a StyledTree,
     doc: &'a Document,
     container: &'a LayoutBox,
+    /// E219-M2: `text-box-trim` is for the line before the point.
+    trims: bool,
     around: Vec<Around<'a>>,
     path: Vec<usize>,
     /// The last point up to which all fits.
@@ -142,7 +144,8 @@ struct Search<'a> {
 }
 
 fn find(b: &LayoutBox, most: usize, limit: Option<f32>, styled: &StyledTree, doc: &Document) -> Option<Point> {
-    let mut s = Search { left: most, limit, styled, doc, container: b, around: Vec::new(), path: Vec::new(), best: None, full: most == 0 };
+    let trims = crate::block::join_trim(b.trim, &style_of(styled, b)).end;
+    let mut s = Search { left: most, limit, styled, doc, container: b, trims, around: Vec::new(), path: Vec::new(), best: None, full: most == 0 };
     let none = || Point {
         path: Vec::new(),
         end: if b.children.iter().any(|c| c.kind == BoxKind::LineBox) { End::Lines(0) } else { End::Child(0) },
@@ -172,7 +175,9 @@ impl<'a> Search<'a> {
                     continue;
                 }
                 (y, margins) = (size.y + size.height, Strut::default());
-                if !self.fits(y, margins) {
+                let open = |a: &Around| a.b.dimensions.border.bottom == 0.0 && a.b.dimensions.padding.bottom == 0.0;
+                let spare = if self.trims && self.around.iter().all(open) { c.spare.1 } else { 0.0 };
+                if !self.fits(y - spare, margins) {
                     return true;
                 }
                 self.left = self.left.saturating_sub(1);

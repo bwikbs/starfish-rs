@@ -1,364 +1,364 @@
 [
   {
     "kind": "reftest",
-    "ms": 476,
+    "ms": 329,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-horizontal-001.html?class=alphabetic"
   },
   {
     "kind": "reftest",
-    "ms": 489,
+    "ms": 383,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-horizontal-001.html?class=baseline"
   },
   {
     "kind": "reftest",
-    "ms": 346,
+    "ms": 308,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-horizontal-001.html?class=central"
   },
   {
     "kind": "reftest",
-    "ms": 362,
+    "ms": 327,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-horizontal-001.html?class=hanging"
   },
   {
     "kind": "reftest",
-    "ms": 331,
+    "ms": 330,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-horizontal-001.html?class=ideographic"
   },
   {
     "kind": "reftest",
-    "ms": 505,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-horizontal-001.html?class=mathematical"
   },
   {
     "kind": "reftest",
-    "ms": 368,
+    "ms": 298,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-horizontal-001.html?class=middle"
   },
   {
     "kind": "reftest",
-    "ms": 496,
+    "ms": 313,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-horizontal-001.html?class=text-bottom"
   },
   {
     "kind": "reftest",
-    "ms": 471,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-horizontal-001.html?class=text-top"
   },
   {
     "kind": "reftest",
-    "ms": 833,
+    "ms": 484,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-horizontal-003.html?class=middle"
   },
   {
     "kind": "reftest",
-    "ms": 484,
+    "ms": 303,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-vertical-rl-001.html?class=alphabetic"
   },
   {
     "kind": "reftest",
-    "ms": 346,
+    "ms": 299,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-vertical-rl-001.html?class=baseline"
   },
   {
     "kind": "reftest",
-    "ms": 517,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-vertical-rl-001.html?class=central"
   },
   {
     "kind": "reftest",
-    "ms": 514,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-vertical-rl-001.html?class=hanging"
   },
   {
     "kind": "reftest",
-    "ms": 538,
+    "ms": 319,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-vertical-rl-001.html?class=ideographic"
   },
   {
     "kind": "reftest",
-    "ms": 501,
+    "ms": 307,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-vertical-rl-001.html?class=mathematical"
   },
   {
     "kind": "reftest",
-    "ms": 518,
+    "ms": 320,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-vertical-rl-001.html?class=middle"
   },
   {
     "kind": "reftest",
-    "ms": 378,
+    "ms": 304,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-vertical-rl-001.html?class=text-bottom"
   },
   {
     "kind": "reftest",
-    "ms": 366,
+    "ms": 443,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-vertical-rl-001.html?class=text-top"
   },
   {
     "kind": "reftest",
-    "ms": 128,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-inline-box.html"
   },
   {
     "kind": "reftest",
-    "ms": 844,
+    "ms": 476,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/dominant-baseline/dominant-baseline-alignment-baseline.html?class=alphabetic"
   },
   {
     "kind": "reftest",
-    "ms": 563,
+    "ms": 465,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/dominant-baseline/dominant-baseline-alignment-baseline.html?class=auto"
   },
   {
     "kind": "reftest",
-    "ms": 768,
+    "ms": 512,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/dominant-baseline/dominant-baseline-alignment-baseline.html?class=central"
   },
   {
     "kind": "reftest",
-    "ms": 747,
+    "ms": 513,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/dominant-baseline/dominant-baseline-alignment-baseline.html?class=hanging"
   },
   {
     "kind": "reftest",
-    "ms": 683,
+    "ms": 485,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/dominant-baseline/dominant-baseline-alignment-baseline.html?class=ideographic"
   },
   {
     "kind": "reftest",
-    "ms": 666,
+    "ms": 554,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/dominant-baseline/dominant-baseline-alignment-baseline.html?class=mathematical"
   },
   {
     "kind": "reftest",
-    "ms": 685,
+    "ms": 499,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/dominant-baseline/dominant-baseline-alignment-baseline.html?class=middle"
   },
   {
     "kind": "reftest",
-    "ms": 668,
+    "ms": 558,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/dominant-baseline/dominant-baseline-alignment-baseline.html?class=text-bottom"
   },
   {
     "kind": "reftest",
-    "ms": 554,
+    "ms": 459,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/dominant-baseline/dominant-baseline-alignment-baseline.html?class=text-top"
   },
   {
     "kind": "reftest",
-    "ms": 684,
+    "ms": 565,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/dominant-baseline/dominant-baseline-auto.html?class=horizontal-tb,expect-alphabetic"
   },
   {
     "kind": "reftest",
-    "ms": 859,
+    "ms": 523,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/dominant-baseline/dominant-baseline-auto.html?class=vertical-rl,text-mixed,expect-central"
   },
   {
     "kind": "reftest",
-    "ms": 817,
+    "ms": 640,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/dominant-baseline/dominant-baseline-auto.html?class=vertical-rl,text-sideways,expect-alphabetic"
   },
   {
     "kind": "reftest",
-    "ms": 548,
+    "ms": 480,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/dominant-baseline/dominant-baseline-auto.html?class=vertical-rl,text-upright,expect-central"
   },
   {
     "kind": "reftest",
-    "ms": 795,
+    "ms": 544,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/dominant-baseline/dominant-baseline-mixed-writing-modes-001.html?class=alphabetic"
   },
   {
     "kind": "reftest",
-    "ms": 582,
+    "ms": 489,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/dominant-baseline/dominant-baseline-mixed-writing-modes-001.html?class=auto"
   },
   {
     "kind": "reftest",
-    "ms": 808,
+    "ms": 518,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/dominant-baseline/dominant-baseline-mixed-writing-modes-001.html?class=central"
   },
   {
     "kind": "reftest",
-    "ms": 729,
+    "ms": 573,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/dominant-baseline/dominant-baseline-mixed-writing-modes-001.html?class=hanging"
   },
   {
     "kind": "reftest",
-    "ms": 836,
+    "ms": 566,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/dominant-baseline/dominant-baseline-mixed-writing-modes-001.html?class=ideographic"
   },
   {
     "kind": "reftest",
-    "ms": 829,
+    "ms": 487,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/dominant-baseline/dominant-baseline-mixed-writing-modes-001.html?class=mathematical"
   },
   {
     "kind": "reftest",
-    "ms": 577,
+    "ms": 478,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/dominant-baseline/dominant-baseline-mixed-writing-modes-001.html?class=middle"
   },
   {
     "kind": "reftest",
-    "ms": 785,
+    "ms": 564,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/dominant-baseline/dominant-baseline-mixed-writing-modes-001.html?class=text-bottom"
   },
   {
     "kind": "reftest",
-    "ms": 606,
+    "ms": 499,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/dominant-baseline/dominant-baseline-mixed-writing-modes-001.html?class=text-top"
   },
   {
     "kind": "reftest",
-    "ms": 792,
+    "ms": 583,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/dominant-baseline/dominant-baseline-mixed-writing-modes-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 397,
+    "ms": 281,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/empty-span-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 93,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/empty-span-size-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 306,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/empty-text-node-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 334,
+    "ms": 423,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/initial-letter/initial-letter-popover.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/model/phantom-line-boxes-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/model/phantom-line-boxes-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/model/phantom-line-boxes-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/model/phantom-line-boxes-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/model/phantom-line-boxes-005.html"
@@ -372,58 +372,562 @@
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-float-clear-br-001.html"
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/border-padding-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-float-clear-br-002.html"
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/border-padding-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-half-leading-block-box-001.html"
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/border-padding-003.html"
   },
   {
     "kind": "reftest",
     "ms": 98,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-half-leading-block-box-003.html"
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/border-padding-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 109,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-half-leading-block-box-004.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 108,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-half-leading-block-box-005.html"
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/new-fc-001.html"
   },
   {
     "kind": "reftest",
     "ms": 102,
     "outcome": "pass",
     "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/out-of-flow-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-accumulation-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-accumulation-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 106,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-accumulation-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 118,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-accumulation-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 107,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-atomic-inline-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 109,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-block-in-inline-end-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 109,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-block-in-inline-end-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 106,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-block-in-inline-end-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 108,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-block-in-inline-end-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 105,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-block-in-inline-start-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 109,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-block-in-inline-start-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 105,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-block-in-inline-start-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-dynamic-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 290,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-dynamic-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 571,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-end-001.html?class=alphabetic"
+  },
+  {
+    "kind": "reftest",
+    "ms": 473,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-end-001.html?class=auto"
+  },
+  {
+    "kind": "reftest",
+    "ms": 465,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-end-001.html?class=text"
+  },
+  {
+    "kind": "reftest",
+    "ms": 475,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-end-001.html?class=vlr,auto"
+  },
+  {
+    "kind": "reftest",
+    "ms": 489,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-end-001.html?class=vlr,cap"
+  },
+  {
+    "kind": "reftest",
+    "ms": 598,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-end-001.html?class=vlr,ex"
+  },
+  {
+    "kind": "reftest",
+    "ms": 492,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-end-001.html?class=vlr,text"
+  },
+  {
+    "kind": "reftest",
+    "ms": 627,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-end-001.html?class=vrl,alphabetic"
+  },
+  {
+    "kind": "reftest",
+    "ms": 495,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-end-001.html?class=vrl,auto"
+  },
+  {
+    "kind": "reftest",
+    "ms": 564,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-end-001.html?class=vrl,text"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-end-empty-line-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-float-clear-br-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 103,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-float-clear-br-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 110,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-float-clear-br-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 106,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-float-start-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 105,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-half-leading-block-box-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-half-leading-block-box-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 117,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-half-leading-block-box-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-half-leading-block-box-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-half-leading-block-box-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 108,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-half-leading-block-box-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-height-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 116,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-height-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 108,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-line-clamp-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 105,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-line-clamp-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-line-clamp-auto-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 99,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-line-clamp-auto-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-line-clamp-auto-block-in-inline-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 103,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-line-clamp-auto-block-in-inline-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-list-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 112,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-multicol-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-multicol-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 120,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-multicol-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-multicol-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 119,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-multicol-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 114,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-multicol-007.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 120,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-multicol-008.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 114,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-multicol-009.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-multicol-010.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 105,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-multicol-011.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-multicol-012.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-not-ignore-nested-text-box-edge.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-on-button.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-pseudo-before-after-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 108,
+    "outcome": "pass",
+    "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-pseudo-before-after-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 508,
+    "ms": 99,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-ruby-start-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 276,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-set-dynamically.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 476,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-start-001.html?class=auto"
+  },
+  {
+    "kind": "reftest",
+    "ms": 565,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-start-001.html?class=cap"
+  },
+  {
+    "kind": "reftest",
+    "ms": 520,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-start-001.html?class=ex"
+  },
+  {
+    "kind": "reftest",
+    "ms": 571,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-start-001.html?class=text"
+  },
+  {
+    "kind": "reftest",
+    "ms": 475,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-start-001.html?class=vlr,alphabetic"
+  },
+  {
+    "kind": "reftest",
+    "ms": 494,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-start-001.html?class=vlr,auto"
+  },
+  {
+    "kind": "reftest",
+    "ms": 475,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-start-001.html?class=vlr,text"
+  },
+  {
+    "kind": "reftest",
+    "ms": 490,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-start-001.html?class=vrl,auto"
+  },
+  {
+    "kind": "reftest",
+    "ms": 581,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-start-001.html?class=vrl,cap"
+  },
+  {
+    "kind": "reftest",
+    "ms": 489,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-start-001.html?class=vrl,ex"
+  },
+  {
+    "kind": "reftest",
+    "ms": 498,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-start-001.html?class=vrl,text"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-tall-line-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-text-emphasis-001.html"
   }
 ]
