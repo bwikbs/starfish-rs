@@ -1,8 +1,7 @@
 //! E57-M3 DOM `Range`: `document.createRange()` and the boundary/contents API.
 //!
-//! A `Range` is not a node, so (like the E52-M2 TreeWalker) its state lives in a
-//! GC-traced registry on [`DomState`] keyed by an id; the JS `Range` object
-//! holds only that id. State is two boundary points `(container NodeId, offset)`.
+//! A `Range` is not a node: its two boundary points live in the document
+//! (`Document::range`, E222-M1); the JS `Range` object holds only their number.
 //!
 //! MVP scope (node-boundary ranges): `offset` is a child index within an element
 //! container. `selectNodeContents(n)` → start `(n,0)` / end `(n, its length)`;
@@ -22,37 +21,13 @@ use boa_engine::class::{Class, ClassBuilder};
 use boa_engine::{
     Context, Finalize, JsData, JsNativeError, JsResult, JsString, JsValue, Trace,
 };
-use starfish_dom::{Document, NodeId, NodeKind}; // E101-M2: Document
+use starfish_dom::{Document, NodeId, NodeKind, Position}; // E101-M2: Document
 use std::cmp::Ordering; // E101-M2
 
 use super::interfaces::dom_err; // E101-M2
 use super::{accessor, method, wrap_node, DomState, NodeHandle, SharedDoc};
 
 // --- registry -------------------------------------------------------------
-
-/// One live `Range`: two boundary points. All fields are plain data (no GC
-/// objects), so the whole struct is trace-ignored.
-#[derive(Trace, Finalize)]
-pub(crate) struct RangeState {
-    #[unsafe_ignore_trace]
-    pub id: u32,
-    #[unsafe_ignore_trace]
-    pub start_container: u32,
-    #[unsafe_ignore_trace]
-    pub start_offset: u32,
-    #[unsafe_ignore_trace]
-    pub end_container: u32,
-    #[unsafe_ignore_trace]
-    pub end_offset: u32,
-}
-
-/// All live ranges + the next id to hand out.
-#[derive(Trace, Finalize, Default)]
-pub(crate) struct RangeRegistry {
-    pub ranges: Vec<RangeState>,
-    #[unsafe_ignore_trace]
-    pub next_id: u32,
-}
 
 /// A snapshot of one range's boundary points.
 #[derive(Clone, Copy)]
@@ -64,14 +39,12 @@ struct RangeSnap {
 }
 
 fn snap(ctx: &mut Context, id: u32) -> Option<RangeSnap> {
-    let host = ctx.realm().host_defined();
-    let state = host.get::<DomState>()?;
-    let reg = state.ranges.borrow();
-    reg.ranges.iter().find(|r| r.id == id).map(|r| RangeSnap {
-        start_container: r.start_container,
-        start_offset: r.start_offset,
-        end_container: r.end_container,
-        end_offset: r.end_offset,
+    let (start, end) = dom_shared(ctx)?.borrow().range(id)?;
+    Some(RangeSnap {
+        start_container: start.node.index(),
+        start_offset: start.offset,
+        end_container: end.node.index(),
+        end_offset: end.offset,
     })
 }
 
@@ -98,16 +71,7 @@ pub(crate) fn set_points(
     start: Option<(u32, u32)>,
     end: Option<(u32, u32)>,
 ) {
-    let shared = match ctx.realm().host_defined().get::<DomState>() {
-        Some(s) => s.doc.clone(),
-        None => return,
-    };
-    let host = ctx.realm().host_defined();
-    let Some(state) = host.get::<DomState>() else {
-        return;
-    };
-    let mut reg = state.ranges.borrow_mut();
-    let Some(r) = reg.ranges.iter_mut().find(|r| r.id == id) else {
+    let (Some(shared), Some(mut r)) = (dom_shared(ctx), snap(ctx, id)) else {
         return;
     };
     if let Some((c, o)) = start {
@@ -128,6 +92,9 @@ pub(crate) fn set_points(
             r.start_offset = o;
         }
     }
+    let at = |node, offset| Position { node: NodeId::from_index(node), offset };
+    let points = (at(r.start_container, r.start_offset), at(r.end_container, r.end_offset));
+    shared.borrow_mut().set_range(id, points);
 }
 
 /// Is boundary point `(ac, ao)` after `(bc, bo)` in tree order — E101-M2: or
@@ -720,26 +687,8 @@ pub(crate) fn create_range(_this: &JsValue, _args: &[JsValue], ctx: &mut Context
 /// E101-M2 (was in `create_range`): register a collapsed range at
 /// `(document, 0)`; its id.
 fn register(ctx: &mut Context) -> JsResult<u32> {
-    let root = {
-        let shared = dom_shared(ctx)
-            .ok_or_else(|| JsNativeError::typ().with_message("DOM not initialized"))?;
-        let r = shared.borrow().root();
-        r.index()
-    };
-    let host = ctx.realm().host_defined();
-    let state = host
-        .get::<DomState>()
-        .ok_or_else(|| JsNativeError::typ().with_message("DOM not initialized"))?;
-    let mut reg = state.ranges.borrow_mut();
-    reg.next_id += 1;
-    let id = reg.next_id;
-    reg.ranges.push(RangeState {
-        id,
-        start_container: root,
-        start_offset: 0,
-        end_container: root,
-        end_offset: 0,
-    });
+    let shared = dom_shared(ctx).ok_or_else(|| JsNativeError::typ().with_message("DOM not initialized"))?;
+    let id = shared.borrow_mut().add_range();
     Ok(id)
 }
 

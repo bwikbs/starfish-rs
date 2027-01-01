@@ -41,8 +41,8 @@ http://web-platform.test:8000/selection/contenteditable/cefalse-on-boundaries.ht
 http://web-platform.test:8000/selection/contenteditable/modify-around-non-editable-span.html
 http://web-platform.test:8000/selection/contenteditable/modify.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/contenteditable/modifying-selection-with-primary-mouse-button.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/deleteFromDocument-HTMLDetails.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/deleteFromDocument.html
+http://web-platform.test:8000/selection/deleteFromDocument-HTMLDetails.html
+http://web-platform.test:8000/selection/deleteFromDocument.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/selection/drag-disabled-textarea-shadow-dom.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/drag-out-of-floated-content.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/drag-selection-extend-to-user-select-none.html
@@ -50,14 +50,14 @@ http://web-platform.test:8000/selection/extend-00.html
 http://web-platform.test:8000/selection/extend-20.html
 http://web-platform.test:8000/selection/extend-40.html
 http://web-platform.test:8000/selection/extend-exception.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/extend-selection-backward-on-input.html
+http://web-platform.test:8000/selection/extend-selection-backward-on-input.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/extend-selection-in-shadow-tree.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/fire-selectionchange-event-on-deleting-single-character-inside-inline-element.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/fire-selectionchange-event-on-document-if-textcontrol-element-is-in-shadow-tree.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/fire-selectionchange-event-on-pressing-backspace.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/fire-selectionchange-event-on-textcontrol-element-on-pressing-backspace.html
 http://web-platform.test:8000/selection/getRangeAt.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/getSelection.html
+http://web-platform.test:8000/selection/getSelection.html
 http://web-platform.test:8000/selection/isCollapsed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/modify-extend-word-trailing-inline-block.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/modify-line-flex-column.tentative.html

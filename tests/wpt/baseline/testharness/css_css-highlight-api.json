@@ -1,0 +1,755 @@
+[
+  {
+    "kind": "testharness",
+    "ms": 310,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Highlight can be iterated when it's empty initializing the iterator with customHighlight[Symbol.iterator]()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight can be iterated when it's empty initializing the iterator with customHighlight.values()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight can be iterated when it's empty initializing the iterator with customHighlight.keys()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight can be iterated over all of its ranges initializing the iterator with customHighlight[Symbol.iterator]() and adding a range by passing it to the constructor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight can be iterated over all of its ranges initializing the iterator with customHighlight[Symbol.iterator]() and adding two ranges by passing them to the constructor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight can be iterated over all of its ranges initializing the iterator with customHighlight.values() and adding a range by passing it to the constructor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight can be iterated over all of its ranges initializing the iterator with customHighlight.values() and adding two ranges by passing them to the constructor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight can be iterated over all of its ranges initializing the iterator with customHighlight.keys() and adding a range by passing it to the constructor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight can be iterated over all of its ranges initializing the iterator with customHighlight.keys() and adding two ranges by passing them to the constructor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight can be iterated over all of its ranges initializing the iterator with customHighlight[Symbol.iterator]() and adding a range by passing it to the add function",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight can be iterated over all of its ranges initializing the iterator with customHighlight[Symbol.iterator]() and adding two ranges by passing them to the add function",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight can be iterated over all of its ranges initializing the iterator with customHighlight.values() and adding a range by passing it to the add function",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight can be iterated over all of its ranges initializing the iterator with customHighlight.values() and adding two ranges by passing them to the add function",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight can be iterated over all of its ranges initializing the iterator with customHighlight.keys() and adding a range by passing it to the add function",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight can be iterated over all of its ranges initializing the iterator with customHighlight.keys() and adding two ranges by passing them to the add function",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight can be iterated when it's empty initializing the iterator with .entries()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight can be iterated over all of its ranges initializing the iterator with .entries() and adding a range by passing it to the constructor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight can be iterated over all of its ranges initializing the iterator with .entries() and adding two ranges by passing them to the constructor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight can be iterated over all of its ranges initializing the iterator with .entries() and adding a range by passing it to the add function",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight can be iterated over all of its ranges initializing the iterator with .entries() and adding two ranges by passing them to the add function",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight can be iterated through when it's empty using forEach.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight can be iterated through using forEach when it has one range that was added by passing it to the constructor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight can be iterated through using forEach when it has two ranges that were added by passing them to the constructor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight can be iterated through using forEach when it has one range that was added by passing it to the add function",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight can be iterated through using forEach when it has two ranges that were added by passing them to the add function",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-highlight-api/Highlight-iteration.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Highlight iteration includes ranges added after starting the iteration (Set-like behavior)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight iteration includes ranges added after starting the iteration when there were already ranges (Set-like behavior)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight iteration skips ranges deleted before being visited (Set-like behavior)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight iteration skips ranges deleted before being visited even when other ranges remain (Set-like behavior)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight iteration is not modified when a range that was already visited is deleted and there are still ranges to visit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight iteration skips all ranges when .clear() is called before visiting them (Set-like behavior)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-highlight-api/Highlight-iteration-with-modifications.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 417,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Highlight type has a limited set of types",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-highlight-api/Highlight-multiple-type-attribute.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Highlight priority attribute is mutable",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-highlight-api/highlight-priority.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "getComputedStyle() for ::highlight(foo)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Different getComputedStyle() for ::highlight(bar) and same element",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle() for ::highlight(foo): should not return a style.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle() for ::highlight(foo)) should not return a style.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle() for ::highlight(foo)( should not return a style.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle() for ::highlight should not return a style.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle() for ::highlight(foo)(foo) should not return a style.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle() for ::highlight(foo)() should not return a style.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle() for :::highlight(foo) should not return a style.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle() for ::highlight(foo). should not return a style.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle() for ::highlight(foo,bar) should not return a style.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle() for ::highlight(foo bar) should not return a style.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-highlight-api/highlight-pseudo-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "getComputedStyle() for root element",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle() for root highlight applied to div",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle() for div specific highlight",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-highlight-api/highlight-pseudo-from-font-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 264,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "\"::highlight(foo)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::highlight(foo)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::highlight(foo)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": "'::part(my-part)::highlight(foo)' is not a valid selector",
+        "name": "\"::part(my-part)::highlight(foo)\" should be a valid selector",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "\"::highlight(multi\\\\ word)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: serialization should be canonical expected \"::highlight(\\\\31 23)\" but got \"::highlight(\\\\31\\\\32\\\\33)\"",
+        "name": "\"::highlight(\\\\31\\\\32\\\\33)\" should be a valid selector",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "\"::highlight\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::before::highlight(foo)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::highlight(foo).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::highlight(foo) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::highlight(foo)::after\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::highlight(foo):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::highlight(foo))\" should be an invalid selector",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-highlight-api/highlight-pseudo-parsing.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 321,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS.highlights.highlightsFromPoint() should throw when called with incorrect parameters.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS.highlights.highlightsFromPoint() should return an empty array when called with a point outside the document.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS.highlights.highlightsFromPoint() returns the Highlights with their corresponding ranges present at the given point in the right order.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS.highlights.highlightsFromPoint() returns empty array when called on a display:none iframe document.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS.highlights.highlightsFromPoint() returns empty array for coordinates outside the viewport.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS.highlights.highlightsFromPoint() does not return highlights with only collapsed ranges.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS.highlights.highlightsFromPoint() skips invalid StaticRanges.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS.highlights.highlightsFromPoint() returns all overlapping ranges within the same highlight.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-highlight-api/HighlightRegistry-highlightsFromPoint.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 352,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS.highlights.highlightsFromPoint() returns HighlightHitResults with the Highlights and their corresponding Ranges and StaticRanges present at the given point in the right order on multi-line text.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-highlight-api/HighlightRegistry-highlightsFromPoint-ranges.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "HighlightRegistry can be iterated when it's empty initializing the iterator with CSS.highlights.keys()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "HighlightRegistry can be iterated over all of its highlight names after adding one of them initializing the iterator with CSS.highlights.keys()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "HighlightRegistry can be iterated over all of its highlight names after adding two of them initializing the iterator with CSS.highlights.keys()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "HighlightRegistry can be iterated when it's empty initializing the iterator with CSS.highlights.values()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "HighlightRegistry can be iterated over all of its Highlights after adding one of them initializing the iterator with CSS.highlights.values()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "HighlightRegistry can be iterated over all of its Highlights after adding two of them initializing the iterator with CSS.highlights.values()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "HighlightRegistry can be iterated when it's empty initializing the iterator with CSS.highlights[Symbol.iterator]()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "HighlightRegistry can be iterated over all of its Highlights after adding one of them initializing the iterator with CSS.highlights[Symbol.iterator]()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "HighlightRegistry can be iterated over all of its Highlights after adding two of them initializing the iterator with CSS.highlights[Symbol.iterator]()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "HighlightRegistry can be iterated when it's empty initializing the iterator with CSS.highlights.entries()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "HighlightRegistry can be iterated over all of its Highlights after adding one of them initializing the iterator with CSS.highlights.entries()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "HighlightRegistry can be iterated over all of its Highlights after adding two of them initializing the iterator with CSS.highlights.entries()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "HighlightRegistry can be iterated through when it's empty using forEach.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "HighlightRegistry can be iterated through when it has one Highlight using forEach.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "HighlightRegistry can be iterated through when it has two Highlights using forEach.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-highlight-api/HighlightRegistry-iteration.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 378,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "HighlightRegistry iteration includes Highlights added after starting the iteration (Map-like behavior)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "HighlightRegistry iteration includes Highlights added after starting the iteration when there were already Highlights (Map-like behavior)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "HighlightRegistry iteration skips Highlights deleted before being visited (Map-like behavior)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "HighlightRegistry iteration skips Highlights deleted before being visited even when other Highlights remain (Map-like behavior)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "HighlightRegistry iteration is not modified when a Highlight that was already visited is deleted and there are still Highlights to visit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "HighlightRegistry iteration skips all Highlights when .clear() is called before visiting them (Map-like behavior)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-highlight-api/HighlightRegistry-iteration-with-modifications.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 300,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "HighlightRegistry initializes as it should.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "HighlightRegistry has a maplike interface.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-highlight-api/HighlightRegistry-maplike.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "HighlightRegistry is a maplike interface that works as expected even if Map.prototype is tampered.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-highlight-api/HighlightRegistry-maplike-tampered-Map-prototype.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Highlight initializes empty (if no ranges are provided) and with priority 0.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight add and has methods work as expected (using the following combination of ranges [[object Range], [object Range], [object Range]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight add method is chainable (using the following combination of ranges [[object Range], [object Range], [object Range]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight delete method works as expected (using the following combination of ranges [[object Range], [object Range], [object Range]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight constructor behaves like a set when using equal ranges (using the following combination of ranges [[object Range], [object Range], [object Range]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight constructor works as expected when called with one range (using the following combination of ranges [[object Range], [object Range], [object Range]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight constructor works as expected when called with two ranges (using the following combination of ranges [[object Range], [object Range], [object Range]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight clear method works as expected (using the following combination of ranges [[object Range], [object Range], [object Range]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight add and has methods work as expected (using the following combination of ranges [[object StaticRange], [object StaticRange], [object StaticRange]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight add method is chainable (using the following combination of ranges [[object StaticRange], [object StaticRange], [object StaticRange]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight delete method works as expected (using the following combination of ranges [[object StaticRange], [object StaticRange], [object StaticRange]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight constructor behaves like a set when using equal ranges (using the following combination of ranges [[object StaticRange], [object StaticRange], [object StaticRange]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight constructor works as expected when called with one range (using the following combination of ranges [[object StaticRange], [object StaticRange], [object StaticRange]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight constructor works as expected when called with two ranges (using the following combination of ranges [[object StaticRange], [object StaticRange], [object StaticRange]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight clear method works as expected (using the following combination of ranges [[object StaticRange], [object StaticRange], [object StaticRange]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight add and has methods work as expected (using the following combination of ranges [[object Range], [object StaticRange], [object Range]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight add method is chainable (using the following combination of ranges [[object Range], [object StaticRange], [object Range]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight delete method works as expected (using the following combination of ranges [[object Range], [object StaticRange], [object Range]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight constructor behaves like a set when using equal ranges (using the following combination of ranges [[object Range], [object StaticRange], [object Range]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight constructor works as expected when called with one range (using the following combination of ranges [[object Range], [object StaticRange], [object Range]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight constructor works as expected when called with two ranges (using the following combination of ranges [[object Range], [object StaticRange], [object Range]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight clear method works as expected (using the following combination of ranges [[object Range], [object StaticRange], [object Range]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight add and has methods work as expected (using the following combination of ranges [[object StaticRange], [object Range], [object StaticRange]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight add method is chainable (using the following combination of ranges [[object StaticRange], [object Range], [object StaticRange]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight delete method works as expected (using the following combination of ranges [[object StaticRange], [object Range], [object StaticRange]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight constructor behaves like a set when using equal ranges (using the following combination of ranges [[object StaticRange], [object Range], [object StaticRange]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight constructor works as expected when called with one range (using the following combination of ranges [[object StaticRange], [object Range], [object StaticRange]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight constructor works as expected when called with two ranges (using the following combination of ranges [[object StaticRange], [object Range], [object StaticRange]])",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Highlight clear method works as expected (using the following combination of ranges [[object StaticRange], [object Range], [object StaticRange]])",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-highlight-api/Highlight-setlike.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 245,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Highlight is a setlike interface that works as expected even if Set.prototype is tampered.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-highlight-api/Highlight-setlike-tampered-Set-prototype.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Highlight has a mutable 'type' attribute that is a HighlightType enum.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-highlight-api/Highlight-type-attribute.tentative.html"
+  }
+]

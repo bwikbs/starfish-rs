@@ -26,9 +26,63 @@ pub(crate) struct Run<'a> {
     pub ascent: f32,
     pub descent: f32,
     pub vertical: bool,
+    /// E222-M3: the lines are those of a highlight, as long as this text; how far it goes on
+    /// before and after.
+    pub own: Option<(f32, f32)>,
 }
 
 impl Run<'_> {
+    /// Where its character `at` starts.
+    pub fn x_of(&self, at: usize) -> f32 {
+        // E140-M2: at most the run: one mark can be half width.
+        self.x + self.fonts.advance_width(&self.part(0, at), self.q).min(self.len)
+    }
+
+    pub fn part(&self, from: usize, to: usize) -> String {
+        self.text.chars().skip(from).take(to - from).collect()
+    }
+
+    /// `text`, a part of it, from `x`.
+    pub fn glyphs(&self, text: String, x: f32, color: Rgba) -> PaintCmd {
+        let style = self.style;
+        PaintCmd::GlyphRun {
+            origin: (x, self.y),
+            text,
+            font_size: style.font_size,
+            weight: style.font_weight,
+            style: style.font_style,
+            family: style.font_family.clone(),
+            color,
+            ascent: self.ascent,
+            letter_spacing: style.letter_spacing,
+            word_spacing: style.word_spacing,
+            features: style.run_features(self.b.half), // E46-M2
+            kerning: style.font_kerning,
+            variations: style.font_variations().to_vec(), // E46-M3
+        }
+    }
+
+    /// The shadow of `text`, a part of it.
+    pub fn shadow(&self, text: String, origin: (f32, f32), color: Rgba, blur: f32) -> PaintCmd {
+        let style = self.style;
+        PaintCmd::GlyphShadow {
+            origin,
+            text,
+            font_size: style.font_size,
+            weight: style.font_weight,
+            style: style.font_style,
+            family: style.font_family.clone(),
+            color,
+            ascent: self.ascent,
+            letter_spacing: style.letter_spacing,
+            word_spacing: style.word_spacing,
+            features: style.run_features(self.b.half), // E46-M2
+            kerning: style.font_kerning,
+            variations: style.font_variations().to_vec(), // E46-M3
+            blur,
+        }
+    }
+
     /// Draw `lines` of every box that decorates the text; `color`: of their shadow.
     pub fn draw(&self, lines: &[TextDecorationLine], color: Option<Rgba>, out: &mut Vec<PaintCmd>) {
         // E95-M5: each decorating box (E93-M4: propagated ones too) draws its own
@@ -36,10 +90,10 @@ impl Run<'_> {
         let boxes = self.style.decoration_boxes();
         let boxes = boxes.as_slice();
         // E94-M2: up to the next run on the line the box covers too (layout).
-        let trail = |i: usize| if i < self.b.deco_trail_boxes as usize { self.b.deco_trail } else { 0.0 };
+        let trail = |i: usize| if self.own.is_none() && i < self.b.deco_trail_boxes as usize { self.b.deco_trail } else { 0.0 };
         // E159-M2: and the space before the run that the box starts with.
         let (space, first, end) = self.b.deco_lead;
-        let lead = |i: usize| if (first as usize..end as usize).contains(&i) { space } else { 0.0 };
+        let lead = |i: usize| if self.own.is_none() && (first as usize..end as usize).contains(&i) { space } else { 0.0 };
         for (i, p) in boxes.iter().enumerate() {
             for &which in lines {
                 // An inner box drawing the same line over it hides it.
@@ -84,7 +138,7 @@ impl Run<'_> {
                 let color = color.unwrap_or(p.color);
                 // E216-M3: its part of the line of an inset box.
                 let (mut from, mut to) = (self.x - lead(i), self.x + self.len + trail(i));
-                let ends = self.b.deco_ends.as_ref().filter(|_| p.inset != [0.0; 2]).and_then(|e| e.get(i));
+                let ends = self.b.deco_ends.as_ref().filter(|_| self.own.is_none() && p.inset != [0.0; 2]).and_then(|e| e.get(i));
                 if let Some(&(left, right, first, last)) = ends {
                     let (left, right) = (self.x + left, self.x + right);
                     from = if first { left } else { from.max(left) };
@@ -247,8 +301,8 @@ impl Line<'_> {
     }
 
     fn patterned(&self, second: f32, style: TextDecorationStyle, out: &mut Vec<PaintCmd>) {
-        let (mut before, after) = self.run.b.deco_span;
-        if style == TextDecorationStyle::Wavy {
+        let (mut before, after) = self.run.own.unwrap_or(self.run.b.deco_span);
+        if style == TextDecorationStyle::Wavy && self.run.own.is_none() {
             before = self.run.b.deco_start;
         }
         let (x, len, t) = (self.x - before, before + self.len + after, self.t);
@@ -261,7 +315,14 @@ impl Line<'_> {
             ((x.floor(), y), ((x + len).floor(), y), t / 2.0 + 1.0)
         };
         let (top, bottom) = (from.1 - reach, from.1 + reach);
-        for (l, r) in self.pieces(top, bottom) {
+        for (mut l, mut r) in self.pieces(top, bottom) {
+            // (No seam where it goes on in the next word.)
+            if self.run.own.is_some_and(|(before, _)| before > 0.0) {
+                l = l.round();
+            }
+            if self.run.own.is_some_and(|(_, after)| after > 0.0) {
+                r = r.round();
+            }
             let rect = Rect { x: l, y: top, width: r - l, height: bottom - top };
             out.push(PaintCmd::PushClip { rect, radius: [0.0; 4].into() });
             out.push(PaintCmd::StrokeLine { from, to, width: t, color: self.color, style });

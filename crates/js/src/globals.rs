@@ -110,6 +110,9 @@ pub(crate) fn install(
     // E8-M1: window.getComputedStyle(el). E108-M3: in `computed.js`.
     crate::dom::computed::install(ctx);
     crate::dom::sheets::install(ctx); // E108-M3: the live CSSOM
+    if let Err(e) = crate::dom::highlight::install(ctx) {
+        debug_assert!(false, "highlight shim failed: {e}"); // E222-M1
+    }
 
     // E98-M5: fetch, Headers / Request / Response and XMLHttpRequest (a
     // shim over `dom::interfaces`, so after `dom::install` and the timers).

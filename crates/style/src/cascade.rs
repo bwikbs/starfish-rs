@@ -61,7 +61,7 @@ struct MatchedDecl<'a> {
 /// E136-M2: a rule in a shadow tree that matches an element outside it, by
 /// `:host` or `::slotted()`.
 pub(crate) struct ForeignRule<'a> {
-    rule: &'a Rule,
+    pub(crate) rule: &'a Rule,
     layer: u32,
     specificity: Specificity,
     near: u32,
@@ -1598,6 +1598,9 @@ pub(crate) fn cascade_pseudo(
         }
     }
     push_foreign(foreign, &mut matched, &mut source_order);
+    if matches!(side, PseudoElement::Selection | PseudoElement::Highlight(_)) {
+        matched.retain(|m| crate::highlight::applies(&m.declaration.name)); // E222-M2
+    }
     if matched.is_empty() {
         return None; // no ::side rule at all → no box.
     }
@@ -1612,7 +1615,11 @@ pub(crate) fn cascade_pseudo(
 
     // Base = inherit from the originating element (the pseudo is its child). The
     // pseudo's `em` basis is the element's font-size (the pseudo inherits it).
-    let mut style = element_style.inherit_from();
+    // E222-M2: a highlight from all that `with_highlights` gives.
+    let mut style = match side {
+        PseudoElement::Selection | PseudoElement::Highlight(_) => element_style.clone(),
+        _ => element_style.inherit_from(),
+    };
     let pctx = EmContext {
         parent_font_size: element_style.font_size,
         root_font_size: ctx.root_font_size,
@@ -1798,10 +1805,7 @@ pub(crate) fn cascade_pseudo(
         // E35-M3: `::first-letter` likewise keeps a style-only rule; the styled
         // letter comes from the block's first text run, not `content`.
         Content::None | Content::Normal
-            if side == PseudoElement::Marker
-                || side == PseudoElement::Placeholder
-                || side == PseudoElement::FirstLetter
-                || side == PseudoElement::FirstLine =>
+            if !matches!(side, PseudoElement::Before | PseudoElement::After) =>
         {
             Some(Box::new((style, String::new())))
         }

@@ -393,6 +393,21 @@ pub struct DocSelection {
     pub focus: Position,
 }
 
+/// E222-M1: a custom highlight (`CSS.highlights`).
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct DocHighlight {
+    pub name: String,
+    pub ranges: Vec<HighlightRange>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum HighlightRange {
+    /// A `Range`: what `Document::range` has under this number now.
+    Live(u32),
+    /// A `StaticRange`.
+    Static(Position, Position),
+}
+
 /// E101-M3: the selection of a text control (`<input>` / `<textarea>`):
 /// `start <= end`, UTF-16 offsets into its value (what scripts see); equal
 /// offsets are a caret. `backward`: `Some(true)` the caret end is `start`,
@@ -472,6 +487,10 @@ pub struct Document {
     interaction: Interaction,
     /// E101-M1: see [`DocSelection`].
     selection: Option<DocSelection>,
+    /// E222-M1: the points of every `Range` a script made, by its number.
+    ranges: Vec<(Position, Position)>,
+    /// The custom highlights, the lowest first.
+    highlights: Vec<DocHighlight>,
     /// E101-M4: `document.designMode` is "on" (see `editing`).
     design_mode: bool,
     /// E101-M3: see [`TextSelection`], by text control.
@@ -604,6 +623,8 @@ impl Document {
             scroll_offsets: std::collections::HashMap::new(),
             interaction: Interaction::default(),
             selection: None,
+            ranges: Vec::new(),
+            highlights: Vec::new(),
             design_mode: false, // E101-M4
             text_selections: std::collections::HashMap::new(), // E101-M3
             mode: DocumentMode::NoQuirks,
@@ -923,6 +944,8 @@ impl Document {
             scroll_offsets,
             interaction,
             selection,
+            ranges,
+            highlights,
             design_mode,
             text_selections,
             mode,
@@ -962,6 +985,8 @@ impl Document {
         set(top_layer, &src.top_layer);
         set(scroll_offsets, &src.scroll_offsets);
         (*interaction, *selection, *design_mode) = (src.interaction, src.selection, src.design_mode);
+        set(ranges, &src.ranges);
+        set(highlights, &src.highlights);
         set(text_selections, &src.text_selections);
         (*mode, *encoding) = (src.mode, src.encoding);
         set(content_type, &src.content_type);
@@ -994,6 +1019,65 @@ impl Document {
         }
     }
 
+    /// E222-M1: a new `Range`, at the start of the document; its number.
+    // shortcut: kept as long as the document; free those of dead `Range` objects when a
+    // page makes millions.
+    pub fn add_range(&mut self) -> u32 {
+        let at = Position { node: self.root, offset: 0 };
+        self.ranges.push((at, at));
+        self.ranges.len() as u32 - 1
+    }
+
+    pub fn range(&self, id: u32) -> Option<(Position, Position)> {
+        self.ranges.get(id as usize).copied()
+    }
+
+    pub fn set_range(&mut self, id: u32, points: (Position, Position)) {
+        if let Some(r) = self.ranges.get_mut(id as usize).filter(|r| **r != points) {
+            *r = points;
+            if !self.highlights.is_empty() {
+                self.mutation_version += 1;
+            }
+        }
+    }
+
+    pub fn highlights(&self) -> &[DocHighlight] {
+        &self.highlights
+    }
+
+    /// Replace the custom highlights; the lowest comes first.
+    pub fn set_highlights(&mut self, highlights: Vec<DocHighlight>) {
+        if self.highlights != highlights {
+            self.highlights = highlights;
+            self.mutation_version += 1;
+        }
+    }
+
+    /// The text in each range of each custom highlight, as `selected_ranges`.
+    // shortcut: not in shadow trees; take the order of those too when a page highlights there.
+    pub fn highlighted_ranges(&self) -> Vec<(&str, Vec<Vec<(NodeId, u32, u32)>>)> {
+        if self.highlights.is_empty() {
+            return Vec::new();
+        }
+        let order = self.tree_order();
+        let index: std::collections::HashMap<NodeId, usize> = order.iter().enumerate().map(|(i, &n)| (n, i)).collect();
+        let at = |n| index.get(&n).copied();
+        let text = |r: &HighlightRange| {
+            let (start, end) = match *r {
+                HighlightRange::Live(id) => self.range(id)?,
+                HighlightRange::Static(start, end) => {
+                    let valid = |p: Position| p.offset as usize <= match self.kind(p.node) {
+                        NodeKind::Text(t) => t.encode_utf16().count(),
+                        _ => self.children(p.node).len(),
+                    };
+                    (valid(start) && valid(end)).then_some((start, end))?
+                }
+            };
+            Some(self.text_between(&order, self.order_key(&at, start)?, self.order_key(&at, end)?))
+        };
+        self.highlights.iter().map(|h| (&*h.name, h.ranges.iter().filter_map(text).collect())).collect()
+    }
+
     /// E101-M3: the selection of text control `node`; `None` until the host
     /// or a script set one.
     pub fn text_selection(&self, node: NodeId) -> Option<TextSelection> {
@@ -1010,8 +1094,7 @@ impl Document {
 
     /// E101-M1: where a boundary point is in tree order: (the pre-order index
     /// of the node it is in or before, the offset inside a text node).
-    fn order_key(&self, order: &[NodeId], p: Position) -> Option<(usize, u32)> {
-        let at = |n: NodeId| order.iter().position(|&o| o == n);
+    fn order_key(&self, at: &dyn Fn(NodeId) -> Option<usize>, p: Position) -> Option<(usize, u32)> {
         if matches!(self.kind(p.node), NodeKind::Text(_)) {
             return Some((at(p.node)?, p.offset));
         }
@@ -1033,15 +1116,22 @@ impl Document {
     /// `None` without a selection or when a point is not in the document.
     fn selection_span(&self) -> Option<(Vec<NodeId>, (usize, u32), (usize, u32))> {
         let sel = self.selection?;
+        let order = self.tree_order();
+        let at = |n: NodeId| order.iter().position(|&o| o == n);
+        let a = self.order_key(&at, sel.anchor)?;
+        let b = self.order_key(&at, sel.focus)?;
+        Some((order, a.min(b), a.max(b)))
+    }
+
+    /// The nodes of the document, in tree order.
+    fn tree_order(&self) -> Vec<NodeId> {
         let mut order = Vec::new();
         let mut stack = vec![self.root];
         while let Some(n) = stack.pop() {
             order.push(n);
             stack.extend(self.children(n).into_iter().rev());
         }
-        let a = self.order_key(&order, sel.anchor)?;
-        let b = self.order_key(&order, sel.focus)?;
-        Some((order, a.min(b), a.max(b)))
+        order
     }
 
     /// E101-M1: the selected part of every text node, in tree order: (node,
@@ -1051,6 +1141,19 @@ impl Document {
         let Some((order, start, end)) = self.selection_span() else {
             return Vec::new();
         };
+        self.text_between(&order, start, end)
+    }
+
+    /// The part of every text node between two points, as `selected_ranges`.
+    pub fn text_in(&self, start: Position, end: Position) -> Vec<(NodeId, u32, u32)> {
+        let order = self.tree_order();
+        let at = |n: NodeId| order.iter().position(|&o| o == n);
+        let points = self.order_key(&at, start).zip(self.order_key(&at, end));
+        points.map(|(a, b)| self.text_between(&order, a, b)).unwrap_or_default()
+    }
+
+    /// The part of every text node between two points of `order`.
+    fn text_between(&self, order: &[NodeId], start: (usize, u32), end: (usize, u32)) -> Vec<(NodeId, u32, u32)> {
         let mut out = Vec::new();
         for (i, &n) in order.iter().enumerate().take(end.0 + 1).skip(start.0) {
             let NodeKind::Text(data) = self.kind(n) else {

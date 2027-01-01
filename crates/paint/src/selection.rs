@@ -23,8 +23,9 @@ use std::rc::Rc;
 use starfish_css::Stylesheet;
 use starfish_dom::{DocSelection, Document, NodeId, NodeKind, Position};
 use starfish_layout::{BoxKind, BoxStyleRef, LayoutBox, Rect, TextCursor};
-use starfish_style::{BlendMode, ComputedStyle, Display, PseudoElement, Rgba, StyledTree, WhiteSpace};
+use starfish_style::{BlendMode, ComputedStyle, Display, Highlights, PseudoElement, Rgba, StyledTree, Viewport, WhiteSpace};
 
+use crate::decoration::{self, Run};
 use crate::display::{self, PaintCmd};
 use crate::{caret_font, order, FontDb, Page, Space};
 
@@ -74,8 +75,9 @@ impl Frag {
     }
 }
 
-/// The selectable text fragments of a layout, in tree order.
-pub(crate) fn frags(root: &LayoutBox, styled: &StyledTree, doc: &Document) -> Vec<Frag> {
+/// The selectable text fragments of a layout, in tree order;
+/// with `all`, those that cannot be selected, too.
+pub(crate) fn frags(root: &LayoutBox, styled: &StyledTree, doc: &Document, all: bool) -> Vec<Frag> {
     let mut out = Vec::new();
     let mut cursors: HashMap<NodeId, TextCursor> = HashMap::new();
     // Per element (and E115-M5 on its first line or not): its style, `None`
@@ -83,7 +85,7 @@ pub(crate) fn frags(root: &LayoutBox, styled: &StyledTree, doc: &Document) -> Ve
     let mut styles: HashMap<(NodeId, bool), Option<Rc<ComputedStyle>>> = HashMap::new();
     // `user-select: none` on the nearest ancestor that sets it (index 2 of
     // `USER_SELECT_KEYWORDS`; 0 is `auto`).
-    let selectable = |elem: NodeId| selectable(styled, doc, elem);
+    let selectable = |elem: NodeId| all || selectable(styled, doc, elem);
     order::each(root, styled, doc, &mut |b, sp| {
         // E115-M5: text on a first line is the element's text in its
         // first-line style.
@@ -184,21 +186,26 @@ fn editing_host(doc: &Document, n: NodeId) -> Option<NodeId> {
     matches!(value.as_str(), "" | "true" | "plaintext-only").then_some(host)
 }
 
-/// The selected part of a text run, for `paint`.
-struct Highlight {
-    /// From the run's content left edge.
-    x: f32,
-    width: f32,
-    text: String,
-    /// `None`: the text keeps its colour.
+/// A highlight on a part of a text run.
+struct Layer {
+    /// Its characters.
+    from: usize,
+    to: usize,
+    /// How far it reaches over the space after the run.
+    gap: f32,
+    /// How far it goes on in the runs of the line before and after this one.
+    span: (f32, f32),
+    /// `None`: the text keeps its color.
     color: Option<Rgba>,
     background: Rgba,
+    /// The text's, with the lines and the shadows of the highlight.
+    style: Rc<ComputedStyle>,
 }
 
 thread_local! {
-    /// The highlights of the display list being built, by `Frag::key` —
-    /// empty outside `Painted::paint` (and for a page without a selection).
-    static HIGHLIGHTS: RefCell<HashMap<usize, Highlight>> = RefCell::default();
+    /// The highlights of the display list being built, the lowest first, by `Frag::key` —
+    /// empty outside `Painted::paint` (and for a page without any).
+    static HIGHLIGHTS: RefCell<HashMap<usize, Vec<Layer>>> = RefCell::default();
 }
 
 /// What a render shows of the selection.
@@ -206,7 +213,7 @@ thread_local! {
 pub(crate) struct Painted {
     /// `PageInfo::caret`: a collapsed selection in editable content.
     pub caret: Option<Rect>,
-    highlights: HashMap<usize, Highlight>,
+    highlights: HashMap<usize, Vec<Layer>>,
     frags: Option<Vec<Frag>>,
 }
 
@@ -217,60 +224,32 @@ impl Painted {
         root: &LayoutBox,
         styled: &StyledTree,
         author: &[Stylesheet],
+        vp: Viewport,
         fonts: &FontDb,
     ) -> Painted {
-        let Some(sel) = doc.selection() else {
-            return Painted::default();
-        };
+        let mut painted = Painted::default();
+        let mut layers: Vec<(PseudoElement, Vec<Vec<(NodeId, u32, u32)>>)> = Vec::new();
+        for (name, ranges) in doc.highlighted_ranges() {
+            layers.push((PseudoElement::Highlight(name.to_string()), ranges));
+        }
         // A caret outside editable content shows nothing (every click sets one).
-        let collapsed = sel.anchor == sel.focus;
-        if collapsed && editing_host(doc, sel.focus.node).is_none() {
-            return Painted::default();
-        }
-        let frags = frags(root, styled, doc);
-        let mut caret = None;
-        if collapsed {
-            caret = rect_of(&frags, fonts, doc, sel.focus)
-                .or_else(|| empty_caret(root, styled, doc, sel.focus.node));
-        }
-        let ranges: HashMap<_, _> =
-            doc.selected_ranges().into_iter().map(|(n, from, to)| (n, (from, to))).collect();
-        let mut colors = HashMap::new();
-        let mut highlights: HashMap<usize, Highlight> = HashMap::new();
-        let mut joint: Option<(usize, f32, f32)> = None; // E101-M6
-        for f in frags.iter().filter(|_| !ranges.is_empty()) {
-            let Some(&(from, to)) = ranges.get(&f.node) else {
-                continue;
-            };
-            let first = f.bounds.iter().position(|&b| b >= from);
-            let last = f.bounds.iter().rposition(|&b| b <= to);
-            let (Some(first), Some(last)) = (first, last) else {
-                continue;
-            };
-            if first >= last {
-                continue;
+        let sel = doc.selection().filter(|s| s.anchor != s.focus || editing_host(doc, s.focus.node).is_some());
+        if let Some(sel) = sel {
+            let frags = frags(root, styled, doc, false);
+            if sel.anchor == sel.focus {
+                painted.caret = rect_of(&frags, fonts, doc, sel.focus)
+                    .or_else(|| empty_caret(root, styled, doc, sel.focus.node));
             }
-            let (color, background) = *colors.entry(f.elem).or_insert_with(|| {
-                let author = starfish_style::selection_colors(doc, author, f.elem);
-                let (color, background) = author.unwrap_or_default();
-                (color, background.unwrap_or_else(|| highlight(&f.style)))
-            });
-            let x = f.x_at(first, fonts);
-            let width = f.x_at(last, fonts) - x;
-            let text = f.text.chars().skip(first).take(last - first).collect();
-            // E101-M6: the space between two words of a line is no fragment:
-            // the earlier word's highlight runs up to the later one.
-            if let Some((key, left, y)) = joint.filter(|_| first == 0) {
-                let gap = f.rect.x - left;
-                if let Some(h) = highlights.get_mut(&key).filter(|_| y == f.rect.y && gap > 0.0) {
-                    h.width = h.width.max(gap);
-                }
-            }
-            // Selected to its end: (its box, where its highlight starts, its line).
-            joint = (last + 1 == f.bounds.len()).then_some((f.key, f.rect.x + x, f.rect.y));
-            highlights.insert(f.key, Highlight { x, width, text, color, background });
+            layers.push((PseudoElement::Selection, vec![doc.selected_ranges()]));
+            painted.frags = Some(frags);
         }
-        Painted { caret, highlights, frags: Some(frags) }
+        if layers.iter().flat_map(|l| &l.1).any(|r| !r.is_empty()) {
+            // (A highlight is also on text that cannot be selected.)
+            let all = (layers[0].0 != PseudoElement::Selection).then(|| frags(root, styled, doc, true));
+            let frags = all.as_ref().or(painted.frags.as_ref()).map_or(&[][..], |f| f);
+            painted.highlights = starfish_style::with_highlights(doc, author, vp, styled, |of| layers_of(frags, &layers, styled, doc, fonts, of));
+        }
+        painted
     }
 
     /// Run `build` (the display list) with the highlights for `paint`.
@@ -310,39 +289,171 @@ fn empty_caret(
     found
 }
 
-/// Called by `display::emit_text` after it drew the run of `b`: the
-/// highlight over its selected part, and that part's text again on top.
-pub(crate) fn paint(b: &LayoutBox, style: &ComputedStyle, ascent: f32, out: &mut Vec<PaintCmd>) {
-    HIGHLIGHTS.with_borrow(|highlights| {
-        let Some(h) = highlights.get(&(b as *const LayoutBox as usize)) else {
-            return;
+/// The highlights of each fragment.
+fn layers_of(
+    frags: &[Frag],
+    layers: &[(PseudoElement, Vec<Vec<(NodeId, u32, u32)>>)],
+    styled: &StyledTree,
+    doc: &Document,
+    fonts: &FontDb,
+    style: &mut Highlights,
+) -> HashMap<usize, Vec<Layer>> {
+    let inline = |n: NodeId| styled.get(n).is_some_and(|s| matches!(s.display, Display::Inline | Display::Contents));
+    let block = |f: &Frag| std::iter::successors(Some(f.elem), |&n| doc.parent(n)).find(|&n| !inline(n));
+    // The space between two words of a line is no fragment: how wide it is after each.
+    let gaps: Vec<f32> = frags.iter().enumerate().map(|(i, f)| {
+        let next = frags.get(i + 1).filter(|g| g.rect.y == f.rect.y && block(f) == block(g));
+        next.map_or(0.0, |g| (g.rect.x - f.rect.x - f.rect.width).max(0.0))
+    }).collect();
+    let mut by_node: HashMap<NodeId, Vec<usize>> = HashMap::new();
+    for (i, f) in frags.iter().enumerate() {
+        by_node.entry(f.node).or_default().push(i);
+    }
+    let mut out: HashMap<usize, Vec<Layer>> = HashMap::new();
+    for (pe, ranges) in layers {
+        // By fragment: the characters, and whether the space after it has the highlight.
+        let mut parts: Vec<(usize, usize, usize, bool)> = Vec::new();
+        for range in ranges {
+            // The fragment before, which is in the range up to its end.
+            let mut whole = None;
+            for &(node, from, to) in range {
+                for &i in by_node.get(&node).into_iter().flatten() {
+                    let bounds = &frags[i].bounds;
+                    let (start, end) = (bounds[0], bounds[bounds.len() - 1]);
+                    // The space before it is the one after the last.
+                    let joined = whole.take().is_some_and(|w| w + 1 == i) && from == start;
+                    if i > 0 && gaps[i - 1] > 0.0 && to >= start && (joined || from < start) {
+                        let n = frags[i - 1].bounds.len() - 1;
+                        parts.push((i - 1, n, n, true));
+                    }
+                    let first = bounds.iter().position(|&b| b >= from);
+                    let last = bounds.iter().rposition(|&b| b <= to);
+                    let (Some(first), Some(last)) = (first, last) else { continue };
+                    if first < last || (from <= end && to > end) {
+                        parts.push((i, first.min(last), last, to > end));
+                        whole = (to >= end).then_some(i);
+                    }
+                }
+            }
+        }
+        parts.sort_unstable();
+        // What overlaps is highlighted once.
+        parts.dedup_by(|b, a| {
+            let joined = a.0 == b.0 && b.1 <= a.2;
+            if joined {
+                (a.2, a.3) = (a.2.max(b.2), a.3 || b.3);
+            }
+            joined
+        });
+        // From where to where each is, and the first and the last of those without a break.
+        let ends: Vec<(f32, f32)> = parts.iter().map(|&(i, from, to, space)| {
+            let f = &frags[i];
+            let end = f.rect.x + f.x_at(to, fonts) + if space { gaps[i] } else { 0.0 };
+            (f.rect.x + f.x_at(from, fonts), end)
+        }).collect();
+        let on = |k: usize| k > 0 && k < ends.len() && {
+            let (f, g) = (&frags[parts[k - 1].0], &frags[parts[k].0]);
+            f.rect.y == g.rect.y && (ends[k - 1].1 - ends[k].0).abs() < 0.1
         };
-        let c = b.dimensions().content;
-        if h.background.a != 0 {
+        let mut spans = vec![(0.0, 0.0); ends.len()];
+        for k in (1..ends.len()).filter(|&k| on(k)) {
+            spans[k].0 = spans[k - 1].0 + ends[k].0 - ends[k - 1].0;
+        }
+        for k in (1..ends.len()).rev().filter(|&k| on(k)) {
+            spans[k - 1].1 = spans[k].1 + ends[k].1 - ends[k - 1].1;
+        }
+        for ((i, from, to, space), span) in parts.into_iter().zip(spans) {
+            let f = &frags[i];
+            let h = style(f.elem, pe);
+            let on = out.entry(f.key).or_default();
+            let below = on.iter().rev().filter(|l| l.from <= from && from < l.to).find_map(|l| l.color);
+            let color = h.as_ref().and_then(|h| h.color);
+            let mut s = (*f.style).clone();
+            let own = h.as_ref().map_or_else(ComputedStyle::initial, |h| h.style(below.unwrap_or(s.color)));
+            s.color = color.or(below).unwrap_or(s.color);
+            s.text_decoration_propagated = starfish_style::DecorationBoxes::NONE;
+            s.text_decoration_line = own.text_decoration_line;
+            s.text_decoration_color = own.text_decoration_color;
+            s.text_decoration_style = own.text_decoration_style;
+            s.text_decoration_thickness = own.text_decoration_thickness;
+            s.text_underline_offset = own.text_underline_offset;
+            s.text_shadow = own.text_shadow;
+            let background = match *pe == PseudoElement::Selection && !h.is_some_and(|h| h.colored) {
+                true => highlight(&f.style),
+                false => own.background_color,
+            };
+            on.push(Layer { from, to, gap: if space { gaps[i] } else { 0.0 }, span, color, background, style: Rc::new(s) });
+        }
+    }
+    out
+}
+
+/// The backgrounds of the highlights on the text of `run`; whether it has any.
+pub(crate) fn backgrounds(run: &Run, out: &mut Vec<PaintCmd>) -> bool {
+    HIGHLIGHTS.with_borrow(|highlights| {
+        let layers = highlights.get(&(run.b as *const LayoutBox as usize));
+        for l in layers.into_iter().flatten().filter(|l| l.background.a != 0) {
+            let c = run.b.dimensions().content;
             // E108-M7: on whole pixels: two runs side by side leave no seam.
-            let (left, right) = ((c.x + h.x).round(), (c.x + h.x + h.width).round());
+            let (left, right) = (run.x_of(l.from).round(), (run.x_of(l.to) + l.gap).round());
             out.push(PaintCmd::FillRect {
                 rect: Rect { x: left, y: c.y, width: right - left, height: c.height },
-                color: h.background,
+                color: l.background,
                 radius: [0.0; 4].into(),
                 blend: BlendMode::Normal,
             });
         }
-        out.push(PaintCmd::GlyphRun {
-            origin: (c.x + h.x, c.y),
-            text: h.text.clone(),
-            font_size: style.font_size,
-            weight: style.font_weight,
-            style: style.font_style,
-            family: style.font_family.clone(),
-            color: h.color.unwrap_or(style.color),
-            ascent,
-            letter_spacing: style.letter_spacing,
-            word_spacing: style.word_spacing,
-            features: style.run_features(b.half),
-            kerning: style.font_kerning,
-            variations: style.font_variations().to_vec(),
-        });
+        layers.is_some()
+    })
+}
+
+/// The text of `run`, which has highlights, in their colors, with their shadows and lines;
+/// the lines of the text itself are in those colors, too.
+pub(crate) fn text(run: &Run, lined: bool, out: &mut Vec<PaintCmd>) {
+    HIGHLIGHTS.with_borrow(|highlights| {
+        let Some(layers) = highlights.get(&(run.b as *const LayoutBox as usize)) else { return };
+        let count = run.text.chars().count();
+        let mut cuts: Vec<usize> = layers.iter().flat_map(|l| [l.from, l.to]).chain([0, count]).collect();
+        cuts.sort_unstable();
+        cuts.dedup();
+        let color = |at| layers.iter().rev().filter(|l| l.from <= at && at < l.to).find_map(|l| l.color);
+        // What has one color is drawn as one.
+        cuts.dedup_by(|at, last| *at != count && color(*at) == color(*last));
+        let lines = |of: &[_], out: &mut Vec<PaintCmd>| {
+            // (From before its start and past its end, where the line is that long.)
+            let after = layers.iter().rev().filter(|l| l.to == count && l.gap > 0.0).find_map(|l| l.color);
+            let mut parts: Vec<(f32, Option<Rgba>)> = cuts[..cuts.len() - 1].iter().map(|&at| (run.x_of(at).round(), color(at))).collect();
+            parts.push(((run.x + run.len).round(), after));
+            parts[0].0 = run.x - 1e4;
+            parts.dedup_by_key(|p| p.1);
+            for (i, &(left, color)) in parts.iter().enumerate().filter(|_| lined) {
+                let right = parts.get(i + 1).map_or(run.x + run.len + 1e4, |p| p.0);
+                let rect = Rect { x: left, y: run.y - 1e4, width: right - left, height: 2e4 };
+                if parts.len() > 1 {
+                    out.push(PaintCmd::PushClip { rect, radius: [0.0; 4].into() });
+                }
+                run.draw(of, color, out);
+                if parts.len() > 1 {
+                    out.push(PaintCmd::PopClip);
+                }
+            }
+            for l in layers.iter().filter(|l| l.style.text_decoration_line != starfish_style::TextDecorationLine::NONE) {
+                let (x, part) = (run.x_of(l.from), run.part(l.from, l.to));
+                let len = run.x_of(l.to) + l.gap - x;
+                Run { style: &l.style, text: &part, x, len, own: Some(l.span), ..*run }.draw(of, None, out);
+            }
+        };
+        for l in layers {
+            for s in l.style.text_shadow.iter().rev().filter(|s| s.color.a != 0) {
+                let origin = (run.x_of(l.from) + s.offset_x, run.y + s.offset_y);
+                out.push(run.shadow(run.part(l.from, l.to), origin, s.color, s.blur.max(0.0)));
+            }
+        }
+        lines(&decoration::UNDER_TEXT, out);
+        for w in cuts.windows(2) {
+            out.push(run.glyphs(run.part(w[0], w[1]), run.x_of(w[0]), color(w[0]).unwrap_or(run.style.color)));
+        }
+        lines(&decoration::OVER_TEXT, out);
     });
 }
 
@@ -391,7 +502,7 @@ fn with_frags<R>(page: &Page, f: impl FnOnce(&[Frag]) -> Option<R>) -> Option<R>
     let geometry = geometry.as_mut()?;
     if geometry.frags.is_none() {
         let frame = page.frame.borrow();
-        geometry.frags = Some(frags(&geometry.root, &frame.as_ref()?.styled, &page.doc));
+        geometry.frags = Some(frags(&geometry.root, &frame.as_ref()?.styled, &page.doc, false));
     }
     f(geometry.frags.as_deref()?)
 }

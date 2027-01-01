@@ -1277,6 +1277,19 @@ impl<'a> Parser<'a> {
                                 None => b.invalidate(),
                             }
                         }
+                        // E222-M2: `::highlight(name)`.
+                        Some(Token::Function(name)) if name.eq_ignore_ascii_case("highlight") => {
+                            let close = self.find_paren_close(i + 2, end);
+                            let inner = close.map_or(&[][..], |c| &self.toks[i + 3..c]);
+                            let mut inner = inner.iter().map(|s| &s.tok).filter(|t| !matches!(t, Token::Whitespace));
+                            match (inner.next(), inner.next()) {
+                                (Some(Token::Ident(name)), None) => {
+                                    b.set_pseudo_element(PseudoElement::Highlight(name.clone()))
+                                }
+                                _ => b.invalidate(),
+                            }
+                            i = close.unwrap_or(end);
+                        }
                         // `::` then non-ident, or other functional `::foo()` → invalid.
                         _ => b.invalidate(),
                     }

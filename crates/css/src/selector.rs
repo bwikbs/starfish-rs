@@ -58,8 +58,10 @@ pub enum PseudoElement {
     /// E136-M2: with the pseudo-element of it that follows, if any.
     Slotted(Vec<Selector>, Option<Box<PseudoElement>>),
     /// E101-M2: `::selection` — the highlight of selected text. Not cascaded
-    /// per element: the painter reads its rules (`selection_colors`).
+    /// per element: the painter asks for its style (`with_highlights`).
     Selection,
+    /// E222-M2: `::highlight(name)`, as `::selection`.
+    Highlight(String),
     /// E151-M10: `::backdrop` and others that are valid but have no box here: a
     /// selector with one matches nothing, those beside it in the list do.
     Unshown,

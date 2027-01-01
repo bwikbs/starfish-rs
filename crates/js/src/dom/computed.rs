@@ -49,6 +49,13 @@ fn pseudo_of(arg: &str) -> Result<Option<PseudoElement>, ()> {
     if arg.is_empty() {
         return Ok(None);
     }
+    // E222-M2
+    if arg.get(..12).is_some_and(|a| a.eq_ignore_ascii_case("::highlight(")) {
+        let sheet = starfish_css::parse_stylesheet(&format!("{arg}{{}}"));
+        let [rule] = &*sheet.rules else { return Err(()) };
+        let [selector] = &*rule.selectors else { return Err(()) };
+        return Ok(Some(selector.pseudo_element().filter(|_| selector.parts.len() == 1).cloned().ok_or(())?));
+    }
     let name = arg.strip_prefix("::").or_else(|| {
         arg.strip_prefix(':')
             .filter(|n| matches!(*n, "before" | "after" | "first-letter" | "first-line"))
@@ -60,6 +67,7 @@ fn pseudo_of(arg: &str) -> Result<Option<PseudoElement>, ()> {
         Some("placeholder") => PseudoElement::Placeholder,
         Some("first-letter") => PseudoElement::FirstLetter,
         Some("first-line") => PseudoElement::FirstLine, // E115-M3
+        Some("selection") => PseudoElement::Selection, // E222-M2
         _ => return Err(()),
     }))
 }
@@ -191,6 +199,18 @@ pub(super) fn style_of(
     // shortcut: a pseudo-element that is not generated answers as its element;
     // cascade one when a page asks for its style.
     let own_style = pseudo.is_none();
+    if let Some(pe @ (PseudoElement::Selection | PseudoElement::Highlight(_))) = &pseudo {
+        let sheets = state.sheets();
+        let vp = state.viewport.get();
+        let of = starfish_style::with_highlights(&doc, &sheets, vp, tree, |of| of(el.id, pe));
+        // Without a rule: its initial values.
+        let none = || {
+            let mut s = own.map_or_else(ComputedStyle::initial, ComputedStyle::inherit_from);
+            s.text_decoration_propagated = starfish_style::DecorationBoxes::NONE;
+            s
+        };
+        return Some((of.map_or_else(none, |h| h.style(own.map_or(ComputedStyle::initial().color, |o| o.color))), false));
+    }
     let mut computed = pseudo
         .and_then(|p| tree.pseudo_style(el.id, p))
         .or(own)

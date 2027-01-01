@@ -257,3 +257,40 @@ fn the_space_between_selected_words_is_highlighted() {
     let (first, last) = (lit.iter().position(|&l| l).unwrap(), lit.iter().rposition(|&l| l).unwrap());
     assert!(last - first > 40 && lit[first..=last].iter().all(|&l| l), "{lit:?}");
 }
+
+/// E222-M3: custom highlights: the order, a part without a color, a range that moved, the
+/// space between words, and text that cannot be selected.
+#[cfg(feature = "js")]
+#[test]
+fn custom_highlights_are_painted() {
+    let css = "body { user-select: none } ::highlight(a) { background: lime; color: red } \
+        ::highlight(b) { background: blue } #q::highlight(c) { text-decoration: underline 2px #f0f }";
+    let page = load(
+        css,
+        "<p id=p>one two three</p><p id=q>lines</p><script>
+        const r = (n, a, b) => { const r = new Range(); r.setStart(n, a); r.setEnd(n, b); return r; };
+        const t = p.firstChild, moved = r(t, 0, 0), b = new Highlight(r(t, 4, 7));
+        CSS.highlights.set('b', b).set('a', new Highlight(moved)).set('c', new Highlight(r(q, 0, 1), r(p, 0, 1)));
+        b.priority = 1;
+        moved.setEnd(t, 7);
+        </script>",
+    );
+    let (shown, info) = render(&page);
+    let at = |id| hit(&info, page.fragment_target(id).unwrap());
+    let all = Rect { width: WIDTH, ..at("p") };
+    let (lime, blue) = ((0, 255, 0), (0, 0, 255));
+    let first = |c| (0..WIDTH as u32).find(|&x| rgb(&shown, x, 2) == c).unwrap();
+    let (from, to) = (first(blue), (0..WIDTH as u32).rfind(|&x| rgb(&shown, x, 2) == blue).unwrap());
+    assert_eq!(first(lime), 0);
+    // No seam between the words, and the higher one covers the lower.
+    assert!((0..from).all(|x| rgb(&shown, x, 2) == lime), "{from}");
+    assert!((from..=to).all(|x| rgb(&shown, x, 2) == blue));
+    // The text keeps the color of the highlight below.
+    let over = Rect { x: from as f32, width: (to - from) as f32, ..all };
+    assert!(count(&shown, over, |c| c.0 > 200) > 3);
+    assert_eq!(rgb(&shown, to + 2, 2), (255, 255, 255));
+    // Lines only where a rule has them.
+    let pink = |c: (u8, u8, u8)| c == (255, 0, 255);
+    assert!(count(&shown, at("q"), pink) > 20);
+    assert_eq!(count(&shown, all, pink), 0);
+}

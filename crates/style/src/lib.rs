@@ -32,7 +32,7 @@ mod restyle_mutation;
 mod scoped; // E155 // E103-M2
 mod memory; // E104-M2
 mod rule_index; // E91-M4
-mod selection; // E101-M2
+mod highlight; // E101-M2
 pub mod serialize; // E108-M3
 pub mod shorthands; // E108-M3
 mod supports;
@@ -75,7 +75,7 @@ pub use computed::{
     MaskMode, MaskSpec, MinMaxSize, ObjectFit, OffsetAnchor, OffsetPath, OffsetPathValue, OffsetRotate, Outline, Overflow, Overflows, OverflowWrap, PointerEvents, Position,
     RadialGradient, RadialSize, RubyPart,
     ScrollbarGutter, ScrollbarWidth, TabSize, TableLayout, TextAlign,
-    TextDecorationLine, UnderlinePosition, DecorationPaint, TextDecorationStyle, TextJustify, TextOrientation, TextOverflow, TextShadow,
+    TextDecorationLine, UnderlinePosition, DecorationBoxes, DecorationPaint, TextDecorationStyle, TextJustify, TextOrientation, TextOverflow, TextShadow,
     TextTransform, TextWrap,
     TrackSize, TransformFn, Transition, TransitionProp, UnicodeBidi, Visibility, WhiteSpace, WordBreak, LineBreak,
     TextSpacingTrim, // E140-M2
@@ -95,7 +95,7 @@ pub use computed::{ShapeCmd, ShapeControl, ShapeFrom, ShapeKind}; // E138-M4
 pub use restyle_mutation::{prepare_restyle, restyle_mutation}; // E103-M2
 pub use matching::{language, matches, with_scope};
 pub use memory::sheets_memory; // E104-M2
-pub use selection::selection_colors; // E101-M2
+pub use highlight::{with_highlights, Highlight, Highlights}; // E101-M2, E222-M2
 pub use validity::{validity, will_validate, Validity}; // E58-M3
 pub use properties::{clip_path_attribute, declaration_valid}; // E107-M7
 pub use grammar::images_text; // E149-M4
@@ -555,7 +555,7 @@ impl StyledTree {
             PseudoElement::FirstLine => self.first_line_of.get(&id),
             // E33-M3: `::slotted` is not a generated-content pseudo.
             // E101-M2: nor is `::selection`.
-            PseudoElement::Slotted(..) | PseudoElement::Selection | PseudoElement::Unshown => None,
+            PseudoElement::Slotted(..) | PseudoElement::Selection | PseudoElement::Highlight(_) | PseudoElement::Unshown => None,
         };
         boxed.map(|b| &**b)
     }
@@ -839,7 +839,7 @@ pub fn style_tree_containers(
     }
     tree.derive_first_lines(doc, &active, &mut cache, vp, &counter_styles, None); // E115-M3
     let mut rules = active.iter().chain(scoped_active.lists.iter().flatten()).flat_map(|l| &l.1);
-    tree.queries = rules.any(|r| r.0.queries.is_some()) || UNITS_USED.get();
+    tree.queries = rules.any(|r| r.0.queries.is_some() || highlight::asks_size(r.0)) || UNITS_USED.get();
     tree
 }
 
@@ -1874,6 +1874,7 @@ fn style_node(
                 PseudoElement::After
                 | PseudoElement::Slotted(..)
                 | PseudoElement::Selection
+                | PseudoElement::Highlight(_)
                 | PseudoElement::Unshown => {
                     unreachable!("::after resolved after the subtree; only B/M/P/F iterated")
                 }
