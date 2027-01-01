@@ -27,90 +27,90 @@ http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-01
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-017.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-018.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-019.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-020.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-020.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-021.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-022.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-023.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-024.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-025.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-025.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-026.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-030.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-031.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-032.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-033.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-034.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-035.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-036.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-037.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-038.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-039.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-040.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-041.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-042.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-043.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-044.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-045.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-046.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-047.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-048.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-049.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-050.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-051.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-052.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-060.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-061.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-030.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-031.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-032.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-033.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-034.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-035.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-036.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-037.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-038.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-039.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-040.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-041.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-042.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-043.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-044.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-045.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-046.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-047.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-048.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-049.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-050.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-051.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-052.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-060.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-061.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-062.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-063.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-064.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-065.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-066.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-067.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-064.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-065.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-066.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-067.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-068.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-069.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-070.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-071.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-072.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-073.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-074.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-075.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-076.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-077.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-078.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-080.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-081.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-082.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-083.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-084.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-085.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-086.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-090.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-091.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-092.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-093.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-095.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-096.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-097.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-098.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-099.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-100.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-101.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-102.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-103.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-104.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-105.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-106.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-107.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-108.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-109.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-110.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-111.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-112.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-113.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-114.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-115.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-116.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-117.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-118.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-070.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-071.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-072.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-073.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-074.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-075.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-076.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-077.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-078.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-080.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-081.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-082.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-083.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-084.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-085.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-086.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-090.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-091.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-092.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-093.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-095.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-096.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-097.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-098.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-099.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-100.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-101.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-102.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-103.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-104.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-105.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-106.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-107.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-108.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-109.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-110.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-111.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-112.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-113.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-114.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-115.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-116.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-117.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-118.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-120.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-121.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-122.html
@@ -124,14 +124,14 @@ http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-13
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-131.html
 http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-cj-loose.html
 http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-cj-normal.html
-# [vacuous-pass:LINE_BREAK_VALUE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-cj-strict.html
+http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-cj-strict.html
 http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-cpm-loose.html
 http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-cpm-normal.html
 http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-cpm-strict.html
 http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-hyphens-loose.html
 http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-hyphens-normal.html
-# [vacuous-pass:LINE_BREAK_VALUE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-hyphens-strict.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-in-loose.html
+http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-hyphens-strict.html
+http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-in-loose.html
 http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-in-normal.html
 http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-in-strict.html
 http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-iteration-loose.html
@@ -140,61 +140,61 @@ http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-iterat
 http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-po-loose.html
 http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-po-normal.html
 http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-po-strict.html
-# [vacuous-pass:LINE_BREAK_VALUE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-pr-loose.html
+http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-pr-loose.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-pr-normal.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-pr-strict.html
 http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-cj-loose.html
 http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-cj-normal.html
-# [vacuous-pass:LINE_BREAK_VALUE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-cj-strict.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-cpm-loose.html
+http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-cj-strict.html
+http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-cpm-loose.html
 http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-cpm-normal.html
 http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-cpm-strict.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-hyphens-loose.html
+http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-hyphens-loose.html
 http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-hyphens-normal.html
-# [vacuous-pass:LINE_BREAK_VALUE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-hyphens-strict.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-in-loose.html
+http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-hyphens-strict.html
+http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-in-loose.html
 http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-in-normal.html
 http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-in-strict.html
 http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-iteration-loose.html
 http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-iteration-normal.html
 http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-iteration-strict.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-po-loose.html
+http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-po-loose.html
 http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-po-normal.html
 http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-po-strict.html
-# [vacuous-pass:LINE_BREAK_VALUE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-pr-loose.html
+http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-pr-loose.html
 http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-pr-normal.html
 http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-pr-strict.html
 http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-cj-loose.html
 http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-cj-normal.html
-# [vacuous-pass:LINE_BREAK_VALUE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-cj-strict.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-cpm-loose.html
+http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-cj-strict.html
+http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-cpm-loose.html
 http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-cpm-normal.html
 http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-cpm-strict.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-hyphens-loose.html
+http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-hyphens-loose.html
 http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-hyphens-normal.html
-# [vacuous-pass:LINE_BREAK_VALUE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-hyphens-strict.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-in-loose.html
+http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-hyphens-strict.html
+http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-in-loose.html
 http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-in-normal.html
 http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-in-strict.html
 http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-iteration-loose.html
 http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-iteration-normal.html
 http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-iteration-strict.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-po-loose.html
+http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-po-loose.html
 http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-po-normal.html
 http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-po-strict.html
-# [vacuous-pass:LINE_BREAK_VALUE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-pr-loose.html
+http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-pr-loose.html
 http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-pr-normal.html
 http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-pr-strict.html
 http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-cj-loose.html
 http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-cj-normal.html
-# [vacuous-pass:LINE_BREAK_VALUE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-cj-strict.html
+http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-cj-strict.html
 http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-cpm-loose.html
 http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-cpm-normal.html
 http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-cpm-strict.html
 http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-hyphens-loose.html
 http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-hyphens-normal.html
-# [vacuous-pass:LINE_BREAK_VALUE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-hyphens-strict.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-in-loose.html
+http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-hyphens-strict.html
+http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-in-loose.html
 http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-in-normal.html
 http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-in-strict.html
 http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-iteration-loose.html
@@ -203,7 +203,7 @@ http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-iterat
 http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-po-loose.html
 http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-po-normal.html
 http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-po-strict.html
-# [vacuous-pass:LINE_BREAK_VALUE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-pr-loose.html
+http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-pr-loose.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-pr-normal.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-pr-strict.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/inheritance.html
