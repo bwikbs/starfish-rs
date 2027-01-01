@@ -316,8 +316,12 @@ impl Line<'_> {
         };
         let (top, bottom) = (from.1 - reach, from.1 + reach);
         for (mut l, mut r) in self.pieces(top, bottom) {
-            if self.run.own.is_some() {
-                (l, r) = (l.round(), r.round()); // (No seam between two words.)
+            // (No seam where it goes on in the next word.)
+            if self.run.own.is_some_and(|(before, _)| before > 0.0) {
+                l = l.round();
+            }
+            if self.run.own.is_some_and(|(_, after)| after > 0.0) {
+                r = r.round();
             }
             let rect = Rect { x: l, y: top, width: r - l, height: bottom - top };
             out.push(PaintCmd::PushClip { rect, radius: [0.0; 4].into() });

@@ -518,9 +518,8 @@ pub(crate) fn set_owner(ctx: &Context, id: NodeId, owner: NodeId) {
 }
 
 /// E198-M5: whether the text node `id` is a CDATA section.
-pub(crate) fn is_cdata(ctx: &Context, id: NodeId) -> bool {
-    let host = ctx.realm().host_defined();
-    host.get::<DomState>().is_some_and(|s| s.cdata.borrow().contains(&id.index()))
+pub(crate) fn is_cdata(ctx: &Context, doc: &SharedDoc, id: NodeId) -> bool {
+    crate::frames::with_owner(ctx, doc, |s| s.cdata.borrow().contains(&id.index())) == Some(true)
 }
 
 impl DomState {

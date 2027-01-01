@@ -7,9 +7,7 @@
 //! `getRangeAt(0)` returns: the one `addRange` was given, else one made on
 //! demand and brought up to date when the host moved the selection) and
 //! queue `selectionchange`.
-// shortcut: boundary points are not moved when the tree changes (no live
-// ranges): a selection whose node left the document reads as empty and an
-// offset past the end is clamped; adjust on mutation if a page relies on it.
+// (E223-M1: the document moves its points when the tree changes.)
 
 use std::cmp::Ordering;
 

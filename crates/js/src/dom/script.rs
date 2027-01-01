@@ -137,7 +137,7 @@ pub(crate) fn cloned(ctx: &Context, from: &Rc<RefCell<Document>>, old: NodeId, n
     let here = ctx.realm().host_defined().get::<DomState>().map(|s| s.doc.clone());
     let Some(to) = here else { return };
     // E198-M5: a CDATA section stays one.
-    if Rc::ptr_eq(from, &to) && super::is_cdata(ctx, old) {
+    if Rc::ptr_eq(from, &to) && super::is_cdata(ctx, from, old) {
         if let Some(s) = ctx.realm().host_defined().get::<DomState>() {
             s.cdata.borrow_mut().insert(new.index());
         }

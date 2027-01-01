@@ -184,18 +184,18 @@ fn host<R>(realm: &Realm, f: impl FnOnce(&FrameState, &DomState) -> R) -> Option
 }
 
 /// E154-M1: `f` with what the document `doc` of a frame of the page has.
-pub(crate) fn with_owner(
+pub(crate) fn with_owner<R>(
     ctx: &Context,
     doc: &Rc<RefCell<Document>>,
-    f: impl FnOnce(&DomState),
-) {
+    f: impl FnOnce(&DomState) -> R,
+) -> Option<R> {
     let owns = |r: &Realm| host(r, |_, ds| Rc::ptr_eq(&ds.doc, doc)) == Some(true);
     let here = ctx.realm();
-    let owner = match owns(here) {
-        true => Some(here.clone()), // the common case
-        false => subtree(&top_of(here)).into_iter().find(owns),
-    };
-    owner.and_then(|r| host(&r, |_, ds| f(ds)));
+    if owns(here) {
+        return host(here, |_, ds| f(ds)); // the common case
+    }
+    let owner = subtree(&top_of(here)).into_iter().find(owns)?;
+    host(&owner, |_, ds| f(ds))
 }
 
 /// `url`'s origin as a comparison key. An opaque origin is unique.

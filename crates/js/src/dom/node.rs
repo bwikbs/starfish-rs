@@ -627,7 +627,7 @@ fn get_node_name(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<
         NodeKind::Document => "#document".to_string(),
         NodeKind::Doctype(d) => d.name.clone(),
         NodeKind::Element(e) => e.name.to_ascii_uppercase(),
-        NodeKind::Text(_) if super::is_cdata(ctx, h.id) => "#cdata-section".to_string(),
+        NodeKind::Text(_) if super::is_cdata(ctx, &h.shared, h.id) => "#cdata-section".to_string(),
         NodeKind::Text(_) => "#text".to_string(),
         NodeKind::Comment(_) => "#comment".to_string(),
         NodeKind::ProcessingInstruction(t, _) => t.clone(), // E110-M1
@@ -677,7 +677,7 @@ fn get_node_type(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<
     let doc = h.shared.borrow();
     let n = match doc.kind(h.id) {
         NodeKind::Element(_) => 1,
-        NodeKind::Text(_) if super::is_cdata(ctx, h.id) => 4,
+        NodeKind::Text(_) if super::is_cdata(ctx, &h.shared, h.id) => 4,
         NodeKind::Text(_) => 3,
         NodeKind::Comment(_) => 8,
         NodeKind::ProcessingInstruction(..) => 7, // E110-M1
