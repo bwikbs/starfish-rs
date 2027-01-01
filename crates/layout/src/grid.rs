@@ -547,6 +547,33 @@ struct Grid<'a> {
     lanes: Option<usize>,
 }
 
+/// E220-M4: the items at the edges of a grid lose the margins that its `margin-trim` is for
+/// (CSS Box 4 §4.3.3); the tracks that `auto-fit` collapses are not there.
+// shortcut: not those of grid lanes, nor of the items of a subgrid at the edges of its grid;
+// upgrade when one of them can trim in another engine.
+fn trim_items<'a>(grid: &mut Grid<'a>, s: &ComputedStyle, children: &mut [LayoutBox], styled: &'a StyledTree) {
+    children.iter_mut().for_each(|c| c.margins_off = [false; 4]);
+    let on = crate::margins::trimmed_sides(s);
+    if on == [false; 4] || grid.lanes.is_some() {
+        return;
+    }
+    let edges = [0, 1].map(|i| {
+        let empty = |t: &usize| grid.axes[i].fit.contains(t) && !grid.placed.iter().any(|p| (p.range(i).0..p.range(i).1).contains(t));
+        let open = |t: &usize| !empty(t);
+        ((0..grid.counts[i]).find(open).unwrap_or(0), (0..grid.counts[i]).rfind(open).map_or(0, |t| t + 1))
+    });
+    for p in &mut grid.placed {
+        let [(left, right), (top, bottom)] = [0, 1].map(|i| (p.range(i).0 <= edges[i].0, p.range(i).1 >= edges[i].1));
+        let (left, right) = if grid.rtl { (right, left) } else { (left, right) };
+        let at = [top, right, bottom, left];
+        let c = &mut children[p.idx];
+        c.margins_off = [0, 1, 2, 3].map(|i| at[i] && on[i]);
+        if c.margins_off != [false; 4] {
+            p.style = std::rc::Rc::new(style_of(styled, c));
+        }
+    }
+}
+
 /// Place the `children` of a grid container styled `s`, `room` large where that
 /// is known; `subs`: the tracks a subgrid has from its grid on each axis; `sizes`: what the
 /// tracks of grid lanes count with for the number of repetitions (`lanes::hypothetical`).
@@ -1083,6 +1110,9 @@ pub(crate) fn layout_grid(
         hypothetical_sizes(i, self_style, room[i], content_w, &mut children, styled, doc, m, images, cache)
     });
     let mut grid = place_grid(&children, self_style, room, [Limit::Most(content_w), rows], from, sizes.as_ref(), styled);
+    if cache.trims {
+        trim_items(&mut grid, self_style, &mut children, styled);
+    }
     let placed = &grid.placed;
     for p in placed {
         children[p.idx].grid_cols = Some((p.col_start, p.col_end)); // E108-M4

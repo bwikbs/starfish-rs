@@ -113,6 +113,8 @@ pub(crate) struct LayoutCache<'a> {
     pub(crate) clamps: std::cell::Cell<u32>,
     pub(crate) greedy: std::cell::Cell<bool>,
     pub(crate) balances: std::cell::Cell<bool>,
+    /// E220-M2: some box has a `margin-trim`.
+    pub(crate) trims: bool,
 }
 
 /// E103-M4: what partial layout knows about the frame before

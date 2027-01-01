@@ -20,6 +20,7 @@ mod images; // E215-M7
 mod interpolate;
 mod kept;
 pub mod clamp; // E218-M1
+pub mod margin_trim; // E220-M1
 pub mod text_box; // E219-M1
 pub mod text_lines; // E216-M2 // E200-M1
 mod matching;

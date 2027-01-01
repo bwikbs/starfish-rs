@@ -138,6 +138,9 @@ impl Turn {
         }
         (d.margin, d.border, d.padding) = (self.edges(d.margin), self.edges(d.border), self.edges(d.padding));
         b.borders = b.borders.map(|e| self.edges(e));
+        let mut off = [false; 4];
+        self.from.sides().into_iter().zip(b.margins_off).for_each(|(side, o)| off[side] = o);
+        b.margins_off = self.to.sides().map(|side| off[side]); // E220-M2
         b.captions = self.edges(b.captions);
         if let Some((w, h, ends)) = &mut b.static_align {
             // An end is the start of an axis that goes the other way.
@@ -236,10 +239,14 @@ pub(crate) fn within<R>(
     }
     Turn { from, to }.one(b);
     let page = cache.page.expect("layout sets it");
-    let result = match to {
-        Frame::Page => lay(b, page),
-        _ => lay(b, cache.turned[to as usize].get_or_init(|| turned_tree(page, doc, to))),
+    let styled = match to {
+        Frame::Page => page,
+        _ => cache.turned[to as usize].get_or_init(|| turned_tree(page, doc, to)),
     };
+    if cache.trims {
+        crate::margins::trim(b, styled, doc); // E220-M2
+    }
+    let result = lay(b, styled);
     Turn { from: to, to: from }.all(b);
     cache.column_height.set(columns.0);
     cache.columns.set(columns.1);

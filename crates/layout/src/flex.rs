@@ -164,6 +164,55 @@ struct FlexLine {
     shared: [f32; 2],
 }
 
+impl FlexLine {
+    fn new(items: std::ops::Range<usize>) -> FlexLine {
+        FlexLine { items, cross: 0.0, shared: [0.0; 2] }
+    }
+}
+
+/// E220-M3: the sides of the items (top, right, bottom, left) that lie at the start and the
+/// end of the main and of the cross axis, those whose margins the `margin-trim` of the
+/// container takes off (CSS Box 4 §4.3.2).
+struct Trim {
+    main: [Option<usize>; 2],
+    cross: [Option<usize>; 2],
+}
+
+impl Trim {
+    fn of(s: &ComputedStyle) -> Option<Trim> {
+        let on = crate::margins::trimmed_sides(s);
+        let (far, main) = (crate::grid::Axes::of_content(s).far, usize::from(!main_is_horizontal(s)));
+        let of = |i: usize| {
+            let mut sides = [[3, 1], [0, 2]][i];
+            if far[i] {
+                sides.reverse();
+            }
+            sides.map(|side| Some(side).filter(|&s| on[s]))
+        };
+        (on != [false; 4]).then(|| Trim { main: of(main), cross: of(1 - main) })
+    }
+
+    /// Mark the `children` that are on the `lines`.
+    fn lines(&self, children: &mut [LayoutBox], lines: &[Vec<usize>]) {
+        for (n, line) in lines.iter().enumerate() {
+            for (i, &child) in line.iter().enumerate() {
+                let at = [(self.main[0], i == 0), (self.main[1], i + 1 == line.len()),
+                    (self.cross[0], n == 0), (self.cross[1], n + 1 == lines.len())];
+                for side in at.into_iter().filter_map(|(side, here)| side.filter(|_| here)) {
+                    children[child].margins_off[side] = true;
+                }
+            }
+        }
+    }
+
+    /// What an item loses as the first and as the last one of a line.
+    fn main_margins(&self, s: &ComputedStyle, cbw: f32) -> (f32, f32) {
+        let margins = [&s.margin_top, &s.margin_right, &s.margin_bottom, &s.margin_left];
+        let [first, last] = self.main.map(|side| side.map_or(0.0, |side| resolve_or_zero(margins[side], cbw)));
+        (first, last)
+    }
+}
+
 /// Lay out a flex container's in-flow children. Returns the container's
 /// content-box height (cross extent for row, main extent for column).
 #[allow(clippy::too_many_arguments)]
@@ -217,15 +266,21 @@ pub(crate) fn layout_flex(
     sort_by_order(&mut children, styled);
 
     // --- The items, their base sizes and limits (§9.2). ---
-    let mut items: Vec<FlexItem> = Vec::new();
-    for (idx, child) in children.iter_mut().enumerate() {
+    let item = |child: &mut LayoutBox, idx: usize| {
         let style = style_of(styled, child);
         let style = content_sizes(child, style, content.width, None, styled, doc, m, images, cache);
-        if !is_normal_flow(&style) {
-            continue; // float/abs/fixed are not flex items (M3 §6).
-        }
-        items.push(flex_item(child, idx, style, &cx, self_style, main_size, cross_size));
+        // float/abs/fixed are not flex items (M3 §6).
+        is_normal_flow(&style).then(|| flex_item(child, idx, style, &cx, self_style, main_size, cross_size))
+    };
+    let trim = Trim::of(self_style).filter(|_| cache.trims);
+    if cache.trims {
+        children.iter_mut().for_each(|c| c.margins_off = [false; 4]);
     }
+    if let Some(trim) = trim.as_ref().filter(|_| single) {
+        let flows: Vec<usize> = (0..children.len()).filter(|&i| is_normal_flow(&style_of(styled, &children[i]))).collect();
+        trim.lines(&mut children, &[flows]);
+    }
+    let mut items: Vec<FlexItem> = children.iter_mut().enumerate().filter_map(|(i, c)| item(c, i)).collect();
     let outer = |it: &FlexItem| it.hypothetical() + it.main_edges;
 
     let room = match main_size {
@@ -233,12 +288,28 @@ pub(crate) fn layout_flex(
         Some(v) => v,
         None => limit_main(f32::INFINITY),
     };
+    // E220-M3: the lines are those that the trimmed items make.
+    let trimmed = trim.filter(|_| !single).map(|trim| {
+        let lines = collect_lines(&items, room, main_gap, &outer, &|it| trim.main_margins(&it.style, content.width));
+        let of = |l: &FlexLine| items[l.items.clone()].iter().map(|it| it.idx).collect();
+        trim.lines(&mut children, &lines.iter().map(of).collect::<Vec<_>>());
+        for it in &mut items {
+            let child = &mut children[it.idx];
+            if child.margins_off != [false; 4] {
+                *it = item(child, it.idx).expect("it was one");
+            }
+        }
+        lines.into_iter().map(|l| l.items).collect::<Vec<_>>()
+    });
     let gaps = |l: &FlexLine| main_gap * l.items.len().saturating_sub(1) as f32;
     let own_main = main_size;
     let mut collapses = items.iter().any(|it| it.style.visibility == Visibility::Collapse);
     let (mut lines, main_size) = loop {
         // --- Lines (§9.3). ---
-        let mut lines = collect_lines(&items, room, main_gap, &outer);
+        let mut lines = match &trimmed {
+            Some(lines) => lines.iter().cloned().map(FlexLine::new).collect(),
+            None => collect_lines(&items, room, main_gap, &outer, &|_| (0.0, 0.0)),
+        };
         let main_size = own_main.unwrap_or_else(|| {
             let of = |l: &FlexLine| items[l.items.clone()].iter().map(outer).sum::<f32>() + gaps(l);
             limit_main(lines.iter().map(of).fold(0.0, f32::max))
@@ -783,19 +854,19 @@ fn collect_lines(
     room: f32,
     gap: f32,
     outer: &dyn Fn(&FlexItem) -> f32,
+    trimmed: &dyn Fn(&FlexItem) -> (f32, f32),
 ) -> Vec<FlexLine> {
-    let line = |items| FlexLine { items, cross: 0.0, shared: [0.0; 2] };
     let mut lines = Vec::new();
     let (mut start, mut used) = (0, 0.0);
     for (i, it) in items.iter().enumerate() {
-        let size = outer(it);
-        if i > start && used + size > room + slack(room) {
-            lines.push(line(start..i));
+        let (size, (first, last)) = (outer(it), trimmed(it));
+        if i > start && used + size - last > room + slack(room) {
+            lines.push(FlexLine::new(start..i));
             (start, used) = (i, 0.0);
         }
-        used += size + gap;
+        used += size + gap - if i == start { first } else { 0.0 };
     }
-    lines.push(line(start..items.len()));
+    lines.push(FlexLine::new(start..items.len()));
     lines
 }
 
