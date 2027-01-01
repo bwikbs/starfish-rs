@@ -321,7 +321,7 @@
     rangeCount: (s) => (s ? 1 : 0),
     type: (s) => (!s ? 'None' : collapsed(s) ? 'Caret' : 'Range'),
     direction: (s) => (!s || collapsed(s) ? 'none'
-      : n.cmp(s[0], s[1], s[2], s[3]) > 0 ? 'backward' : 'forward'),
+      : n.cmp(s[0], s[1], s[2], s[3], true) > 0 ? 'backward' : 'forward'),
   };
   for (const k of Object.keys(getters)) {
     defineProperty(Selection.prototype, k, {

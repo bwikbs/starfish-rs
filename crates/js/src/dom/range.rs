@@ -115,11 +115,21 @@ pub(crate) fn compare_points(
     a: (NodeId, u32),
     b: (NodeId, u32),
 ) -> Option<Ordering> {
+    compare_in(doc, a, b, false)
+}
+
+/// E223-M2: the same, but over the edges of shadow trees if `composed`: a selection may cross them.
+pub(crate) fn compare_in(
+    doc: &Document,
+    a: (NodeId, u32),
+    b: (NodeId, u32),
+    composed: bool,
+) -> Option<Ordering> {
     // (root, child indices from the root down to the node, then the offset):
     // boundary points order like these paths, a prefix first.
     let path = |(node, offset): (NodeId, u32)| {
         let (mut path, mut cur) = (vec![offset], node);
-        while let Some(parent) = doc.parent(cur).filter(|_| doc.shadow_mode(cur).is_none()) {
+        while let Some(parent) = doc.parent(cur).filter(|_| composed || doc.shadow_mode(cur).is_none()) {
             let index = doc.children(parent).iter().position(|&c| c == cur);
             path.push(index.unwrap_or(0) as u32);
             cur = parent;
@@ -751,6 +761,14 @@ mod e157_tests {
         assert_eq!(after("r.setStart(T, 1); r.setEnd(T, 3); T.splitText(2); r.setStart(two, 1); two.normalize()"), "two 2 two 3");
         // The selection, too.
         assert_eq!(one("getSelection().collapse(e, 2); e.firstChild.remove(); console.log(getSelection().anchorOffset)"), "1");
+        // A shadow tree is another tree, which a selection may go into.
+        assert_eq!(
+            one("const h = document.createElement('div'), r = new Range(); e.append(h);\
+                 const t = h.attachShadow({ mode: 'open' }).appendChild(document.createTextNode('abc'));\
+                 r.selectNode(e); getSelection().setBaseAndExtent(t, 2, e, 0);\
+                 console.log(r.intersectsNode(h), r.intersectsNode(t), getSelection().direction)"),
+            "true false backward"
+        );
     }
 
     #[test]

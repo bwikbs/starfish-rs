@@ -19,7 +19,7 @@ use boa_engine::{
 };
 use starfish_dom::{DocSelection, Document, NodeId, Position};
 
-use super::range::{compare_points, node_length, points_of, set_points, text_between};
+use super::range::{compare_in, node_length, points_of, set_points, text_between};
 use super::{wrap_node, DomState, NodeHandle};
 
 const SHIM: &str = include_str!("selection.js");
@@ -50,7 +50,7 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
         .function(f(clear), js_string!("clear"), 0)
         .function(f(add), js_string!("add"), 1)
         .function(f(range), js_string!("range"), 0)
-        .function(f(cmp), js_string!("cmp"), 4)
+        .function(f(cmp), js_string!("cmp"), 5)
         .function(f(text), js_string!("text"), 0)
         .function(f(next), js_string!("next"), 3)
         .function(f(in_doc), js_string!("inDoc"), 1)
@@ -84,7 +84,7 @@ fn current(ctx: &Context) -> Option<((NodeId, u32), (NodeId, u32))> {
 /// `current` in tree order: (start, end, whether the focus is the start).
 fn ordered(ctx: &Context) -> Option<((NodeId, u32), (NodeId, u32), bool)> {
     let (anchor, focus) = current(ctx)?;
-    let backward = with_state(ctx, |s| compare_points(&s.doc.borrow(), anchor, focus))?
+    let backward = with_state(ctx, |s| compare_in(&s.doc.borrow(), anchor, focus, true))?
         == Some(Ordering::Greater);
     Some(if backward { (focus, anchor, true) } else { (anchor, focus, false) })
 }
@@ -237,10 +237,12 @@ fn range(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     Ok(made.into())
 }
 
-/// `cmp(nodeA, offsetA, nodeB, offsetB)`: -1 / 0 / 1, `undefined` across trees.
+/// `cmp(nodeA, offsetA, nodeB, offsetB, composed)`: -1 / 0 / 1, `undefined` across trees
+/// (`compare_in`).
 fn cmp(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let (a, b) = (arg_point(args, 0, ctx)?, arg_point(args, 2, ctx)?);
-    let order = with_state(ctx, |s| compare_points(&s.doc.borrow(), a, b)).flatten();
+    let composed = args.get(4).is_some_and(JsValue::to_boolean);
+    let order = with_state(ctx, |s| compare_in(&s.doc.borrow(), a, b, composed)).flatten();
     Ok(order.map_or(JsValue::undefined(), |o| (o as i32).into()))
 }
 
