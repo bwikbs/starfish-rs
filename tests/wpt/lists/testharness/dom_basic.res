@@ -1,7 +1,7 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/testharness_lists/dom_basic.res
 http://web-platform.test:8000/dom/ranges/Range-intersectsNode-binding.html
-# [auto-fail] http://web-platform.test:8000/dom/ranges/Range-insertNode.html
-# [auto-fail] http://web-platform.test:8000/dom/ranges/Range-selectNode.html
+http://web-platform.test:8000/dom/ranges/Range-insertNode.html
+http://web-platform.test:8000/dom/ranges/Range-selectNode.html
 http://web-platform.test:8000/dom/ranges/Range-comparePoint.html
 http://web-platform.test:8000/dom/ranges/Range-detach.html
 http://web-platform.test:8000/dom/ranges/Range-stringifier.html
@@ -11,7 +11,7 @@ http://web-platform.test:8000/dom/ranges/Range-attributes.html
 http://web-platform.test:8000/dom/ranges/Range-collapse.html
 http://web-platform.test:8000/dom/ranges/Range-commonAncestorContainer.html
 http://web-platform.test:8000/dom/ranges/Range-constructor.html
-# [auto-fail] http://web-platform.test:8000/dom/ranges/Range-cloneRange.html
+http://web-platform.test:8000/dom/ranges/Range-cloneRange.html
 http://web-platform.test:8000/dom/ranges/Range-commonAncestorContainer-2.html
 http://web-platform.test:8000/dom/ranges/Range-comparePoint-2.html
 http://web-platform.test:8000/dom/events/CustomEvent.html

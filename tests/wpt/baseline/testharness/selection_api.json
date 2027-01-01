@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 474,
+    "ms": 326,
     "outcome": "fail",
     "subtests": [
       {
@@ -129,7 +129,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 478,
+    "ms": 911,
     "outcome": "pass",
     "subtests": [
       {
@@ -437,7 +437,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 470,
+    "ms": 341,
     "outcome": "pass",
     "subtests": [
       {
@@ -595,20 +595,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 346,
-    "outcome": "fail",
+    "ms": 566,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: After document.open(), rangeCount must still be 1 expected 1 but got 0",
+        "message": null,
         "name": "Selection must not be replaced with a new object after document.open()",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/selection/Document-open.html"
   },
   {
     "kind": "testharness",
-    "ms": 417,
+    "ms": 490,
     "outcome": "pass",
     "subtests": [
       {
@@ -621,7 +621,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 272,
     "outcome": "fail",
     "subtests": [
       {
@@ -634,7 +634,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 411,
+    "ms": 355,
     "outcome": "pass",
     "subtests": [
       {
@@ -732,7 +732,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 357,
+    "ms": 333,
     "outcome": "fail",
     "subtests": [
       {
@@ -745,7 +745,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 480,
     "outcome": "fail",
     "subtests": [
       {
@@ -763,7 +763,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 346,
     "outcome": "fail",
     "subtests": [
       {
@@ -781,7 +781,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 422,
+    "ms": 467,
     "outcome": "fail",
     "subtests": [
       {
@@ -799,7 +799,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 279,
+    "ms": 391,
     "outcome": "fail",
     "subtests": [
       {
@@ -842,7 +842,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 545,
     "outcome": "fail",
     "subtests": [
       {
@@ -860,7 +860,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 410,
+    "ms": 334,
     "outcome": "fail",
     "subtests": [
       {
@@ -878,7 +878,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 266,
+    "ms": 493,
     "outcome": "fail",
     "subtests": [
       {
@@ -891,7 +891,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 262,
+    "ms": 443,
     "outcome": "fail",
     "subtests": [
       {
@@ -904,7 +904,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 391,
+    "ms": 529,
     "outcome": "fail",
     "subtests": [
       {
@@ -922,7 +922,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 279,
+    "ms": 368,
     "outcome": "error",
     "subtests": [
       {
@@ -940,35 +940,35 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
-    "outcome": "fail",
+    "ms": 345,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: focusNode should be the container expected Element node <div id=\"container\"></div> but got null",
+        "message": null,
         "name": "Selection range in an editing host should be collapsed where the host was after it's removed",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: focusNode should be the container expected Element node <div id=\"container\"></div> but got null",
+        "message": null,
         "name": "Selection range in an editing host should be collapsed where the host was after its parent is removed",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: focusNode should be the container expected Element node <div id=\"container\"><div contenteditable=\"true\">ABC<br></... but got Element node <div contenteditable=\"true\">ABC<br></div>",
+        "message": null,
         "name": "Selection range in an editing host should be collapsed where the host was after it's replaced with itself (.replaceWith)",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: focusNode should be the container expected Element node <div id=\"container\"><div contenteditable=\"true\">ABC<br></... but got Element node <div contenteditable=\"true\">ABC<br></div>",
+        "message": null,
         "name": "Selection range in an editing host should be collapsed where the host was after it's replaced with itself (.replaceChild)",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/selection/selection-range-after-editinghost-removed.html"
   },
   {
     "kind": "testharness",
-    "ms": 391,
+    "ms": 435,
     "outcome": "pass",
     "subtests": [
       {
@@ -986,7 +986,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 411,
+    "ms": 404,
     "outcome": "fail",
     "subtests": [
       {
@@ -1014,7 +1014,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 518,
     "outcome": "fail",
     "subtests": [
       {
