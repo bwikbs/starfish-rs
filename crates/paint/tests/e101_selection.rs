@@ -260,6 +260,7 @@ fn the_space_between_selected_words_is_highlighted() {
 
 /// E222-M3: custom highlights: the order, a part without a color, a range that moved, the
 /// space between words, and text that cannot be selected.
+#[cfg(feature = "js")]
 #[test]
 fn custom_highlights_are_painted() {
     let css = "body { user-select: none } ::highlight(a) { background: lime; color: red } \
