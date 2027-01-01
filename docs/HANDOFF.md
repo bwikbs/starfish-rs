@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 PR: Epic 221. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
-- **Epic 1–221 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: Epic 222. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–222 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -468,6 +468,9 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
     - 221: 크기 값 `stretch`. 레이아웃용 스타일 트리에서 `calc(100% - 바깥 여백·테두리·안쪽 여백)`으로 바꿉니다(`style/src/stretch.rs`,
       `principal_styles`에서 호출). 절대 위치 상자와 플렉스 항목의 교차축만 `LayoutBox::fill`에 실제 크기를 넣고 `style_of`가 읽습니다.
       백분율이 든 `calc()`의 높이 처리도 함께 고쳤습니다(`drop_percent`). 남은 것은 `docs/ROADMAP-epic221.md`.
+    - 222: CSS 커스텀 하이라이트(`CSS.highlights`, `::highlight(이름)`). `Range`의 양 끝은 이제 `Document`에 있습니다(`add_range`/`range`).
+      스타일은 `style/src/highlight.rs`가 칠할 때 글이 강조된 요소만 계산하고(`::selection`도 같은 길), 칠하기는 `paint/src/selection.rs`의
+      `layers_of`(단어마다 겹친 층)와 `backgrounds`/`text`. 문서가 바뀌어도 `Range`는 따라가지 않습니다. 남은 것은 `docs/ROADMAP-epic222.md`.
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.

@@ -17,10 +17,10 @@ http://web-platform.test:8000/css/css-pseudo/chrome-486467574.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/first-letter-allowed-properties.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/first-line-allowed-properties.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/focus-visible-originating-element.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-007.html
+http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-007.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-009.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-010.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-011.html
+http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-011.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-computed-inheritance.html
 # [vacuous-pass:HIGHLIGHT_PSEUDO_UNIMPLEMENTED] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-computed-visited.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-computed.html
@@ -50,5 +50,5 @@ http://web-platform.test:8000/css/css-pseudo/marker-variable-computed-style.html
 http://web-platform.test:8000/css/css-pseudo/placeholder-inherit.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/pseudo-element-removal.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-pseudo/pseudo-replaced-elements.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/selection-universal-shadow-dom.html
+http://web-platform.test:8000/css/css-pseudo/selection-universal-shadow-dom.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-pseudo/text-selection.html
