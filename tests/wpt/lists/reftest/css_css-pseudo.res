@@ -1,10 +1,10 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/reftest_lists/css_css-pseudo.res
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/active-selection-011.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/active-selection-012.html
+http://web-platform.test:8000/css/css-pseudo/active-selection-011.html
+http://web-platform.test:8000/css/css-pseudo/active-selection-012.html
 http://web-platform.test:8000/css/css-pseudo/active-selection-014.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/active-selection-016.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/active-selection-018.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/active-selection-021.html
+http://web-platform.test:8000/css/css-pseudo/active-selection-016.html
+http://web-platform.test:8000/css/css-pseudo/active-selection-018.html
+http://web-platform.test:8000/css/css-pseudo/active-selection-021.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/active-selection-025.html
 http://web-platform.test:8000/css/css-pseudo/active-selection-027.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/active-selection-031.html
@@ -93,24 +93,24 @@ http://web-platform.test:8000/css/css-pseudo/first-line-with-inline-block.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/grammar-error-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/grammar-spelling-errors-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/grammar-spelling-errors-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/cascade-highlight-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/cascade-highlight-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/cascade-highlight-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/cascade-highlight-005.html
+http://web-platform.test:8000/css/css-pseudo/highlight-cascade/cascade-highlight-001.html
+http://web-platform.test:8000/css/css-pseudo/highlight-cascade/cascade-highlight-002.html
+http://web-platform.test:8000/css/css-pseudo/highlight-cascade/cascade-highlight-004.html
+http://web-platform.test:8000/css/css-pseudo/highlight-cascade/cascade-highlight-005.html
 http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-001.html
 http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-003.html
 http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-004.html
 http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-005.html
 http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-006.xhtml
 http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-painting-properties-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-painting-properties-002.html
-# [auto-fail:REF_LOAD_FAIL(TC_CRASH)] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-painting-text-shadow-001.html
-# [auto-fail:REF_LOAD_FAIL(TC_CRASH)] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-painting-text-shadow-002.html
+http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-painting-properties-001.html
+http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-painting-properties-002.html
+http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-painting-text-shadow-001.html
+http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-painting-text-shadow-002.html
 http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-root-explicit-default-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-root-explicit-default-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-root-implicit-default-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-root-implicit-default-002.html
+http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-root-explicit-default-002.html
+http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-root-implicit-default-001.html
+http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-root-implicit-default-002.html
 http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-paired-cascade-001.html
 http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-paired-cascade-002.html
 http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-paired-cascade-003.html
@@ -136,12 +136,12 @@ http://web-platform.test:8000/css/css-pseudo/highlight-custom-properties-dynamic
 http://web-platform.test:8000/css/css-pseudo/highlight-painting-currentcolor-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-painting-shadows-horizontal.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-painting-shadows-vertical.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-painting-soft-hyphens-001.html
+http://web-platform.test:8000/css/css-pseudo/highlight-painting-soft-hyphens-001.html
 http://web-platform.test:8000/css/css-pseudo/highlight-styling-001.html
 http://web-platform.test:8000/css/css-pseudo/highlight-styling-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-styling-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-styling-004.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-pseudo/highlight-styling-005.html
+http://web-platform.test:8000/css/css-pseudo/highlight-styling-003.html
+http://web-platform.test:8000/css/css-pseudo/highlight-styling-004.html
+http://web-platform.test:8000/css/css-pseudo/highlight-styling-005.html
 http://web-platform.test:8000/css/css-pseudo/highlight-z-index-001.html
 http://web-platform.test:8000/css/css-pseudo/highlight-z-index-002.html
 http://web-platform.test:8000/css/css-pseudo/marker-and-other-pseudo-elements.html
@@ -210,21 +210,21 @@ http://web-platform.test:8000/css/css-pseudo/placeholder-input-number.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/relative-box-order-of-pseudo-elements.html
 http://web-platform.test:8000/css/css-pseudo/selection-background-color-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/selection-background-painting-order.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/selection-contenteditable-011.html
+http://web-platform.test:8000/css/css-pseudo/selection-contenteditable-011.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/selection-input-011.html
 http://web-platform.test:8000/css/css-pseudo/selection-intercharacter-011.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/selection-intercharacter-012.html
 http://web-platform.test:8000/css/css-pseudo/selection-link-001.html
 http://web-platform.test:8000/css/css-pseudo/selection-link-002.html
 http://web-platform.test:8000/css/css-pseudo/selection-link-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/selection-originating-decoration-color.html
+http://web-platform.test:8000/css/css-pseudo/selection-originating-decoration-color.html
 http://web-platform.test:8000/css/css-pseudo/selection-originating-strikethrough-order.html
 http://web-platform.test:8000/css/css-pseudo/selection-originating-underline-order.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/selection-over-highlight-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/selection-overlay-and-grammar-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/selection-overlay-and-spelling-001.html
 http://web-platform.test:8000/css/css-pseudo/selection-paint-image.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/selection-text-decoration-currentcolor.html
+http://web-platform.test:8000/css/css-pseudo/selection-text-decoration-currentcolor.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/selection-textarea-011.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-pseudo/slider/slider-fill-001.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-pseudo/slider/slider-fill-002.html

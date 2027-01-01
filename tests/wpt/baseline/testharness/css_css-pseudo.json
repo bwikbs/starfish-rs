@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -14,7 +14,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 377,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [
       {
@@ -27,7 +27,93 @@
   },
   {
     "kind": "testharness",
-    "ms": 366,
+    "ms": 397,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "M::selection’s font-size is the same as in M",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "M span::selection’s font-size is the same as in M span",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "M::selection’s own text-shadow respects M’s font-size",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "M span::selection’s inherited text-shadow respects M’s font-size",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "W::selection’s line-height is the same as in W",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "W span::selection’s line-height is the same as in W span",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "W::selection’s own text-shadow respects W’s line-height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "W span::selection’s inherited text-shadow respects W’s line-height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "U::selection’s font-size is the same as in U",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "U span::selection’s font-size is the same as in U span",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "U::selection’s own text-decoration-thickness respects U’s font-size",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "U span::selection’s own text-decoration-thickness respects U span’s font-size",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-007.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 295,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "div::selection does not inherit custom properties from the highlight parent",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "--background-color has no computed value on div::selection",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-011.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -85,7 +171,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 320,
     "outcome": "pass",
     "subtests": [
       {
@@ -133,7 +219,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 382,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -151,7 +237,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 240,
     "outcome": "pass",
     "subtests": [
       {
@@ -161,5 +247,18 @@
       }
     ],
     "url": "http://web-platform.test:8000/css/css-pseudo/placeholder-inherit.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 240,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "getComputedStyle() for #target ::selection",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-pseudo/selection-universal-shadow-dom.html"
   }
 ]

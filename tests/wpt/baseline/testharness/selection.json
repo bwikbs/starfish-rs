@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 939,
+    "ms": 971,
     "outcome": "pass",
     "subtests": [
       {
@@ -8129,7 +8129,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1449,
+    "ms": 966,
     "outcome": "pass",
     "subtests": [
       {
@@ -16257,7 +16257,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 376,
+    "ms": 371,
     "outcome": "pass",
     "subtests": [
       {
@@ -17425,7 +17425,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 655,
+    "ms": 621,
     "outcome": "pass",
     "subtests": [
       {
@@ -22073,7 +22073,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 909,
+    "ms": 768,
     "outcome": "pass",
     "subtests": [
       {
@@ -28461,7 +28461,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 634,
+    "ms": 630,
     "outcome": "pass",
     "subtests": [
       {
@@ -33109,7 +33109,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 595,
+    "ms": 966,
     "outcome": "pass",
     "subtests": [
       {
@@ -37757,7 +37757,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1097,
+    "ms": 1221,
     "outcome": "pass",
     "subtests": [
       {
@@ -45885,7 +45885,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 712,
+    "ms": 747,
     "outcome": "pass",
     "subtests": [
       {
@@ -52273,7 +52273,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 932,
+    "ms": 890,
     "outcome": "pass",
     "subtests": [
       {
@@ -60401,7 +60401,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 421,
+    "ms": 361,
     "outcome": "pass",
     "subtests": [
       {
@@ -61569,7 +61569,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 325,
+    "ms": 484,
     "outcome": "pass",
     "subtests": [
       {
@@ -62737,7 +62737,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 351,
+    "ms": 442,
     "outcome": "pass",
     "subtests": [
       {
@@ -63905,7 +63905,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 504,
+    "ms": 341,
     "outcome": "pass",
     "subtests": [
       {
@@ -65073,7 +65073,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -65661,7 +65661,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -65674,7 +65674,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -65687,7 +65687,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 387,
     "outcome": "pass",
     "subtests": [
       {
@@ -65750,7 +65750,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 347,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -65763,7 +65763,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1473,
+    "ms": 2337,
     "outcome": "pass",
     "subtests": [
       {
@@ -79046,7 +79046,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1484,
+    "ms": 1449,
     "outcome": "pass",
     "subtests": [
       {
@@ -92329,7 +92329,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2455,
+    "ms": 2395,
     "outcome": "pass",
     "subtests": [
       {
@@ -118002,7 +118002,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1414,
+    "ms": 1364,
     "outcome": "pass",
     "subtests": [
       {
@@ -131285,7 +131285,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 269,
     "outcome": "pass",
     "subtests": [
       {
@@ -131298,7 +131298,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 281,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -131591,7 +131591,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 331,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -131619,7 +131619,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 331,
+    "ms": 335,
     "outcome": "pass",
     "subtests": [
       {
@@ -131707,7 +131707,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 431,
+    "ms": 347,
     "outcome": "pass",
     "subtests": [
       {
@@ -131790,7 +131790,473 @@
   },
   {
     "kind": "testharness",
-    "ms": 1557,
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc{<details><summary>def</summary>ghi</details>}jkl\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc<details>{<summary>def</summary>ghi</details>}jkl\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc<details><summary>{def</summary>ghi</details>}jkl\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc<details><summary>[def</summary>ghi</details>}jkl\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc{<details><summary>def</summary>ghi}</details>jkl\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc{<details><summary>def</summary>]ghi</details>jkl\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc{<details><summary>def</summary>}ghi</details>jkl\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc{<details><summary>def}</summary>ghi</details>jkl\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc{<details><summary>def]</summary>ghi</details>jkl\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc<details><summary>[def]</summary>ghi</details>jkl\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc<details><summary>{def}</summary>ghi</details>jkl\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc<details><summary>d[e]f</summary>ghi</details>jkl\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc<details>{<summary>def</summary>}ghi</details>jkl\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc<details>{<summary>def</summary>ghi}</details>jkl\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc{<details><summary>def</summary><summary>}ghi</summary>jkl</details>mno\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc<details><summary>{def</summary><summary>}ghi</summary>jkl</details>mno\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc<details><summary>{def</summary><summary>ghi}</summary>jkl</details>mno\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc<details><summary>def{</summary><summary>ghi</summary>}jkl</details>mno\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc<details><summary>def</summary>{<summary>ghi</summary>}jkl</details>mno\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc<details><summary>{def</summary><p>}ghi</p></details>jkl\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc<details><summary>def{</summary><p>ghi}</p></details>jkl\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc<details><summary>def{</summary><p>ghi</p>}</details>jkl\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc<details><summary>def</summary>{<p>ghi</p>}</details>jkl\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc<details>{<p>def</p><p>ghi</p>}</details>jkl\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc<details><p>{def</p><p>ghi</p>}</details>jkl\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc<details>{<p>def</p><p>ghi}</p></details>jkl\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc<details><p>def</p>{<summary>ghi</summary>}<p>jkl</p></details>mno\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc<details><p>def</p><summary>{ghi}</summary><p>jkl</p></details>mno\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc<details>{<p>def</p><summary>ghi}</summary><p>jkl</p></details>mno\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteFromDocument() when \"abc<details><p>{def</p><summary>ghi}</summary><p>jkl</p></details>mno\"",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/deleteFromDocument-HTMLDetails.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 457,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Selection.prototype.deleteFromDocument.length must equal 0",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 0: empty",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 1: [paras[0].firstChild, 0, paras[0].firstChild, 0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 2: [paras[0].firstChild, 0, paras[0].firstChild, 1]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 3: [paras[0].firstChild, 2, paras[0].firstChild, 8]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 4: [paras[0].firstChild, 2, paras[0].firstChild, 9]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 5: [paras[1].firstChild, 0, paras[1].firstChild, 0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 6: [paras[1].firstChild, 0, paras[1].firstChild, 1]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 7: [paras[1].firstChild, 2, paras[1].firstChild, 8]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 8: [paras[1].firstChild, 2, paras[1].firstChild, 9]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 9: [detachedPara1.firstChild, 0, detachedPara1.firstChild, 0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 10: [detachedPara1.firstChild, 0, detachedPara1.firstChild, 1]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 11: [detachedPara1.firstChild, 2, detachedPara1.firstChild, 8]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 12: [foreignPara1.firstChild, 0, foreignPara1.firstChild, 0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 13: [foreignPara1.firstChild, 0, foreignPara1.firstChild, 1]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 14: [foreignPara1.firstChild, 2, foreignPara1.firstChild, 8]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 15: [document.documentElement, 0, document.documentElement, 1]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 16: [document.documentElement, 0, document.documentElement, 2]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 17: [document.documentElement, 1, document.documentElement, 2]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 18: [document.head, 1, document.head, 1]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 19: [document.body, 0, document.body, 1]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 20: [foreignDoc.documentElement, 0, foreignDoc.documentElement, 1]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 21: [foreignDoc.head, 1, foreignDoc.head, 1]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 22: [foreignDoc.body, 0, foreignDoc.body, 0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 23: [paras[0], 0, paras[0], 0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 24: [paras[0], 0, paras[0], 1]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 25: [detachedPara1, 0, detachedPara1, 0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 26: [detachedPara1, 0, detachedPara1, 1]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 27: [paras[0].firstChild, 0, paras[1].firstChild, 0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 28: [paras[0].firstChild, 0, paras[1].firstChild, 8]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 29: [paras[0].firstChild, 3, paras[3], 1]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 30: [paras[0], 0, paras[0].firstChild, 7]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 31: [testDiv, 2, paras[4], 1]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 32: [testDiv, 1, paras[2].firstChild, 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 33: [document.documentElement, 1, document.body, 0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 34: [foreignDoc.documentElement, 1, foreignDoc.body, 0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 35: [document, 0, document, 1]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 36: [document, 0, document, 2]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 37: [document, 1, document, 2]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 38: [testDiv, 0, comment, 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 39: [paras[2].firstChild, 4, comment, 2]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 40: [paras[3], 1, comment, 8]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 41: [foreignDoc, 0, foreignDoc, 0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 42: [foreignDoc, 1, foreignComment, 2]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 43: [foreignDoc.body, 0, foreignTextNode, 36]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 44: [xmlDoc, 0, xmlDoc, 0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 45: [xmlDoc, 1, xmlComment, 0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 46: [detachedTextNode, 0, detachedTextNode, 8]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 47: [detachedForeignTextNode, 7, detachedForeignTextNode, 7]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 48: [detachedForeignTextNode, 0, detachedForeignTextNode, 8]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 49: [detachedXmlTextNode, 7, detachedXmlTextNode, 7]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 50: [detachedXmlTextNode, 0, detachedXmlTextNode, 8]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 51: [detachedComment, 3, detachedComment, 4]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 52: [detachedComment, 5, detachedComment, 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 53: [detachedForeignComment, 0, detachedForeignComment, 1]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 54: [detachedForeignComment, 4, detachedForeignComment, 4]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 55: [detachedXmlComment, 2, detachedXmlComment, 6]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 56: [docfrag, 0, docfrag, 0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 57: [foreignDocfrag, 0, foreignDocfrag, 0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range 58: [xmlDocfrag, 0, xmlDocfrag, 0]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/deleteFromDocument.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 1504,
     "outcome": "pass",
     "subtests": [
       {
@@ -141918,7 +142384,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1835,
+    "ms": 1691,
     "outcome": "pass",
     "subtests": [
       {
@@ -153806,7 +154272,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 414,
+    "ms": 325,
     "outcome": "pass",
     "subtests": [
       {
@@ -154694,7 +155160,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -154707,7 +155173,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 234,
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Should not crash if block node is in an inline node and block_flow is a pseudo node",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/extend-selection-backward-on-input.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 331,
     "outcome": "pass",
     "subtests": [
       {
@@ -154735,7 +155214,105 @@
   },
   {
     "kind": "testharness",
-    "ms": 301,
+    "ms": 366,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "window.getSelection() instanceof Selection",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "window.getSelection() === window.getSelection()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "document.getSelection() instanceof Selection",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "document.getSelection() === document.getSelection()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "window.getSelection() === document.getSelection()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection's range must initially be null",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getSelection() on HTML document with null defaultView must be null",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getSelection() on XML document with null defaultView must be null",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "window.getSelection() instanceof Selection in an iframe onload",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "document.getSelection() instanceof Selection in an iframe onload",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "window.getSelection() === document.getSelection() in an iframe onload",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getSelection() inside and outside iframe must return different objects onload",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getSelection() on HTML document with null defaultView must be null inside an iframe onload",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "window.getSelection() instanceof Selection in an iframe immediately after appendChild",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "document.getSelection() instanceof Selection in an iframe immediately after appendChild",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "window.getSelection() === document.getSelection() in an iframe immediately after appendChild",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getSelection() inside and outside iframe must return different objects immediately after appendChild",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getSelection() on HTML document with null defaultView must be null inside an iframe immediately after appendChild",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/getSelection.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -154888,7 +155465,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 378,
+    "ms": 367,
     "outcome": "fail",
     "subtests": [
       {
@@ -154976,7 +155553,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 311,
     "outcome": "fail",
     "subtests": [
       {
@@ -154994,7 +155571,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 372,
+    "ms": 284,
     "outcome": "pass",
     "subtests": [
       {
@@ -155022,7 +155599,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 315,
+    "ms": 351,
     "outcome": "pass",
     "subtests": [
       {
@@ -155610,7 +156187,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [
       {
@@ -155763,7 +156340,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1191,
+    "ms": 1247,
     "outcome": "pass",
     "subtests": [
       {
@@ -166981,7 +167558,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 453,
+    "ms": 289,
     "outcome": "pass",
     "subtests": [
       {
@@ -167589,7 +168166,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 315,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -167632,7 +168209,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 291,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -167645,7 +168222,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 341,
+    "ms": 251,
     "outcome": "pass",
     "subtests": [
       {
@@ -167663,7 +168240,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 256,
+    "ms": 260,
     "outcome": "timeout",
     "subtests": [
       {
@@ -167704,7 +168281,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 336,
+    "ms": 426,
     "outcome": "pass",
     "subtests": [
       {
@@ -167857,7 +168434,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 355,
     "outcome": "pass",
     "subtests": [
       {
@@ -167875,7 +168452,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -167893,7 +168470,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 235,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -167911,7 +168488,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 229,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {

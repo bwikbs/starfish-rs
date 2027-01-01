@@ -1,0 +1,16 @@
+http://web-platform.test:8000/css/css-highlight-api/Highlight-iteration.html
+http://web-platform.test:8000/css/css-highlight-api/Highlight-iteration-with-modifications.html
+http://web-platform.test:8000/css/css-highlight-api/Highlight-multiple-type-attribute.html
+http://web-platform.test:8000/css/css-highlight-api/highlight-priority.html
+http://web-platform.test:8000/css/css-highlight-api/highlight-pseudo-computed.html
+http://web-platform.test:8000/css/css-highlight-api/highlight-pseudo-from-font-computed.html
+http://web-platform.test:8000/css/css-highlight-api/highlight-pseudo-parsing.html
+http://web-platform.test:8000/css/css-highlight-api/HighlightRegistry-highlightsFromPoint.html
+http://web-platform.test:8000/css/css-highlight-api/HighlightRegistry-highlightsFromPoint-ranges.html
+http://web-platform.test:8000/css/css-highlight-api/HighlightRegistry-iteration.html
+http://web-platform.test:8000/css/css-highlight-api/HighlightRegistry-iteration-with-modifications.html
+http://web-platform.test:8000/css/css-highlight-api/HighlightRegistry-maplike.html
+http://web-platform.test:8000/css/css-highlight-api/HighlightRegistry-maplike-tampered-Map-prototype.html
+http://web-platform.test:8000/css/css-highlight-api/Highlight-setlike.html
+http://web-platform.test:8000/css/css-highlight-api/Highlight-setlike-tampered-Set-prototype.html
+http://web-platform.test:8000/css/css-highlight-api/Highlight-type-attribute.tentative.html
