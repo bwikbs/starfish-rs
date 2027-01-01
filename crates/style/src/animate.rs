@@ -1449,6 +1449,7 @@ pub fn apply_overrides(
             let to = Rc::make_mut(tree.styles.get_mut(&id).expect("checked above"));
             for e in own {
                 apply(to, &parent, e, ctx(&parent, own_vp));
+                crate::anchor::hold(to, &e.property); // E227-M4
             }
             to.opacity = to.opacity.clamp(0.0, 1.0);
             #[cfg(test)]

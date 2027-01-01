@@ -1341,7 +1341,7 @@
         STACK.push(e);
       }
       INVOKER.set(e, invoker);
-      native.popover(e, true);
+      native.popover(e, true, invoker);
       const to = localName(e) === 'dialog' ? e : hasAttribute.call(e, 'autofocus') ? e : within(e, '[autofocus]').find(focusable);
       if (to) { if (localName(to) === 'dialog') focusDialog(to); else focus.call(to, still); }
       RESTORE.delete(e);

@@ -493,7 +493,7 @@ pub(crate) fn layout_flex(
             let aligned = match it.align {
                 _ if autos > 0 => 0.0,
                 AlignItems::FlexEnd => free,
-                AlignItems::Center => free / 2.0,
+                AlignItems::Center | AlignItems::AnchorCenter => free / 2.0,
                 // E132-M2; E206-M1: the start by the writing mode where it overflows.
                 AlignItems::SafeEnd | AlignItems::SafeCenter if free < 0.0 => if turned { free } else { 0.0 },
                 AlignItems::SafeEnd => free,

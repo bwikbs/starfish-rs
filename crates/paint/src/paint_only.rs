@@ -46,6 +46,8 @@ pub(crate) struct Kept {
     pub follows: bool,
     /// E225-M1: whether its styles may depend on the scrolling.
     pub asks_scroll: bool,
+    /// E227-M5: whether where a box is does.
+    pub anchors: bool,
     /// The canvas colour under it.
     pub canvas: Option<tiny_skia::Color>,
     /// The rows that are right in the pixmap handed out last (by a render

@@ -100,11 +100,15 @@ fn top_layer(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<
     Ok(JsValue::undefined())
 }
 
-/// E154-M4: `popover(element, open)`: what `:popover-open` matches.
+/// E154-M4: `popover(element, open, from)`: what `:popover-open` matches, and (E227-M6) the
+/// element it was opened from.
 fn popover(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
     let on = args.get(1).is_some_and(JsValue::to_boolean);
-    h.shared.borrow_mut().set_popover_open(h.id, on);
+    let from = args.get(2).and_then(|a| NodeHandle::from_this(a).ok()).filter(|f| std::rc::Rc::ptr_eq(&f.shared, &h.shared));
+    let mut doc = h.shared.borrow_mut();
+    doc.set_implicit_anchor(h.id, from.map(|f| f.id));
+    doc.set_popover_open(h.id, on);
     Ok(JsValue::undefined())
 }
 

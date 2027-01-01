@@ -1582,12 +1582,20 @@ fn deliver_observers(ctx: &mut Context, errors: &mut Vec<ScriptError>) -> bool {
     frames::resize_all(ctx); // E108-M4
     let mut ran = false;
     in_realms(ctx, |ctx| {
+        remember_anchors(ctx);
         if dom::view::update(ctx, false) {
             ran = true;
             run_microtasks(ctx, errors);
         }
     });
     ran
+}
+
+/// E227-M5: see [`dom::DomState::remember_anchors`].
+fn remember_anchors(ctx: &mut Context) {
+    if let Some(state) = ctx.realm().host_defined().get::<dom::DomState>() {
+        state.remember_anchors();
+    }
 }
 
 /// One timer or animation-frame callback and its microtasks; after a frame,
@@ -1639,6 +1647,7 @@ fn animation_frame(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
         in_realms(ctx, |ctx| {
             dom::animation::frame(ctx);
             dom::view::snap_again(ctx);
+            remember_anchors(ctx);
             run_microtasks(ctx, errors);
         });
     }

@@ -177,7 +177,12 @@ impl DomState {
             starfish_layout::want_fonts(&self.doc.borrow(), &s.styled, &**self.measurer.borrow());
         }
         self.load_fonts();
+        let now = Some((self.doc.borrow().mutation_version(), self.view.scroll.get()));
         if let Some(s) = self.shown.borrow_mut().as_mut() {
+            // E227-M5
+            if s.pinned.is_some() && s.pinned != now && s.root.as_ref().is_some_and(|r| r.follows_scroll()) {
+                s.stale.get_or_insert_default();
+            }
             self.lay_out(s);
         }
         // E152-M3: again with the fonts its text needs, and then what these do not have.
@@ -195,6 +200,14 @@ impl DomState {
             s.pinned = now;
         }
         Ref::map(self.shown.borrow(), |s| s.as_ref().expect("filled above"))
+    }
+
+    /// E227-M5: a frame ends.
+    pub(crate) fn remember_anchors(&self) {
+        if starfish_style::anchor::seen() {
+            let shown = self.laid_out();
+            starfish_layout::anchor::remember(shown.root.as_ref().expect("laid out"), &shown.styled, &self.doc.borrow());
+        }
     }
 
     /// E226-M2: what snaps is where its snap targets are after a new layout.
@@ -251,6 +264,7 @@ impl DomState {
     fn lay_out(&self, s: &mut Shown) {
         if s.root.is_none() || s.stale.is_some() {
             s.unsnapped = true;
+            self.doc.borrow().window_scroll.set(self.view.scroll.get());
             let (nodes, mut styles, was) = s.stale.take().unwrap_or_default();
             // The worst of each element still in the tree.
             styles.extend(was.damage(&s.styled));

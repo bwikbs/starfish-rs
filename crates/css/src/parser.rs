@@ -8,7 +8,7 @@ use crate::model::{
     ColorScheme, Component, Contrast, CounterStyleRule, Declaration,
     FaceDescriptors, FontFaceRule, FontFaceStyle, FontSrc, Gate, Import, Keyframe, KeyframesRule,
         LayerBlock, MediaBlock,
-    MediaCondition, MediaFeature, MediaQuery, MediaType, Orientation, Owner, PointerKind, PropertyRule, RangeAxis,
+    MediaCondition, MediaFeature, MediaQuery, MediaType, Orientation, Owner, PointerKind, PositionTryRule, PropertyRule, RangeAxis,
     RangeBound, RangeFeature, Rule, Scope, Stylesheet,
     SupportsBlock, SupportsCondition, Value,
 };
@@ -99,6 +99,7 @@ pub(crate) fn parse(css: &str, scopes: Vec<String>) -> Stylesheet {
     let mut layer_blocks = Vec::new();
     let mut property_rules = Vec::new();
     let mut counter_style_rules = Vec::new();
+    let mut position_try_rules = Vec::new();
     let mut imports = Vec::new(); // E107-M5
     for text in &scopes {
         // (`Import::scope` is of one that is valid.)
@@ -115,11 +116,13 @@ pub(crate) fn parse(css: &str, scopes: Vec<String>) -> Stylesheet {
         &mut layer_blocks,
         &mut property_rules,
         &mut counter_style_rules,
+        &mut position_try_rules,
     );
     let mut order = Vec::new();
     p.layers.iter().for_each(|(name, _)| register_layer(&mut order, name));
     let (font_faces, property_rules) = (by_layer(&order, font_faces), by_layer(&order, property_rules));
     let counter_style_rules = by_layer(&order, counter_style_rules);
+    let position_try_rules = by_layer(&order, position_try_rules);
     Stylesheet {
         id: SheetId::new(),
         media: None,
@@ -137,6 +140,7 @@ pub(crate) fn parse(css: &str, scopes: Vec<String>) -> Stylesheet {
         scopes,
         property_rules,
         counter_style_rules,
+        position_try_rules,
     }
 }
 
@@ -192,6 +196,7 @@ impl<'a> Parser<'a> {
         layer_blocks: &mut Vec<LayerBlock>,
         property_rules: &mut Vec<(PropertyRule, Option<String>)>,
         counter_style_rules: &mut Vec<(CounterStyleRule, Option<String>)>,
+        position_try_rules: &mut Vec<(PositionTryRule, Option<String>)>,
     ) {
         // One ordinal counter across ALL captured at-blocks (E24-M2): the
         // cascade's k-way merge uses it to order blocks sharing a source_index.
@@ -242,6 +247,8 @@ impl<'a> Parser<'a> {
                         if let Some(cr) = self.parse_counter_style() {
                             counter_style_rules.push((cr, at.layer.clone()));
                         }
+                    } else if name.eq_ignore_ascii_case("position-try") {
+                        position_try_rules.extend(self.parse_position_try().map(|r| (r, at.layer.clone())));
                     } else if name.eq_ignore_ascii_case("namespace") {
                         self.parse_namespace(out.is_empty()); // E136-M3
                     } else {
@@ -296,6 +303,7 @@ impl<'a> Parser<'a> {
                     Nested::Property(p, layer) => property_rules.push((p, layer)),
                     Nested::FontFace(f, layer) => font_faces.push((f, layer)),
                     Nested::CounterStyle(c, layer) => counter_style_rules.push((c, layer)),
+                    Nested::PositionTry(r, layer) => position_try_rules.push((r, layer)),
                     Nested::Keyframes(k) => keyframes.push(k),
                 }
             }
@@ -644,6 +652,9 @@ impl<'a> Parser<'a> {
                 "counter-style" if at.gates.is_empty() => {
                     out.extend(self.parse_counter_style().map(|c| Nested::CounterStyle(c, at.layer.clone())));
                 }
+                "position-try" if at.gates.is_empty() => {
+                    out.extend(self.parse_position_try().map(|r| Nested::PositionTry(r, at.layer.clone())));
+                }
                 _ => self.skip_at_rule(),
             }
         }
@@ -877,6 +888,23 @@ impl<'a> Parser<'a> {
             inherits,
             initial,
         })
+    }
+
+    /// E227-M4: parse `@position-try --name { … }`. Cursor on it.
+    fn parse_position_try(&mut self) -> Option<PositionTryRule> {
+        self.bump();
+        let start = self.pos;
+        while !matches!(self.peek(), Token::LeftBrace | Token::Eof) {
+            self.bump();
+        }
+        if matches!(self.peek(), Token::Eof) {
+            return None;
+        }
+        let name = self.css[self.toks[start].start..self.toks[self.pos].start].trim().to_string();
+        let mut declarations = self.parse_declaration_block();
+        declarations.retain(|d| !d.important && crate::in_position_try(&d.name));
+        let ok = name.len() > 2 && name.starts_with("--") && !name.contains(char::is_whitespace);
+        ok.then_some(PositionTryRule { name, declarations })
     }
 
     // --- E42-M3: @counter-style capture ---
@@ -1994,6 +2022,9 @@ impl<'a> Parser<'a> {
         if name.eq_ignore_ascii_case("scroll-snap-type") {
             SNAP_SEEN.store(true, std::sync::atomic::Ordering::Relaxed);
         }
+        if name.starts_with("position-") || name.starts_with("anchor-") {
+            crate::anchor::SEEN.set(true); // E227-M5
+        }
         Some(Declaration {
             name,
             value,
@@ -2491,6 +2522,7 @@ enum Nested {
     Property(PropertyRule, Option<String>),
     FontFace(FontFaceRule, Option<String>),
     CounterStyle(CounterStyleRule, Option<String>),
+    PositionTry(PositionTryRule, Option<String>),
     /// Without a condition or a layer: in a `@scope` or a `@container`.
     Rules(Vec<Rule>),
     Keyframes(KeyframesRule),

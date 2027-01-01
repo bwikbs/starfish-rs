@@ -2551,7 +2551,7 @@ impl<'a> Page<'a> {
 
     fn scrolled(&self) -> bool {
         let kept = self.kept.borrow();
-        (kept.follows || kept.asks_scroll) && kept.scroll != self.scroll || kept.left != self.left.get()
+        (kept.follows || kept.asks_scroll || kept.anchors) && kept.scroll != self.scroll || kept.left != self.left.get()
     }
 
     /// Let `seconds` of real time pass for the page's scripts: run the timers
@@ -3671,15 +3671,17 @@ impl<'a> Page<'a> {
         let paint = paint.filter(|d| {
             d.worst <= starfish_style::RestyleDamage::Repaint
                 && smil.is_none()
+                && !kept.anchors
                 && kept.info.is_some()
                 && self.geometry.borrow().is_some()
         });
         // E103-M6: only with `restyle_mutation`'s damage — comparing the
         // trees costs more than the layout it saves.
-        let partial = |s: &Stale| starfish_layout::INCREMENTAL && paint.is_none() && s.damage.is_some();
+        let partial = |s: &Stale| starfish_layout::INCREMENTAL && paint.is_none() && (s.damage.is_some() || kept.anchors);
         let mut stale = stale.filter(partial);
         let shown = self.prefs.height.unwrap_or(f32::INFINITY);
         let view = Rect { x: self.left.get(), y: self.scroll, width: viewport_width, height: shown };
+        doc.window_scroll.set((self.left.get(), self.scroll));
         let root = if let Some(paint) = &paint {
             if paint.images {
                 decode_images(doc, &styled, vp, &mut images);
@@ -3750,6 +3752,10 @@ impl<'a> Page<'a> {
 
         // E108-M8
         let mut root = root;
+        let anchors = root.follows_scroll();
+        if starfish_style::anchor::seen() && !self.scripted() {
+            starfish_layout::anchor::remember(&root, &styled, doc); // E227-M5
+        }
         let scrolled = |b: &LayoutBox| display::scroll_offset_of(b, &styled, doc).unwrap_or_default();
         let follows = starfish_layout::pin(&mut root, &styled, view, &scrolled);
 
@@ -3945,6 +3951,7 @@ impl<'a> Page<'a> {
             left: self.left.get(),
             follows,
             asks_scroll,
+            anchors,
             framed,
             canvas: Some(canvas),
             band: rows.clone(),

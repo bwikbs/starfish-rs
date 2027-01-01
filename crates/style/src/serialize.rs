@@ -27,6 +27,8 @@ pub struct Used {
     pub auto_min: bool,
     /// E148-M4: a part of lines, which has no box to be transformed.
     pub inline: bool,
+    /// E227-M2: its insets, where it is absolutely positioned.
+    pub inset: Option<[f32; 4]>,
 }
 
 impl Used {
@@ -472,6 +474,13 @@ fn shadows(s: &[BoxShadow]) -> String {
 /// What the engine computes for longhand `name`, or `None`.
 fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String> {
     let side = |n: &str| ["top", "right", "bottom", "left"].iter().position(|s| *s == n);
+    // E227-M1
+    if let Some(v) = crate::anchor::text(c.anchor.as_deref(), name) {
+        return Some(v);
+    }
+    if let Some(v) = used.and_then(|u| u.inset).zip(side(name)).map(|(inset, i)| inset[i]) {
+        return Some(px(v));
+    }
     // `border-top-width` and the like.
     if let Some(rest) = name.strip_prefix("border-") {
         if let Some((s, what)) = rest.split_once('-').and_then(|(s, w)| Some((side(s)?, w))) {
@@ -977,11 +986,12 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
                 .collect();
             if on.is_empty() { "none".into() } else { on.join(" ") }
         }
-        "container-type" => match (kw(&c.container_type)?, c.container_scroll) {
-            (size, false) => size,
-            (size, true) if size == "normal" => "scroll-state".into(),
-            (size, true) => size + " scroll-state",
-        },
+        "container-type" => {
+            let size = kw(&c.container_type)?;
+            let on = [(size != "normal", &*size), (c.container_scroll, "scroll-state"), (c.container_anchored, "anchored")];
+            let on: Vec<_> = on.iter().filter(|w| w.0).map(|w| w.1).collect();
+            if on.is_empty() { size } else { on.join(" ") }
+        }
         "container-name" => c.container_name.clone().unwrap_or_else(|| "none".into()),
         "shape-margin" => length_pct(&c.shape_margin),
         "initial-letter" => c.initial_letter.map_or("normal".into(), num),
@@ -1225,6 +1235,7 @@ pub fn shorthand(name: &str, get: &dyn Fn(&str) -> String) -> Option<String> {
         "overflow" => two(get("overflow-x"), get("overflow-y")),
         "overscroll-behavior" => two(get("overscroll-behavior-x"), get("overscroll-behavior-y")),
         "flex" => format!("{} {} {}", get("flex-grow"), get("flex-shrink"), get("flex-basis")),
+        "position-try" => crate::anchor::shorthand(&get("position-try-order"), &get("position-try-fallbacks")),
         "flex-flow" => format!("{} {}", get("flex-direction"), get("flex-wrap")),
         "gap" | "grid-gap" => two(get("row-gap"), get("column-gap")),
         "place-content" => two(get("align-content"), get("justify-content")),
@@ -1658,7 +1669,7 @@ pub const PROPERTIES: &[(&str, &str)] = &[
     ("position-area", "none"),
     ("position-try-fallbacks", "none"),
     ("position-try-order", "normal"),
-    ("position-visibility", "anchor-visible"),
+    ("position-visibility", "anchors-visible"),
     ("print-color-adjust", "economy"),
     ("quotes", "auto"),
     ("r", "0px"),

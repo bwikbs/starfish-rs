@@ -22,7 +22,7 @@ use starfish_layout::{
     Dimensions, LayoutBox, Line, Place, Rect, Rects,
     TextMeasurer,
 };
-use starfish_style::{ComputedStyle, PointerEvents, Position, StyledTree, Visibility};
+use starfish_style::{ComputedStyle, PointerEvents, Position, PseudoElement, StyledTree, Visibility};
 
 use super::{wrap_opt, DomState, NodeHandle};
 
@@ -193,7 +193,24 @@ pub(crate) fn used_box(ctx: &mut Context, id: NodeId) -> JsResult<Option<starfis
             border: edges(&d.border),
             auto_min: false,
             inline: matches!(b.kind(), BoxKind::InlineBox | BoxKind::TextRun | BoxKind::LineBox),
+            inset: b.insets(),
         })
+    })
+}
+
+/// E227-M2: the insets of `id`, or a pseudo-element of it, where it is absolutely positioned, and
+/// its style where an anchor places it.
+pub(crate) fn placed_style(ctx: &mut Context, id: NodeId, pseudo: Option<PseudoElement>) -> JsResult<Option<(Option<ComputedStyle>, [f32; 4])>> {
+    let of = match pseudo {
+        Some(side) => BoxStyleRef::Generated { origin: id, side },
+        None => BoxStyleRef::Node(id),
+    };
+    fn find<'a>(b: &'a LayoutBox, of: &BoxStyleRef) -> Option<&'a LayoutBox> {
+        (b.style == *of && b.insets().is_some()).then_some(b).or_else(|| b.children().iter().find_map(|c| find(c, of)))
+    }
+    with_layout(ctx, |root| {
+        let b = find(root.root, &of)?;
+        Some((b.anchored().map(|a| (*a.computed).clone()), b.insets()?))
     })
 }
 
@@ -465,7 +482,8 @@ pub(crate) fn scrollers(ctx: &mut Context, id: NodeId) -> JsResult<Vec<NodeId>> 
             }
         }
         let position = |b: &LayoutBox| b.own_style(styled).map_or(Position::Static, |s| s.position);
-        let Some(mut held) = path.pop().map(position) else { return out };
+        let Some(mut fixed_to) = path.pop() else { return out };
+        let mut held = position(fixed_to);
         // (What the root has holds nothing in the window.)
         for b in path.iter().skip(1).rev() {
             let (absolute, fixed) = b.holds(styled);
@@ -479,8 +497,10 @@ pub(crate) fn scrollers(ctx: &mut Context, id: NodeId) -> JsResult<Vec<NodeId>> 
                 out.push(b.style.node());
             }
             held = position(b);
+            fixed_to = b;
         }
-        if held != Position::Fixed {
+        // (E227-M5: one whose anchor is scrolled goes with that.)
+        if held != Position::Fixed || fixed_to.anchored().is_some_and(|a| a.follows) {
             out.extend(window);
         }
         out
@@ -832,6 +852,10 @@ fn offset_parent(ctx: &mut Context, id: NodeId) -> JsResult<Option<NodeId>> {
             return None;
         }
         let doc = shared.borrow();
+        // E227-M6: what is in the top layer is in the page alone.
+        if doc.is_popover_open(id) || doc.is_modal(id) {
+            return None;
+        }
         let fixed = position(id) == Position::Fixed;
         let mut up = doc.parent(id);
         // E207-M4: `<body>` elements have none, where they are.

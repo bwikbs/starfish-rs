@@ -13,7 +13,9 @@ pub mod model;
 
 pub use color::{split_ws_top, ColorMix, parse_color, serialize_rgba, serialize_specified_color}; // E107-M6
 pub use color::{dark_system_color, parse_wide_color, WideColor}; // E149
+mod anchor;
 mod math;
+pub use anchor::{anchors_seen, has_anchor, replace_anchors, AnchorFn}; // E227-M1
 pub use math::{math_types, media_px, serialize_specified_math}; // E109-M3, E110-M5
 pub mod parser;
 pub use parser::{snap_seen, parse_media_query, parse_scope, register_layer};
@@ -27,6 +29,7 @@ pub mod tokenizer;
 pub use model::{
     font_stretch_keyword, property_name, FaceDescriptors, PREFIXED,
     ColorScheme, Component, Contrast, CounterStyleRule, Declaration,
+    in_position_try, PositionTryRule, // E227-M4
     FontFaceRule, FontFaceStyle, FontSrc, Gate, Import, Keyframe, KeyframesRule, LayerBlock, MediaBlock,
     MediaCondition, MediaFeature, MediaQuery, MediaType, Orientation, PointerKind, PropertyRule, RangeAxis,
     RangeBound, RangeFeature, Rgba, Rule, Scope, SheetId, Stylesheet,

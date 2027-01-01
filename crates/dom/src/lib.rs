@@ -500,6 +500,12 @@ pub struct Document {
     /// (via `showPopover`/`togglePopover`). Read by the `:popover-open` matcher.
     /// Kept off the node arena so it never pollutes attribute serialization.
     popover_open: std::collections::HashSet<NodeId>,
+    /// E227-M6: see `implicit_anchor`.
+    sources: std::collections::HashMap<NodeId, NodeId>,
+    /// E227-M5: what layout keeps from one frame for the next ones, and how far the window is
+    /// scrolled. (The document stays the same version.)
+    pub layout_memory: std::cell::RefCell<Option<std::rc::Rc<dyn std::any::Any>>>,
+    pub window_scroll: std::cell::Cell<(f32, f32)>,
     /// E108-M5: the modal dialogs in the top layer, the topmost last.
     top_layer: Vec<NodeId>,
     /// E37-M2: per-element scroll offset (x = scrollLeft, y = scrollTop), set via
@@ -648,6 +654,9 @@ impl Document {
             shadow_version: 0,
             template_contents: std::collections::HashMap::new(),
             popover_open: std::collections::HashSet::new(),
+            sources: std::collections::HashMap::new(),
+            layout_memory: Default::default(),
+            window_scroll: Default::default(),
             top_layer: Vec::new(), // E108-M5
             scroll_offsets: std::collections::HashMap::new(),
             scroll_directions: std::collections::HashMap::new(),
@@ -972,6 +981,9 @@ impl Document {
             shadow_version,
             template_contents,
             popover_open,
+            sources,
+            layout_memory,
+            window_scroll,
             top_layer,
             scroll_offsets,
             scroll_directions,
@@ -1017,6 +1029,9 @@ impl Document {
         *shadow_version = src.shadow_version;
         set(template_contents, &src.template_contents);
         set(popover_open, &src.popover_open);
+        sources.clone_from(&src.sources);
+        layout_memory.clone_from(&src.layout_memory);
+        window_scroll.clone_from(&src.window_scroll);
         set(top_layer, &src.top_layer);
         set(scroll_offsets, &src.scroll_offsets);
         set(scroll_directions, &src.scroll_directions);
@@ -2106,6 +2121,19 @@ impl Document {
             return self.parent(parent);
         }
         self.assigned_slot(n).or(Some(parent))
+    }
+
+    /// E227-M6: the element a popover was opened from.
+    pub fn implicit_anchor(&self, n: NodeId) -> Option<NodeId> {
+        self.sources.get(&n).copied()
+    }
+
+    /// E227-M6: see `implicit_anchor`.
+    pub fn set_implicit_anchor(&mut self, n: NodeId, source: Option<NodeId>) {
+        match source {
+            Some(source) => self.sources.insert(n, source),
+            None => self.sources.remove(&n),
+        };
     }
 
     /// The shadow root attached to `host`, if any.

@@ -68,6 +68,8 @@ pub struct Stylesheet {
     // E42-M3: captured `@counter-style` rules in source order. The last rule
     // for a given name wins. Empty on pages without `@counter-style`.
     pub counter_style_rules: Vec<CounterStyleRule>,
+    /// E227-M4: the `@position-try` rules, in the same way.
+    pub position_try_rules: Vec<PositionTryRule>,
 }
 
 impl Stylesheet {
@@ -326,6 +328,24 @@ pub struct Scope {
 /// document says. `None`: it has none, as an adopted one.
 pub type Owner = Rc<Cell<Option<u32>>>;
 
+/// E227-M4: a `@position-try` rule with the declarations it takes.
+#[derive(Debug)]
+pub struct PositionTryRule {
+    /// With the leading `--`.
+    pub name: String,
+    pub declarations: Vec<Declaration>,
+}
+
+/// Whether a `@position-try` takes a declaration of `name` (CSS Anchor Positioning 1 §6.3).
+pub fn in_position_try(name: &str) -> bool {
+    let size = name.strip_prefix("min-").or(name.strip_prefix("max-")).unwrap_or(name);
+    matches!(size, "width" | "height" | "inline-size" | "block-size")
+        || matches!(name, "top" | "right" | "bottom" | "left" | "inset" | "margin" | "position-area" | "position-anchor")
+        || matches!(name, "align-self" | "justify-self" | "place-self")
+        || name.starts_with("inset-")
+        || name.starts_with("margin-") && name != "margin-trim"
+}
+
 /// A captured `@property` registration (E30-M1): a typed custom property with a
 /// declared syntax, inheritance flag, and initial value.
 #[derive(Debug)]
@@ -489,7 +509,7 @@ pub fn property_name(name: &str) -> String {
 }
 
 /// A single `name: value` (possibly `!important`) declaration.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Declaration {
     /// Property name. Lowercased for normal properties (`"color"`); custom
     /// properties (`--*`) keep their original case (they are case-sensitive).
@@ -500,7 +520,7 @@ pub struct Declaration {
 }
 
 /// A declaration value: the verbatim text plus a best-effort typed split.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Value {
     /// The value verbatim — trimmed, comments stripped, `!important` removed.
     /// The source of truth.

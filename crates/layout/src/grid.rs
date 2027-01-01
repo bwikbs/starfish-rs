@@ -12,7 +12,7 @@ use std::borrow::Cow;
 
 use starfish_dom::Document;
 use starfish_style::{
-    AlignItems, AlignSelf, AutoRepeatKind, ComputedStyle, ContentSize, GridAutoRepeat, GridLine, GridPlacement,
+    AlignItems, AlignSelf, AutoRepeatKind, ComputedStyle, ContentSize, Direction, GridAutoRepeat, GridLine, GridPlacement,
     Display, LineName, ListPart, NamedLine, SubgridLines, WritingMode,
     JustifyContent, Length, MinMaxSize, StyledTree, TrackSize,
 };
@@ -236,6 +236,16 @@ impl Axes {
         Axes { far: if vertical { [s.writing_mode.from_right(), lines] } else { [lines, s.writing_mode == WritingMode::Parallel(true)] }, vertical }
     }
 
+    /// E227-M2: some writing mode and direction with these axes.
+    pub(crate) fn lines(self) -> (WritingMode, Direction) {
+        let rtl = |far: bool| if far { Direction::Rtl } else { Direction::Ltr };
+        match (self.vertical, self.far[0]) {
+            (false, far) => (WritingMode::HorizontalTb, rtl(far)),
+            (true, true) => (WritingMode::VerticalRl, rtl(self.far[1])),
+            (true, false) => (WritingMode::VerticalLr, rtl(self.far[1])),
+        }
+    }
+
     /// E207-M1: where what is in the box starts: also as `row-reverse` and `wrap-reverse`
     /// turn it.
     pub(crate) fn of_content(s: &ComputedStyle) -> Axes {
@@ -269,7 +279,7 @@ fn axis_offset(align: AlignItems, area: f32, outer: f32) -> f32 {
     let free = area - outer;
     match align {
         AlignItems::FlexEnd | AlignItems::LastBaseline => free,
-        AlignItems::Center => free / 2.0,
+        AlignItems::Center | AlignItems::AnchorCenter => free / 2.0,
         AlignItems::SafeEnd => free.max(0.0), // E132-M2
         AlignItems::SafeCenter => free.max(0.0) / 2.0,
         _ => 0.0,

@@ -8,7 +8,12 @@ use starfish_dom::{Document, NodeId};
 use std::collections::HashMap;
 
 use crate::properties::{as_length_no_auto, substitute_vars};
-use crate::{ComputedStyle, ContainerType, Length, StyledTree, Viewport};
+use crate::anchor::{Asked, TryOption};
+use crate::{ComputedStyle, ContainerType, Direction, Length, StyledTree, Viewport, WritingMode};
+
+/// E227-M6: how a box of `container-type: anchored` is placed: by which of its
+/// `position-try-fallbacks`, in a containing block with which lines.
+pub type Placed = Option<(TryOption, (WritingMode, Direction))>;
 
 /// What is measured of the query containers: the sizes of their content boxes, and
 /// (E225-M1) how those of `container-type: scroll-state` scroll or stick.
@@ -16,11 +21,12 @@ use crate::{ComputedStyle, ContainerType, Length, StyledTree, Viewport};
 pub struct Containers {
     pub sizes: HashMap<NodeId, (f32, f32)>,
     pub scroll: HashMap<NodeId, ScrollState>,
+    pub anchored: HashMap<NodeId, Placed>,
 }
 
 impl From<HashMap<NodeId, (f32, f32)>> for Containers {
     fn from(sizes: HashMap<NodeId, (f32, f32)>) -> Self {
-        Containers { sizes, scroll: HashMap::new() }
+        Containers { sizes, ..Containers::default() }
     }
 }
 
@@ -77,7 +83,7 @@ impl<'a> Around<'a> {
         let nodes = std::iter::successors(self.from, move |&n| self.doc.flat_parent(n));
         nodes.filter_map(move |node| {
             let style = self.tree.styles.get(&node)?;
-            let Containers { sizes, scroll } = &self.tree.containers;
+            let Containers { sizes, scroll, .. } = &self.tree.containers;
             let scroll = scroll.get(&node).copied().unwrap_or_default();
             Some(Container { node, style, size: sizes.get(&node).copied(), scroll })
         })
@@ -129,6 +135,7 @@ impl<'a> Around<'a> {
                 && (inline || !needs.inline)
                 && (block || !needs.block)
                 && (c.style.container_scroll || !needs.scroll)
+                && (c.style.container_anchored || !needs.anchored)
         });
         let Some(c) = found else { return false };
         q.condition.as_ref().is_none_or(|q| self.known(q, &c) == Some(true))
@@ -147,10 +154,11 @@ impl<'a> Around<'a> {
             Not(q) => self.known(q, c).map(|ok| !ok),
             All(list) => decided(list, false),
             Any(list) => decided(list, true),
-            Group(q) | StyleFunction(q) | ScrollFunction(q) => self.known(q, c),
+            Group(q) | StyleFunction(q) | ScrollFunction(q) | AnchoredFunction(q) => self.known(q, c),
             Size(f) => self.size(f, c),
             Style(f) => self.style(f, c),
             Scroll(f) => Some(scroll(f, c)),
+            Anchored(f) => self.anchored(f, c),
             Unknown(_) => None,
         }
     }
@@ -194,6 +202,23 @@ impl<'a> Around<'a> {
             _ => Comparison::Equal,
         };
         Some(compare(&values?, &f.ops, is))
+    }
+
+    /// E227-M6: of how `c` is placed.
+    fn anchored(self, f: &ContainerFeature, c: &Container) -> Option<bool> {
+        let placed = self.tree.containers.anchored.get(&c.node)?;
+        let Some(asked) = f.terms.get(1) else { return Some(placed.is_some()) };
+        let own = (c.style.writing_mode, c.style.direction);
+        Some(match (crate::anchor::asked(asked)?, placed) {
+            (None, _) | (_, None) => asked == "none" && placed.is_none(),
+            (Some(Asked::Area(areas)), Some((TryOption::Area(is), around))) => {
+                let (is, [a, b]) = (is.tracks(*around, own), areas.map(|a| a.tracks(*around, own)));
+                // (`any` is the axis on which they are not the same.)
+                (0..2).all(|i| a[i] != b[i] || a[i] == is[i])
+            }
+            (Some(Asked::Rule(asked)), Some((is, _))) => asked == *is,
+            _ => false,
+        })
     }
 
     /// Of the custom properties of `c`.
@@ -370,6 +395,7 @@ struct Needs {
     inline: bool,
     block: bool,
     scroll: bool,
+    anchored: bool,
     unknown: bool,
 }
 
@@ -393,8 +419,12 @@ impl Needs {
             }
             Style(_) => {}
             Scroll(_) => self.scroll = true,
+            Anchored(f) => {
+                self.anchored = true;
+                self.unknown |= f.terms.get(1).is_some_and(|v| crate::anchor::asked(v).is_none());
+            }
             // (Whatever is unknown in there.)
-            StyleFunction(q) | ScrollFunction(q) => self.collect(q),
+            StyleFunction(q) | ScrollFunction(q) | AnchoredFunction(q) => self.collect(q),
             Unknown(_) => self.unknown = true,
         }
     }

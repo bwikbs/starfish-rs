@@ -10,7 +10,7 @@ use crate::space::{SpaceFn, TransformBox}; // E148-M1
 use crate::grid;
 use crate::computed::{ShapeCmd, ShapeControl, ShapeFrom, ShapeKind}; // E138-M4
 use crate::computed::{
-    ContentSize, FitTolerance, LanesDirection, AlignItems, AlignSelf, AnchorData, AnchorDim, AnchorSide, AnchorSideKw, AnchorSizeRef, AreaBand, PositionArea, AnimDirection, AnimFillMode, Animation, BackgroundLayer, BackgroundLists, BgAttachment,
+    ContentSize, FitTolerance, LanesDirection, AlignItems, AlignSelf, AnimDirection, AnimFillMode, Animation, BackgroundLayer, BackgroundLists, BgAttachment,
     BgGeometryBox, Break,
     BgImage,
     BgRepeat, BgSize, BgSizeAxis, BlendMode, BorderCollapse, BorderImage, BorderImageRepeat,
@@ -547,6 +547,13 @@ pub(crate) fn apply_declaration(
     let vp = ctx.viewport;
     let u = grid::Units { em: em_basis, rem, vp }; // E108-M7
 
+    // E227-M1
+    let asks = comps.iter().any(|c| matches!(c, Component::Function { name, raw_args } if crate::anchor::asks(name, raw_args)));
+    let text = || crate::serialize::components(comps);
+    if crate::anchor::defer(style, &decl.name, text, asks) || crate::anchor::apply(style, &decl.name, text) {
+        return false;
+    }
+
     // E200-M1
     crate::kept::apply(style, &decl.name, comps, &|c| as_length(c, em_basis, rem, vp));
 
@@ -614,8 +621,8 @@ pub(crate) fn apply_declaration(
                 style.webkit_box = webkit.is_some();
             }
         }
-        "width" => set_size(comps, em_basis, rem, vp, style, false),
-        "height" => set_size(comps, em_basis, rem, vp, style, true),
+        "width" => set_sizing(comps, em_basis, rem, vp, &mut style.width),
+        "height" => set_sizing(comps, em_basis, rem, vp, &mut style.height),
 
         // box-sizing + min/max sizing (E13-M1).
         "box-sizing" => {
@@ -1266,7 +1273,7 @@ pub(crate) fn apply_declaration(
 
         // container queries (E25-M1)
         "container-type" => {
-            (style.container_type, style.container_scroll) = container_type_of(comps);
+            (style.container_type, style.container_scroll, style.container_anchored) = container_type_of(comps);
         }
         "container-name" => {
             style.container_name = container_name_of(comps);
@@ -1403,9 +1410,6 @@ pub(crate) fn apply_declaration(
         "inset" => {
             if let Some(sides) = shorthand_lengths(comps, em_basis, rem, vp, false) {
                 [style.top, style.right, style.bottom, style.left] = sides;
-                if let Some(a) = style.anchor.as_mut() {
-                    a.sides = Default::default();
-                }
             }
         }
         // E107-M5: per-corner radii, physical and flow-relative.
@@ -1772,64 +1776,10 @@ pub(crate) fn apply_declaration(
                 style.scroll_inset.get_or_insert_with(Default::default).margin = sides;
             }
         }
-        "top" => set_inset(comps, em_basis, rem, vp, style, 0),
-        "right" => set_inset(comps, em_basis, rem, vp, style, 1),
-        "bottom" => set_inset(comps, em_basis, rem, vp, style, 2),
-        "left" => set_inset(comps, em_basis, rem, vp, style, 3),
-
-        // CSS Anchor Positioning (E71-M1).
-        "anchor-name" => {
-            if let Some(name) = parse_dashed_ident(comps) {
-                anchor_mut(style).name = Some(name);
-            } else if matches!(comps, [Component::Keyword(k)] if k.eq_ignore_ascii_case("none")) {
-                if let Some(a) = style.anchor.as_mut() {
-                    a.name = None;
-                }
-            }
-        }
-        "position-anchor" => {
-            if let Some(name) = parse_dashed_ident(comps) {
-                anchor_mut(style).default_anchor = Some(name);
-            }
-        }
-        // `inset-area` is the legacy name for `position-area` (E71-M3).
-        "position-area" | "inset-area" => {
-            if matches!(comps, [Component::Keyword(k)] if k.eq_ignore_ascii_case("none")) {
-                if let Some(a) = style.anchor.as_mut() {
-                    a.position_area = None;
-                }
-            } else if let Some(pa) = parse_position_area(comps) {
-                anchor_mut(style).position_area = Some(pa);
-            }
-        }
-        // `position-try` / `position-try-fallbacks` (E71-M3, MVP): recognise the
-        // `flip-block`/`flip-inline` keywords → enable flip-on-overflow. `none`
-        // disables. Any other fallback list value is ignored.
-        "position-try" | "position-try-fallbacks" => {
-            let mut block = false;
-            let mut inline = false;
-            let mut none = false;
-            for c in comps {
-                if let Component::Keyword(k) = c {
-                    match k.to_ascii_lowercase().as_str() {
-                        "flip-block" => block = true,
-                        "flip-inline" => inline = true,
-                        "none" => none = true,
-                        _ => {}
-                    }
-                }
-            }
-            if none {
-                if let Some(a) = style.anchor.as_mut() {
-                    a.try_flip_block = false;
-                    a.try_flip_inline = false;
-                }
-            } else if block || inline {
-                let a = anchor_mut(style);
-                a.try_flip_block = block;
-                a.try_flip_inline = inline;
-            }
-        }
+        "top" => set_len(comps, em_basis, rem, vp, &mut style.top),
+        "right" => set_len(comps, em_basis, rem, vp, &mut style.right),
+        "bottom" => set_len(comps, em_basis, rem, vp, &mut style.bottom),
+        "left" => set_len(comps, em_basis, rem, vp, &mut style.left),
 
         "flex-direction" => {
             if let Some(d) = flex_direction_of(comps) {
@@ -2517,6 +2467,7 @@ fn copy_extra(dst: &mut ComputedStyle, src: &ComputedStyle, tags: &[[u8; 4]]) {
 // `transition-*` …) are not in the table — see the
 // `css_wide_table_covers_apply_declaration` test for the exact list.
 pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: &str) -> bool {
+    crate::anchor::copy(dst, src, name); // E227-M1
     // Plain fields.
     macro_rules! c {
         ($($($p:ident).+),+) => {{ $(dst.$($p).+.clone_from(&src.$($p).+);)+ }};
@@ -2576,14 +2527,8 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
             ) = keep;
         }
         "display" => c!(display, grid_lanes, list_item, ruby, webkit_box),
-        "width" => {
-            c!(width);
-            b!(anchor: size_w);
-        }
-        "height" => {
-            c!(height);
-            b!(anchor: size_h);
-        }
+        "width" => c!(width),
+        "height" => c!(height),
         "box-sizing" => c!(box_sizing),
         "vertical-align" => c!(vertical_align),
         "aspect-ratio" => c!(aspect_ratio, aspect_ratio_auto),
@@ -2723,9 +2668,9 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "transform-box" => b!(space: transform_box),
         "writing-mode" => c!(writing_mode),
         "text-orientation" => c!(text_orientation),
-        "container-type" => c!(container_type, container_scroll),
+        "container-type" => c!(container_type, container_scroll, container_anchored),
         "container-name" => c!(container_name),
-        "container" => c!(container_type, container_scroll, container_name),
+        "container" => c!(container_type, container_scroll, container_anchored, container_name),
         "content-visibility" => c!(content_visibility),
         "contain" => c!(contain_size, contain_inline_size, contain_layout, contain_paint, contain_style),
         "clip-path" => c!(clip_path, clip_geometry_box),
@@ -2776,10 +2721,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "max-inline-size" => size!(Max, true),
         "max-block-size" => size!(Max, false),
         // E107-M5
-        "inset" => {
-            c!(top, right, bottom, left);
-            b!(anchor: sides);
-        }
+        "inset" => c!(top, right, bottom, left),
         "border-top-left-radius" => copy_corner(dst, src, 0),
         "border-top-right-radius" => copy_corner(dst, src, 1),
         "border-bottom-right-radius" => copy_corner(dst, src, 2),
@@ -2856,29 +2798,13 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "scroll-margin-bottom" => b!(scroll_inset: margin[2]),
         "scroll-margin-left" => b!(scroll_inset: margin[3]),
         "scroll-margin" => b!(scroll_inset: margin),
-        "top" => {
-            c!(top);
-            b!(anchor: sides[0]);
-        }
-        "right" => {
-            c!(right);
-            b!(anchor: sides[1]);
-        }
-        "bottom" => {
-            c!(bottom);
-            b!(anchor: sides[2]);
-        }
-        "left" => {
-            c!(left);
-            b!(anchor: sides[3]);
-        }
-        "anchor-name" => b!(anchor: name),
-        "position-anchor" => b!(anchor: default_anchor),
-        "position-area" | "inset-area" => b!(anchor: position_area),
-        "position-try" | "position-try-fallbacks" => {
-            b!(anchor: try_flip_block);
-            b!(anchor: try_flip_inline);
-        }
+        "top" => c!(top),
+        "right" => c!(right),
+        "bottom" => c!(bottom),
+        "left" => c!(left),
+        // (`anchor::copy` has done it.)
+        "anchor-name" | "anchor-scope" | "position-anchor" | "position-area" | "inset-area" | "position-try"
+        | "position-try-fallbacks" | "position-try-order" | "position-visibility" => {}
         "flex-direction" => c!(flex_direction),
         "flex-wrap" => c!(flex_wrap),
         "flex-flow" => c!(flex_direction, flex_wrap), // E107-M5
@@ -6031,6 +5957,7 @@ fn align_items_of(comps: &[Component], justify: bool) -> Option<AlignItems> {
             "center" => Some(AlignItems::Center),
             "self-start" => Some(AlignItems::SelfStart),
             "self-end" => Some(AlignItems::SelfEnd),
+            "anchor-center" => Some(AlignItems::AnchorCenter),
             "left" if justify => Some(AlignItems::Left),
             "right" if justify => Some(AlignItems::Right),
             "baseline" => Some(AlignItems::Baseline),
@@ -6064,6 +5991,7 @@ fn align_self_of(comps: &[Component], justify: bool) -> Option<AlignSelf> {
             "center" => Some(AlignSelf::Center),
             "self-start" => Some(AlignSelf::SelfStart),
             "self-end" => Some(AlignSelf::SelfEnd),
+            "anchor-center" => Some(AlignSelf::AnchorCenter),
             "left" if justify => Some(AlignSelf::Left),
             "right" if justify => Some(AlignSelf::Right),
             "baseline" => Some(AlignSelf::Baseline),
@@ -6087,7 +6015,7 @@ fn overflow_position(comps: &[Component]) -> (bool, &[Component]) {
     match comps {
         [Component::Keyword(k), Component::Keyword(p)]
             if (k.eq_ignore_ascii_case("safe") || k.eq_ignore_ascii_case("unsafe"))
-                && ["center", "start", "end", "self-start", "self-end", "flex-start", "flex-end", "left", "right"]
+                && ["center", "start", "end", "self-start", "self-end", "flex-start", "flex-end", "left", "right", "anchor-center"]
                     .iter()
                     .any(|w| p.eq_ignore_ascii_case(w)) =>
         {
@@ -6743,15 +6671,16 @@ fn writing_mode_of(comps: &[Component]) -> Option<WritingMode> {
     }
 }
 
-/// `container-type` (E25-M1); E225-M1: and whether `scroll-state` is in it.
-fn container_type_of(comps: &[Component]) -> (ContainerType, bool) {
+/// `container-type` (E25-M1); E225-M1: and whether `scroll-state` and
+/// (E227-M6) `anchored` are in it.
+fn container_type_of(comps: &[Component]) -> (ContainerType, bool, bool) {
     let has = |word: &str| comps.iter().any(|c| is_kw(c, word));
     let size = match (has("size"), has("inline-size")) {
         (true, _) => ContainerType::Size,
         (_, true) => ContainerType::InlineSize,
         _ => ContainerType::Normal,
     };
-    (size, has("scroll-state"))
+    (size, has("scroll-state"), has("anchored"))
 }
 
 /// `container-name` (E25-M1): the names with spaces between, or `None` for
@@ -6774,7 +6703,7 @@ fn apply_container_shorthand(style: &mut ComputedStyle, comps: &[Component]) {
         None => (comps, &[][..]),
     };
     style.container_name = container_name_of(name_part);
-    (style.container_type, style.container_scroll) = container_type_of(type_part);
+    (style.container_type, style.container_scroll, style.container_anchored) = container_type_of(type_part);
 }
 
 // --- E25-M3: place-* shorthands ---
@@ -6863,6 +6792,11 @@ enum SizeKind {
 /// Map a flow-relative side (inline/block × start/end) to a physical side for
 /// the element's writing-mode + direction (E25-M2). Only horizontal-tb +
 /// vertical-rl/lr are modeled.
+/// E227-M1: 0 to 3: the top, right, bottom or left.
+pub fn side_of(mode: WritingMode, direction: Direction, inline: bool, start: bool) -> usize {
+    map_side(mode, direction, inline, start) as usize
+}
+
 fn map_side(wm: WritingMode, dir: Direction, inline_axis: bool, start: bool) -> Phys {
     if inline_axis {
         // `start` at the low-coordinate side (Left/Top)?
@@ -8419,231 +8353,6 @@ fn offset_mut(style: &mut ComputedStyle) -> &mut OffsetPath {
         .get_or_insert_with(|| Box::new(OffsetPath::default()))
 }
 
-/// E71-M1: lazily create the boxed `AnchorData` so `anchor-name`,
-/// `position-anchor`, and the `anchor()` insets all build one shared
-/// `Option<Box<AnchorData>>`.
-fn anchor_mut(style: &mut ComputedStyle) -> &mut AnchorData {
-    style
-        .anchor
-        .get_or_insert_with(|| Box::new(AnchorData::default()))
-}
-
-/// E71-M2: parse `position-area: <1-2 keywords>` into row/col bands. Rows
-/// `top→Start, center→Center, bottom→End`; cols `left→Start, center→Center,
-/// right→End`; logical `start→Start, end→End`. One physical keyword sets only
-/// its axis (the other defaults to `Center`); `center` ⇒ both `Center`. Returns
-/// `None` if no keyword maps. `span-*` / unknown keywords are ignored.
-fn parse_position_area(comps: &[Component]) -> Option<PositionArea> {
-    // Classified keyword: which axis it pins, and to which band.
-    enum K {
-        Row(AreaBand),
-        Col(AreaBand),
-        Both(AreaBand), // center / logical start|end (ambiguous axis)
-    }
-    let classify = |k: &str| -> Option<K> {
-        match k.to_ascii_lowercase().as_str() {
-            "top" => Some(K::Row(AreaBand::Start)),
-            "bottom" => Some(K::Row(AreaBand::End)),
-            "left" => Some(K::Col(AreaBand::Start)),
-            "right" => Some(K::Col(AreaBand::End)),
-            "center" => Some(K::Both(AreaBand::Center)),
-            "start" | "self-start" => Some(K::Both(AreaBand::Start)),
-            "end" | "self-end" => Some(K::Both(AreaBand::End)),
-            _ => None,
-        }
-    };
-    let mut row: Option<AreaBand> = None;
-    let mut col: Option<AreaBand> = None;
-    let mut both: Vec<AreaBand> = Vec::new();
-    let mut any = false;
-    for c in comps {
-        let Component::Keyword(k) = c else { continue };
-        match classify(k) {
-            Some(K::Row(b)) => {
-                row = Some(b);
-                any = true;
-            }
-            Some(K::Col(b)) => {
-                col = Some(b);
-                any = true;
-            }
-            Some(K::Both(b)) => {
-                both.push(b);
-                any = true;
-            }
-            None => {}
-        }
-    }
-    if !any {
-        return None;
-    }
-    // Assign ambiguous (logical/center) keywords to whichever axis is still
-    // free: first to row, then to col (block-then-inline order).
-    for b in both {
-        if row.is_none() {
-            row = Some(b);
-        } else if col.is_none() {
-            col = Some(b);
-        }
-    }
-    Some(PositionArea {
-        row: row.unwrap_or(AreaBand::Center),
-        col: col.unwrap_or(AreaBand::Center),
-    })
-}
-
-/// E71-M1: parse a single dashed-ident (`--x`) from a component slice. Returns
-/// `None` for `none`/anything else. Used by `anchor-name`/`position-anchor`.
-fn parse_dashed_ident(comps: &[Component]) -> Option<String> {
-    match comps {
-        [Component::Keyword(k)] if k.starts_with("--") => Some(k.clone()),
-        _ => None,
-    }
-}
-
-/// E71-M1: parse an `anchor(<name>? <side>)` inset value. The raw_args are
-/// whitespace-split: an optional leading `--name` dashed-ident, then a side
-/// keyword or a `<percentage>`. Returns `None` if no valid side was found.
-fn parse_anchor_side(raw_args: &str) -> Option<AnchorSide> {
-    let mut toks = raw_args.split_whitespace();
-    let mut first = toks.next()?;
-    let mut anchor = None;
-    if first.starts_with("--") {
-        anchor = Some(first.to_string());
-        first = toks.next()?;
-    }
-    let side = match first.to_ascii_lowercase().as_str() {
-        "top" => AnchorSideKw::Top,
-        "right" => AnchorSideKw::Right,
-        "bottom" => AnchorSideKw::Bottom,
-        "left" => AnchorSideKw::Left,
-        "center" => AnchorSideKw::Center,
-        "start" => AnchorSideKw::Start,
-        "end" => AnchorSideKw::End,
-        s if s.ends_with('%') => AnchorSideKw::Percent(s.trim_end_matches('%').parse().ok()?),
-        _ => return None,
-    };
-    Some(AnchorSide { anchor, side })
-}
-
-/// E71-M3: parse an `anchor-size(<name>? <dim>?)` value. `raw_args` is
-/// whitespace-split: an optional leading `--name`, then an optional dimension
-/// keyword. `default_dim` is used when the dim is omitted (`Width` for the
-/// `width` property, `Height` for `height`). Returns `None` if a non-name,
-/// non-dim token is present.
-fn parse_anchor_size(raw_args: &str, default_dim: AnchorDim) -> Option<AnchorSizeRef> {
-    let mut anchor = None;
-    let mut dim = None;
-    for tok in raw_args.split_whitespace() {
-        if tok.starts_with("--") {
-            anchor = Some(tok.to_string());
-            continue;
-        }
-        let d = match tok.to_ascii_lowercase().as_str() {
-            "width" => AnchorDim::Width,
-            "height" => AnchorDim::Height,
-            "block" => AnchorDim::Block,
-            "inline" => AnchorDim::Inline,
-            "self-block" => AnchorDim::SelfBlock,
-            "self-inline" => AnchorDim::SelfInline,
-            _ => return None,
-        };
-        dim = Some(d);
-    }
-    Some(AnchorSizeRef {
-        anchor,
-        dim: dim.unwrap_or(default_dim),
-    })
-}
-
-/// E71-M3: handle a `width`/`height` value that may be an `anchor-size()`
-/// function. `is_height` selects the field and the default dimension. When an
-/// `anchor-size()` is found, store the `AnchorSizeRef` and leave the `Length` as
-/// `Auto`; otherwise parse the `Length` as usual AND clear the stored ref (so a
-/// later non-anchor value overrides).
-fn set_size(
-    comps: &[Component],
-    em_basis: f32,
-    rem: f32,
-    vp: Viewport,
-    style: &mut ComputedStyle,
-    is_height: bool,
-) {
-    if let [Component::Function { name, raw_args }] = comps {
-        if name.eq_ignore_ascii_case("anchor-size") {
-            let default_dim = if is_height {
-                AnchorDim::Height
-            } else {
-                AnchorDim::Width
-            };
-            if let Some(r) = parse_anchor_size(raw_args, default_dim) {
-                let a = anchor_mut(style);
-                if is_height {
-                    a.size_h = Some(r);
-                    style.height = Length::Auto;
-                } else {
-                    a.size_w = Some(r);
-                    style.width = Length::Auto;
-                }
-                return;
-            }
-        }
-    }
-    let slot = if is_height {
-        &mut style.height
-    } else {
-        &mut style.width
-    };
-    set_sizing(comps, em_basis, rem, vp, slot);
-    if let Some(a) = style.anchor.as_mut() {
-        if is_height {
-            a.size_h = None;
-        } else {
-            a.size_w = None;
-        }
-    }
-}
-
-/// E71-M1: handle a `top`/`right`/`bottom`/`left` inset whose value may be an
-/// `anchor()` function. `idx` is the side index (top=0,right=1,bottom=2,left=3)
-/// and `len` is the target `Length` field. If an `anchor()` is found, store the
-/// `AnchorSide` and leave the `Length` as `Auto`; otherwise parse the `Length`
-/// as usual AND clear `sides[idx]` (so a later non-anchor value overrides).
-fn set_inset(
-    comps: &[Component],
-    em_basis: f32,
-    rem: f32,
-    vp: Viewport,
-    style: &mut ComputedStyle,
-    idx: usize,
-) {
-    if let [Component::Function { name, raw_args }] = comps {
-        if name.eq_ignore_ascii_case("anchor") {
-            if let Some(side) = parse_anchor_side(raw_args) {
-                anchor_mut(style).sides[idx] = Some(side);
-                let len = match idx {
-                    0 => &mut style.top,
-                    1 => &mut style.right,
-                    2 => &mut style.bottom,
-                    _ => &mut style.left,
-                };
-                *len = Length::Auto;
-                return;
-            }
-        }
-    }
-    let len = match idx {
-        0 => &mut style.top,
-        1 => &mut style.right,
-        2 => &mut style.bottom,
-        _ => &mut style.left,
-    };
-    set_len(comps, em_basis, rem, vp, len);
-    if let Some(a) = style.anchor.as_mut() {
-        a.sides[idx] = None;
-    }
-}
-
 /// E69-M1/M3: parse an `<offset-path>` value: `none` | `path(...)` |
 /// `ray(<angle>)` | `circle()/ellipse()/inset()/polygon()`. Returns `None` if
 /// nothing matched (so a malformed value leaves the current value untouched).
@@ -9294,160 +9003,6 @@ mod e56m3_tests {
     }
 }
 
-// E71-M1: CSS Anchor Positioning parse ------------------------------------
-#[cfg(test)]
-mod e71m1_tests {
-    use super::*;
-    use std::collections::HashMap;
-
-    fn apply(prop: &str, value: &str) -> ComputedStyle {
-        let decl = Declaration {
-            name: prop.to_string(),
-            value: starfish_css::Value {
-                raw: value.to_string(),
-                components: parse_component_values(value),
-            },
-            important: false,
-        };
-        let no_counter_styles = HashMap::new();
-        let ctx = EmContext {
-            parent_font_size: 16.0,
-            root_font_size: 16.0,
-            viewport: Viewport::from_width(800.0),
-            counter_styles: &no_counter_styles,
-        };
-        let mut style = ComputedStyle::initial();
-        apply_declaration(&mut style, &decl, ctx, &Default::default());
-        style
-    }
-
-    #[test]
-    fn anchor_name_stores_with_dashes() {
-        let s = apply("anchor-name", "--a");
-        assert_eq!(s.anchor.as_ref().unwrap().name.as_deref(), Some("--a"));
-    }
-
-    #[test]
-    fn top_anchor_function_parses_side() {
-        let s = apply("top", "anchor(--a bottom)");
-        let side = s.anchor.as_ref().unwrap().sides[0].as_ref().unwrap();
-        assert_eq!(side.anchor.as_deref(), Some("--a"));
-        assert_eq!(side.side, AnchorSideKw::Bottom);
-        // The Length inset is left Auto so the normal path doesn't fight it.
-        assert_eq!(s.top, Length::Auto);
-    }
-
-    #[test]
-    fn plain_top_leaves_anchor_side_none() {
-        let s = apply("top", "10px");
-        // No AnchorData created at all for a plain inset.
-        assert!(s.anchor.is_none());
-        assert_eq!(s.top, Length::Px(10.0));
-    }
-
-    #[test]
-    fn position_anchor_default() {
-        let s = apply("position-anchor", "--ref");
-        assert_eq!(
-            s.anchor.as_ref().unwrap().default_anchor.as_deref(),
-            Some("--ref")
-        );
-    }
-
-    #[test]
-    fn position_area_two_keywords() {
-        let s = apply("position-area", "top center");
-        let pa = s.anchor.as_ref().unwrap().position_area.unwrap();
-        assert_eq!(pa.row, AreaBand::Start);
-        assert_eq!(pa.col, AreaBand::Center);
-
-        let s = apply("position-area", "bottom right");
-        let pa = s.anchor.as_ref().unwrap().position_area.unwrap();
-        assert_eq!(pa.row, AreaBand::End);
-        assert_eq!(pa.col, AreaBand::End);
-    }
-
-    #[test]
-    fn position_area_single_keyword() {
-        let s = apply("position-area", "center");
-        let pa = s.anchor.as_ref().unwrap().position_area.unwrap();
-        assert_eq!(pa.row, AreaBand::Center);
-        assert_eq!(pa.col, AreaBand::Center);
-
-        // single physical keyword pins one axis, other defaults to Center.
-        let s = apply("position-area", "left");
-        let pa = s.anchor.as_ref().unwrap().position_area.unwrap();
-        assert_eq!(pa.row, AreaBand::Center);
-        assert_eq!(pa.col, AreaBand::Start);
-    }
-
-    // --- E71-M3: anchor-size() / inset-area / position-try ---
-
-    #[test]
-    fn anchor_size_width_stores_ref() {
-        let s = apply("width", "anchor-size(--a height)");
-        let r = s.anchor.as_ref().unwrap().size_w.as_ref().unwrap();
-        assert_eq!(r.anchor.as_deref(), Some("--a"));
-        assert_eq!(r.dim, AnchorDim::Height);
-        // width Length left as Auto so layout uses the anchor dimension.
-        assert_eq!(s.width, Length::Auto);
-        assert!(s.anchor.as_ref().unwrap().size_h.is_none());
-    }
-
-    #[test]
-    fn anchor_size_height_default_dim() {
-        // omitted dim on the height property defaults to Height.
-        let s = apply("height", "anchor-size(--a)");
-        let r = s.anchor.as_ref().unwrap().size_h.as_ref().unwrap();
-        assert_eq!(r.anchor.as_deref(), Some("--a"));
-        assert_eq!(r.dim, AnchorDim::Height);
-        assert_eq!(s.height, Length::Auto);
-    }
-
-    #[test]
-    fn anchor_size_no_name_uses_default_anchor() {
-        let s = apply("width", "anchor-size(width)");
-        let r = s.anchor.as_ref().unwrap().size_w.as_ref().unwrap();
-        assert_eq!(r.anchor, None);
-        assert_eq!(r.dim, AnchorDim::Width);
-    }
-
-    #[test]
-    fn plain_width_leaves_size_ref_none() {
-        let s = apply("width", "100px");
-        assert!(s.anchor.is_none());
-        assert_eq!(s.width, Length::Px(100.0));
-    }
-
-    #[test]
-    fn inset_area_aliases_position_area() {
-        let s_alias = apply("inset-area", "bottom right");
-        let pa_alias = s_alias.anchor.as_ref().unwrap().position_area.unwrap();
-        let s_canon = apply("position-area", "bottom right");
-        let pa_canon = s_canon.anchor.as_ref().unwrap().position_area.unwrap();
-        assert_eq!(pa_alias, pa_canon);
-        assert_eq!(pa_alias.row, AreaBand::End);
-        assert_eq!(pa_alias.col, AreaBand::End);
-    }
-
-    #[test]
-    fn position_try_flip_block_sets_flag() {
-        let s = apply("position-try", "flip-block");
-        let a = s.anchor.as_ref().unwrap();
-        assert!(a.try_flip_block);
-        assert!(!a.try_flip_inline);
-
-        let s = apply("position-try", "flip-block flip-inline");
-        let a = s.anchor.as_ref().unwrap();
-        assert!(a.try_flip_block);
-        assert!(a.try_flip_inline);
-
-        let s = apply("position-try-fallbacks", "flip-inline");
-        let a = s.anchor.as_ref().unwrap();
-        assert!(!a.try_flip_block);
-        assert!(a.try_flip_inline);
-    }
-}
 
 // E84-M3
 #[cfg(test)]

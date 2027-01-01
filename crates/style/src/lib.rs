@@ -4,6 +4,8 @@
 //! [`StyledTree`]: one typed [`ComputedStyle`] per element, after selector
 //! matching, the cascade, and inheritance. See `docs/design/M3-style.md`.
 
+pub mod anchor; // E227
+pub use properties::side_of;
 mod animate; // E139-M1
 mod calc;
 mod cascade;
@@ -59,7 +61,7 @@ pub use counters::{format_counter, CounterStyleData, CounterStyleKind, CounterSy
 pub use gap_rules::{GapRule, GapRules, RuleBreak, RuleList, RuleVisibility}; // E214-M1
 pub use grid::{specified_grid, LineName, ListPart, NamedLine}; // E108-M7
 pub use computed::{
-    ContentSize, AlignItems, AlignSelf, AnchorData, AnchorDim, AnchorSide, AnchorSideKw, AnchorSizeRef, AreaBand, PositionArea, AnimDirection, AnimFillMode, Animation, BackgroundLayer, BgAttachment,
+    ContentSize, AlignItems, AlignSelf, AnimDirection, AnimFillMode, Animation, BackgroundLayer, BgAttachment,
     BgGeometryBox, Break,
     BgImage,
     BgRepeat, BgSize, BgSizeAxis, BlendMode, BorderCollapse, BorderImage, BorderImageRepeat,
@@ -378,6 +380,8 @@ pub struct StyledTree {
     shadow_version: u64,
     /// E155-M1: the sheets of each shadow root. Not part of `==`.
     scopes: Rc<HashMap<NodeId, scoped::SheetList>>,
+    /// E227-M4: the `@position-try` rules.
+    try_rules: Rc<anchor::TryRules>,
     /// E139-M1: the CSS animations and transitions are not this tree's to
     /// sample: `apply_overrides` puts them in. Not part of `==`.
     scripted: bool,
@@ -420,12 +424,12 @@ impl StyledTree {
 
     /// E204-M1: whether they depend on a query container.
     pub fn has_containers(&self) -> bool {
-        self.queries && self.styles.values().any(|s| s.container_type != ContainerType::Normal || s.container_scroll)
+        self.queries && self.styles.values().any(|s| s.container_type != ContainerType::Normal || s.container_scroll || s.container_anchored)
     }
 
     /// E225-M1: whether they may depend on how something is scrolled.
     pub fn asks_scroll(&self) -> bool {
-        self.queries && self.styles.values().any(|s| s.container_scroll)
+        self.queries && self.styles.values().any(|s| s.container_scroll || s.container_anchored)
     }
 
     /// What the styles take the query containers for.
@@ -437,6 +441,17 @@ impl StyledTree {
     // shortcut: pseudo-elements are not looked at; do it when one alone has vertical lines.
     pub fn has(&self, such: impl Fn(&ComputedStyle) -> bool) -> bool {
         self.styles.values().any(|s| such(s))
+    }
+
+    /// E227-M2: `None` where nothing asks for an anchor, else the elements that may be one
+    /// without a name.
+    pub fn anchors_wanted(&self, doc: &Document) -> Option<std::collections::HashSet<NodeId>> {
+        let asks = ComputedStyle::asks_anchor;
+        let own = self.styles.iter().filter(|e| asks(e.1)).map(|e| doc.implicit_anchor(*e.0));
+        let pseudos = self.before.iter().chain(&self.after).filter(|e| asks(&e.1 .0)).map(|e| Some(*e.0));
+        let mut all = own.chain(pseudos).peekable();
+        all.peek()?;
+        Some(all.flatten().collect())
     }
 
     /// E208-M2: the styles to lay out with where the root element takes the lines of the
@@ -822,6 +837,7 @@ pub fn style_tree_containers(
     tree.styles.reserve(doc.node_count() as usize); // E94-M5: no rehash while styling
     let parent_initial = Rc::new(root_parent_style(doc, author_sheets, vp));
     let counter_styles = counter_style_map(author_sheets);
+    tree.try_rules = Rc::new(anchor::try_rules(author_sheets, &tree.scopes, vp));
     let root_font_size = parent_initial.font_size;
 
     // E16-M1: live counter stack, threaded through the pre-order walk.
@@ -1302,13 +1318,14 @@ impl Restyle<'_> {
             let asked = |a: &ComputedStyle, b: &ComputedStyle| {
                 a.container_type != b.container_type
                     || a.container_scroll != b.container_scroll
+                    || a.container_anchored != b.container_anchored
                     || a.direction != b.direction
                     || a.container_name != b.container_name
                     || a.writing_mode != b.writing_mode
                     || a.font_size != b.font_size
                     || a.custom_props != b.custom_props
             };
-            let new = |s: &ComputedStyle| s.container_type != ContainerType::Normal || s.container_scroll || s.container_name.is_some();
+            let new = |s: &ComputedStyle| s.container_type != ContainerType::Normal || s.container_scroll || s.container_anchored || s.container_name.is_some();
             // (A new element that is like the one around it changes no answer.)
             if old_raw.map_or_else(|| new(&style) || asked(&style, parent), |o| asked(&style, o)) {
                 return Err(());

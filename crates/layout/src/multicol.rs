@@ -16,7 +16,7 @@ use starfish_style::{
     StyledTree,
 };
 
-use crate::block::{content_from_specified, layout_absolutes, layout_block, layout_block_children};
+use crate::block::{content_from_specified, layout_block, Absolutes, layout_block_children};
 use crate::block::{join_trim, pass_trim, relative_offset, resolve, resolve_or_zero};
 use crate::boxtree::{is_out_of_flow, BoxKind, BoxStyleRef, LayoutBox};
 use crate::cache::LayoutCache;
@@ -381,7 +381,7 @@ fn put_absolutes(
 ) {
     fn outer(b: &LayoutBox, styled: &StyledTree, held: bool) -> bool {
         let held = held || b.holds(styled).1;
-        let own = |s: &ComputedStyle| s.position == Position::Fixed && !held || s.anchor.is_some();
+        let own = |s: &ComputedStyle| s.position == Position::Fixed && !held || crate::anchor::asks(s);
         style(b, styled).is_some_and(own) || b.children.iter().any(|c| outer(c, styled, held))
     }
     for c in &mut b.children {
@@ -393,8 +393,8 @@ fn put_absolutes(
             continue;
         }
         let none = Rect::default();
-        let anchors = Default::default();
-        layout_absolutes(c, (none, crate::grid::Axes::default()), none, None, styled, doc, m, images, cache, &anchors);
+        let anchors = crate::anchor::Anchors::default();
+        Absolutes { viewport: none, styled, doc, m, images, cache, anchors }.run(c, (none, crate::grid::Axes::default()));
         fn settle(b: &mut LayoutBox) {
             b.settled = true;
             b.children.iter_mut().for_each(settle);
@@ -797,7 +797,7 @@ fn is_float(b: &LayoutBox, styled: &StyledTree) -> bool {
     style(b, styled).is_some_and(is_out_of_flow) && !is_unplaced(b, styled)
 }
 
-fn is_absolute(b: &LayoutBox, styled: &StyledTree) -> bool {
+pub(crate) fn is_absolute(b: &LayoutBox, styled: &StyledTree) -> bool {
     let position = style(b, styled).map(|s| s.position);
     matches!(position, Some(Position::Absolute | Position::Fixed))
 }

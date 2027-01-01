@@ -641,6 +641,10 @@ pub fn restyle_mutation(
     for (sr, list) in &owned {
         let was = tree.scopes.get(sr);
         if !was.is_some_and(|w| std::rc::Rc::ptr_eq(w, list)) {
+            // E227-M4: what is placed by a `@position-try` has the style it had.
+            if was.into_iter().chain([list]).any(|l| l.iter().any(|s| !s.position_try_rules.is_empty())) {
+                return None;
+            }
             hosts.extend(doc.parent(*sr).map(|h| (h, was.is_none())));
         }
     }
