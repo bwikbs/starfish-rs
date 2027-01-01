@@ -1147,7 +1147,7 @@ fn text(s: &str) -> JsValue {
 }
 
 /// `styleChange()`: `[animations, properties, targets, number]`: `[element, pseudo, [[name,
-/// duration, delay, iterations, direction, fill, easing, composite, paused]…]]`
+/// duration, delay, iterations, direction, fill, easing, composite, paused, tree]…]]`
 /// where the list of animations is another, and `[element, pseudo, property,
 /// from, to, duration, delay, easing, startable]` where a transition may start,
 /// and `[element, pseudo]` where the style is another and one runs.
@@ -1183,6 +1183,7 @@ fn style_change(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsV
                 text(&serialize_easing(&a.timing)),
                 text(composite_name(a.composite)),
                 JsValue::from(a.paused),
+                a.tree.map_or(JsValue::null(), |t| JsValue::from(t.index())), // E229-M3
             ];
             items.push(JsArray::from_iter(item, ctx).into());
         }
@@ -1228,7 +1229,7 @@ fn composite_name(c: Composite) -> &'static str {
     }
 }
 
-/// `keyframes(name, easing)`: the JSON `[[offset, easing, composite, [[name,
+/// `keyframes(name, easing, tree)`: the JSON `[[offset, easing, composite, [[name,
 /// value]…]]…]` of the `@keyframes` rule, null without one.
 fn keyframes(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let (name, easing) = (str_arg(args, 0, ctx)?, str_arg(args, 1, ctx)?);
@@ -1237,12 +1238,9 @@ fn keyframes(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVa
         return Ok(JsValue::null());
     };
     let sheets = state.sheets();
-    let rule = sheets
-        .iter()
-        .rev()
-        .find_map(|s| s.keyframes.iter().rev().find(|k| k.name == name));
     let easing = parse_easing(&easing).unwrap_or(Easing::Linear);
-    let json = rule.map(|r| {
+    let tree = args.get(2).and_then(JsValue::as_number).map(|n| NodeId::from_index(n as u32));
+    let json = starfish_style::with_keyframes(&state.doc.borrow(), &sheets, tree, &name, |r| {
         let row = |f: &Frame| {
             let of = f.composite.map(composite_name);
             serde_json::json!([f.offset, serialize_easing(&f.easing), of, f.decls])

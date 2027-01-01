@@ -3485,7 +3485,7 @@ impl<'a> Page<'a> {
         // page at the default clock skips the pass entirely (byte-identical render).
         // E139-M1: of a page whose scripts do not have them.
         let css = !self.scripted();
-        if css && (at_seconds != 0.0 || author.iter().any(|s| !s.keyframes.is_empty())) {
+        if css && (at_seconds != 0.0 || author.iter().any(|s| !s.keyframes.is_empty()) || styled.has_shadow_keyframes()) {
             starfish_style::apply_animations(doc, author, &mut styled, at_seconds, vp);
         }
         // E17-M3: sample one-shot CSS transitions (from the pre-script style to the
@@ -3742,7 +3742,7 @@ impl<'a> Page<'a> {
             let was = std::mem::replace(&mut styled, restyled);
             first_styled.get_or_insert(was);
             let css = !self.scripted(); // E139-M1
-            if css && (at_seconds != 0.0 || author.iter().any(|s| !s.keyframes.is_empty())) {
+            if css && (at_seconds != 0.0 || author.iter().any(|s| !s.keyframes.is_empty()) || styled.has_shadow_keyframes()) {
                 starfish_style::apply_animations(doc, author, &mut styled, at_seconds, vp);
             }
             if css && styled.has_transitions() {
@@ -3800,7 +3800,7 @@ impl<'a> Page<'a> {
             // E100-M4: `!is_static` adds script animation effects.
             // E139-M1: the scripts' are done when none has an effect.
             animated: !self.scripted()
-                && (author.iter().any(|s| !s.keyframes.is_empty()) || styled.has_transitions())
+                && (author.iter().any(|s| !s.keyframes.is_empty()) || styled.has_shadow_keyframes() || styled.has_transitions())
                 || !is_static && self.moves(&styled, at_seconds, at_seconds + 0.001)
                 || smil.is_some() // E100-M3
                 || frames_animated, // E99-M2

@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 PR: Epic 228. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
-- **Epic 1–228 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: Epic 229. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–229 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -494,6 +494,8 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
     - 228: 등록된 사용자 속성. `syntax`의 문법·값 검사·계산·보간은 `style/src/registered.rs`(값은 텍스트로 다루고 색·이미지·변형은
       그것을 받는 속성에 맡김). 글꼴 단위와의 순환 때문에 사용자 속성을 최대 세 번 계산(`custom.rs` `Stage`).
       `CSS.registerProperty()`는 맨 뒤에 붙는 `@property`만 있는 시트(`Cssom::registered`). 사용자 속성의 색은 쓴 그대로 보관합니다.
+    - 229: `::part()`·`exportparts`·`:host-context()`·`:has-slotted`. 안쪽 트리의 요소에 닿는 규칙은 `foreign_rules`가 모으고
+      (`context`가 음수면 바깥 트리), `Scoped::parts`에 따로 모아 둡니다. `@keyframes`는 선언이 있는 트리부터 찾음(`Animation::tree`).
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.

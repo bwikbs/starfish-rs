@@ -70,6 +70,7 @@
   // Chrome's pseudo-elements: the ones matches() does not take are left out
   // of the check (a rule with one is kept, even when nothing draws it).
   const PSEUDO_ELEMENTS = /::(before|after|marker|placeholder|selection|first-line|first-letter|backdrop|file-selector-button|cue|grammar-error|spelling-error|target-text|details-content|scroll-marker|scroll-marker-group|scroll-button|column|checkmark|picker-icon|search-text|-webkit-[\w-]+|view-transition[\w-]*|highlight|part|slotted|picker)(\([^)]*\))?/gi;
+  const UNKNOWN = /::(scroll-marker|scroll-marker-group|scroll-button|column|view-transition[\w-]*|picker)(?![\w-])(\([^)]*\))?/gi;
   // E222-M2: the pseudo-elements of highlights are at the end, and only `::highlight()` has a name.
   const HIGHLIGHTS = /::(selection|target-text|spelling-error|grammar-error|highlight)(?![\w-])(\([^)]*\))?/gi;
   const NAMED = /^\(\s*(--|-?([a-z_]|[^\0-\x7f]|\\.))([\w-]|[^\0-\x7f]|\\.)*\s*\)$/i;
@@ -84,7 +85,9 @@
   }
   function validSelector(text) {
     if (!text || !highlightsRight(text)) return false;
-    const plain = text.replace(PSEUDO_ELEMENTS, '').replace(/(^|[\s,>+~(])(?=$|[\s,>+~)])/g, '$1*');
+    // E229-M1: what may follow these the engine knows.
+    const bare = text.replace(/::(part|slotted)(?![\w-])/i.test(text) ? UNKNOWN : PSEUDO_ELEMENTS, '');
+    const plain = bare === text ? text : bare.replace(/(^|[\s,>+~(])(?=$|[\s,>+~)])/g, '$1*');
     try { probe().matches(plain); return true; } catch (e) { return !(e instanceof DOMException) && e.name !== 'SyntaxError'; }
   }
   // E205-M3: right in a `@scope` it can begin with a combinator.
@@ -474,7 +477,7 @@
     get href() { return this._node && this._node.localName === 'link' ? this._node.href : null; }
     get ownerNode() { return this._node || null; }
     get parentStyleSheet() { return null; }
-    get title() { const t = this._node && this._node.getAttribute('title'); return t || null; }
+    get title() { const n = this._node, t = n && n.getRootNode().nodeType !== 11 && n.getAttribute('title'); return t || null; }
     get media() {
       if (!this._mediaList) {
         this._mediaList = this._node

@@ -99,7 +99,11 @@ pub(super) fn selector(text: &str) -> String {
         match c {
             '"' | '\'' => quote = Some(c),
             '(' | '[' => depth += 1,
-            ')' | ']' => depth -= 1,
+            ')' | ']' => {
+                depth -= 1;
+                let end = out.trim_end().len();
+                out.truncate(end + usize::from(out[..end].ends_with('\\') && end < out.len()));
+            }
             '>' | '+' | '~' if depth == 0 && !out.ends_with('\\') => {
                 out.truncate(out.trim_end().len());
                 out.extend([' ', c, ' ']);
@@ -110,7 +114,7 @@ pub(super) fn selector(text: &str) -> String {
                 out.push_str(", ");
                 continue;
             }
-            ' ' if out.ends_with(' ') => continue,
+            ' ' if out.ends_with([' ', '(']) && !out.ends_with("\\(") => continue,
             _ => {}
         }
         out.push(c);
@@ -137,6 +141,7 @@ mod tests {
         assert_eq!(rules("a { b: '\\"), [("a".to_string(), Some(" b: '\\"))]);
         assert_eq!(rules("a { /* x"), [("a".to_string(), Some(" /* x"))]);
         assert_eq!(selector(" a>b , c+d:is(e>f) [g='h > i'] j\\+k"), "a > b, c + d:is(e>f) [g='h > i'] j\\+k");
+        assert_eq!(selector("::part(  a  b ), ::part( c\\  ) :is(d)"), "::part(a b), ::part(c\\ ) :is(d)");
         assert_eq!(strip("\u{feff} a/**/b /* */ c\t\n/* d"), "ab c");
     }
 }

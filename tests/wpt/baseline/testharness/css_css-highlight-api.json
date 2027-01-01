@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [
       {
@@ -134,7 +134,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -172,7 +172,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 417,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -185,7 +185,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 281,
     "outcome": "pass",
     "subtests": [
       {
@@ -198,7 +198,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 326,
     "outcome": "pass",
     "subtests": [
       {
@@ -266,7 +266,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 361,
     "outcome": "pass",
     "subtests": [
       {
@@ -289,7 +289,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 326,
     "outcome": "fail",
     "subtests": [
       {
@@ -308,9 +308,9 @@
         "pass": true
       },
       {
-        "message": "'::part(my-part)::highlight(foo)' is not a valid selector",
+        "message": null,
         "name": "\"::part(my-part)::highlight(foo)\" should be a valid selector",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -362,7 +362,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 321,
+    "ms": 341,
     "outcome": "pass",
     "subtests": [
       {
@@ -410,7 +410,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 352,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -423,7 +423,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -506,7 +506,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 378,
+    "ms": 251,
     "outcome": "pass",
     "subtests": [
       {
@@ -544,7 +544,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -562,7 +562,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -575,7 +575,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 276,
     "outcome": "pass",
     "subtests": [
       {
@@ -741,7 +741,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {

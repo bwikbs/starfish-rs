@@ -72,7 +72,7 @@ pub fn with_highlights<R>(
     let active = active_sheets(&ua, author_sheets, vp);
     let cache = CascadeCache::new(&active, sheet_ids(doc, author_sheets));
     let owned: Vec<_> = doc.shadow_hosts().into_iter().filter_map(|h| doc.shadow_root(h)).map(|sr| (sr, scoped::sheets_of(doc, sr))).collect();
-    let scoped = scoped::Scoped::new(&ua, &owned, vp);
+    let scoped = scoped::Scoped::new(&ua, &owned, vp, &active);
     let caches = scoped.caches();
     let counter_styles = counter_style_map(author_sheets);
     let rem = animate::root_font_size(doc, tree);

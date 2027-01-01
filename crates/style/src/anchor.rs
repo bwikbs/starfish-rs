@@ -109,7 +109,8 @@ pub struct AnchorData {
 impl AnchorData {
     /// The tree the names of the kind `of` (see `trees`) are of; `own` is the element's.
     pub fn tree(&self, of: usize, own: Option<NodeId>) -> Option<NodeId> {
-        self.trees[of].or(own)
+        // (E229: the root node stands for the document.)
+        self.trees[of].map_or(own, |t| Some(t).filter(|t| t.index() != 0))
     }
 
     /// Whether the box asks for an anchor or for one of several ways to place it: `anchor()`,
@@ -279,12 +280,8 @@ pub(crate) fn from_tree(style: &mut ComputedStyle, name: &str, context: i32, doc
         _ if !a.pending.is_empty() && !slots(name, style).is_empty() => 4,
         _ => return,
     };
-    let slots: Vec<_> = std::iter::successors(doc.assigned_slot(element), |&s| doc.assigned_slot(s)).collect();
-    let tree = match usize::try_from(context - 1) {
-        Ok(i) if i < slots.len() => doc.enclosing_shadow_root(slots[i]),
-        Ok(i) if i == slots.len() => doc.shadow_root(element),
-        _ => None,
-    };
+    // (`None` where it is the element's own.)
+    let tree = (context != 0).then(|| crate::cascade::tree_of(doc, element, context).unwrap_or(doc.root()));
     data(style).trees[of] = tree;
 }
 

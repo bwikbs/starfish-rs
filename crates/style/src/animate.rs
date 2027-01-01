@@ -1713,12 +1713,12 @@ pub(crate) fn sample_css(
     style: &mut ComputedStyle,
     parent: &ComputedStyle,
     anims: &[Animation],
-    keyframes: &HashMap<&str, &KeyframesRule>,
+    keyframes: &crate::Keyframes,
     at_seconds: f32,
     ctx: EmContext<'_>,
 ) {
     for anim in anims {
-        let Some(kf) = keyframes.get(anim.name.as_str()) else {
+        let Some(kf) = keyframes.get(&anim.name, anim.tree) else {
             continue;
         };
         let mut effects = Vec::new();

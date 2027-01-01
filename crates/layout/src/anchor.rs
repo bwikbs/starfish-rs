@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use starfish_css::AnchorFn;
 use starfish_dom::{Document, NodeId};
-use starfish_style::anchor::{AnchorScope, AnchorData, PositionAnchor, TryOrder, TryRules, Turn};
+use starfish_style::anchor::{AnchorData, PositionAnchor, TryOrder, TryRules, Turn};
 use starfish_style::{AlignSelf, ComputedStyle, Direction, Length, Position, StyledTree, Visibility, WritingMode};
 
 use crate::block::{is_positionable_kind, Absolutes};
@@ -319,7 +319,7 @@ fn in_scope(name: &str, a: &Anchor, b: &BoxStyleRef, doc: &Document, styled: &St
     let (of, own) = (a.key.node(), b.node());
     let scoped = |s: Option<&ComputedStyle>, n: NodeId| {
         let found = s.and_then(|s| s.anchor.as_ref()).filter(|a| a.scope.has(name));
-        found.is_some_and(|s| matches!(s.scope, AnchorScope::All) || s.tree(1, doc.enclosing_shadow_root(n)) == a.tree)
+        found.is_some_and(|s| s.tree(1, doc.enclosing_shadow_root(n)) == a.tree)
     };
     if let BoxStyleRef::Generated { origin, side } = &a.key {
         if scoped(styled.pseudo_style(*origin, side.clone()), *origin) {

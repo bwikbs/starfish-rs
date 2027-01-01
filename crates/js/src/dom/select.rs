@@ -43,7 +43,7 @@ pub(crate) fn selectors_or_throw(sel: &str, ctx: &mut Context) -> JsResult<Vec<S
 /// Every standard pseudo-class name (Selectors 4 and the HTML spec).
 const CSS_PSEUDO_CLASSES: &str = "active any-link autofill blank buffering checked closed \
     current default defined dir disabled empty enabled first-child first-of-type focus \
-    focus-visible focus-within fullscreen future has host host-context hover in-range \
+    focus-visible focus-within fullscreen future has has-slotted host host-context hover in-range \
     indeterminate invalid is lang last-child last-of-type link local-link modal muted not \
     nth-child nth-col nth-last-child nth-last-col nth-last-of-type nth-of-type only-child \
     only-of-type open optional out-of-range past paused picture-in-picture placeholder-shown \

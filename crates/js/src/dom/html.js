@@ -98,6 +98,7 @@
     const own = Symbol(name);
     define(proto, name, {
       get() {
+        if (!(this instanceof g.Element)) throw new TypeError('Illegal invocation');
         if (!this[own]) {
           const l = Object.create(List);
           define(l, OF, { value: this });

@@ -216,6 +216,9 @@ fn host_from(
             PseudoClass::Host(None) => true,
             PseudoClass::Scope if SCOPE.get() == Some(host) => true, // E205-M1
             PseudoClass::Host(Some(list)) => list.iter().any(|s| matches(doc, host, s)),
+            // E229-M2
+            PseudoClass::HostContext(list) => std::iter::successors(Some(host), |&n| doc.parent(n))
+                .any(|n| doc.tag_name(n).is_some() && list.iter().any(|s| matches(doc, n, s))),
             PseudoClass::Is(list) | PseudoClass::Where(list) => any(list)?,
             PseudoClass::Not(list) => !any(list)?,
             _ => return None,
@@ -637,11 +640,23 @@ fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass, hm: Option<&HasMe
         }
         // `:has()` matches if any relative selector, anchored at `el`, matches.
         PseudoClass::Has(list) => list.iter().any(|r| has_matches_memo(doc, el, r, hm)),
+        PseudoClass::HostContext(_) => false, // E229-M2, too
+        PseudoClass::HasSlotted => has_slotted(doc, el),
         // E33-M3: `:host` never matches via the ordinary matcher — it is matched
         // only against the shadow host (`host_from`).
         PseudoClass::Host(_) => false,
         PseudoClass::NeverMatch | PseudoClass::Visited => false,
     }
+}
+
+/// E229-M2: whether the slot `el` shows a node that is not its own (CSS Scoping 2 §3.3).
+fn has_slotted(doc: &Document, el: NodeId) -> bool {
+    doc.slot_assigned_nodes(el).into_iter().any(|n| {
+        // A slot of an outer tree stands for what it shows, its own children if nothing else.
+        let slot = doc.tag_name(n) == Some("slot") && doc.enclosing_shadow_root(n).is_some();
+        let shown = |c: &NodeId| matches!(doc.kind(*c), starfish_dom::NodeKind::Element(_) | starfish_dom::NodeKind::Text(_));
+        !slot || has_slotted(doc, n) || doc.slot_assigned_nodes(n).is_empty() && doc.children(n).iter().any(shown)
+    })
 }
 
 /// E77-M2: whether `el` is `state` or one of its ancestors.
@@ -767,7 +782,15 @@ pub(crate) fn state_reach(sel: &Selector, out: &mut Vec<StateReach>) -> Result<u
         };
         let states = compound_states(c)?;
         all |= states;
-        if states != 0 && Some(i) != subject {
+        // E229-M1: what comes before `::part()` is about the host, which the part is in.
+        let part = match &c.pseudo_element {
+            Some(PseudoElement::Part(_, rest)) => {
+                all |= compound_states(rest)?;
+                true
+            }
+            _ => false,
+        };
+        if states != 0 && (part || Some(i) != subject) {
             let siblings = !matches!(
                 sel.parts.get(i + 1),
                 Some(SelectorPart::Combinator(
@@ -776,7 +799,9 @@ pub(crate) fn state_reach(sel: &Selector, out: &mut Vec<StateReach>) -> Result<u
             );
             let mut filter = c.clone();
             // (E155-M1: `:host` matches in its own way.)
-            filter.pseudos.retain(|p| pseudo_states(p) == Ok(0) && !matches!(p, PseudoClass::Host(_)));
+            filter.pseudos.retain(|p| {
+                pseudo_states(p) == Ok(0) && !matches!(p, PseudoClass::Host(_) | PseudoClass::HostContext(_))
+            });
             out.push(StateReach {
                 states,
                 filter,
@@ -819,6 +844,7 @@ fn pseudo_states(p: &PseudoClass) -> Result<u8, ()> {
             }
             Ok(s)
         }
+        PseudoClass::HostContext(list) if list.iter().any(uses_state) => Err(()),
         PseudoClass::Has(list) if list.iter().any(|r| uses_state(&r.selector)) => Err(()),
         PseudoClass::NthChildOf { of, .. } if of.iter().any(uses_state) => Err(()),
         _ => Ok(0),

@@ -20,6 +20,14 @@ use crate::tokenizer::{Token, Tokenizer};
 use std::collections::HashMap;
 use std::rc::Rc;
 
+thread_local!(static HOST_CONTEXT_SEEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
+
+/// E229-M2: whether a `:host-context()` was parsed yet, for a page of this thread: then a
+/// shadow tree reads what it is in.
+pub fn host_context_seen() -> bool {
+    HOST_CONTEXT_SEEN.get()
+}
+
 static SNAP_SEEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// E226-M2: whether any `scroll-snap-type` was parsed yet: without one, no layout has to be
@@ -1302,6 +1310,21 @@ impl<'a> Parser<'a> {
                                 None => b.invalidate(),
                             }
                         }
+                        // E229-M1: `::part(<ident>+)`.
+                        Some(Token::Function(name)) if name.eq_ignore_ascii_case("part") => {
+                            let close = self.find_paren_close(i + 2, end);
+                            let inner = close.map_or(&[][..], |c| &self.toks[i + 3..c]);
+                            let words = inner.iter().filter(|s| !matches!(s.tok, Token::Whitespace));
+                            let names = words.map(|s| match &s.tok {
+                                Token::Ident(name) => Some(name.clone()),
+                                _ => None,
+                            });
+                            match names.collect::<Option<Vec<_>>>().filter(|n| !n.is_empty()) {
+                                Some(names) => b.set_part(names),
+                                None => b.invalidate(),
+                            }
+                            i = close.unwrap_or(end);
+                        }
                         // E222-M2: `::highlight(name)`.
                         Some(Token::Function(name)) if name.eq_ignore_ascii_case("highlight") => {
                             let close = self.find_paren_close(i + 2, end);
@@ -1325,6 +1348,7 @@ impl<'a> Parser<'a> {
                             // Legacy single-colon pseudo-element `:before`/`:after`.
                             match pseudo_element(name).filter(|pe| *pe != PseudoElement::Unshown) {
                                 Some(pe) => b.set_pseudo_element(pe),
+                                None if name.eq_ignore_ascii_case("host-context") => b.invalidate(),
                                 None => b.push_pseudo(bare_pseudo(name)),
                             }
                             i += 1;
@@ -1612,6 +1636,10 @@ impl<'a> Parser<'a> {
         } else if name.eq_ignore_ascii_case("host") {
             // E33-M3: `:host(<compound-selector>)`.
             self.parse_compound_selector(lo, hi).map(|c| PseudoClass::Host(Some(c)))
+        } else if name.eq_ignore_ascii_case("host-context") {
+            // E229-M2
+            HOST_CONTEXT_SEEN.set(true);
+            self.parse_compound_selector(lo, hi).map(PseudoClass::HostContext)
         } else if name.eq_ignore_ascii_case("lang") {
             // E29-M3: a single language ident (e.g. `en`).
             let sig: Vec<&Token> = self.toks[lo..hi]
@@ -2326,9 +2354,6 @@ fn pseudo_element(name: &str) -> Option<PseudoElement> {
         Some(PseudoElement::FirstLine) // E115-M3
     } else if name.eq_ignore_ascii_case("selection") {
         Some(PseudoElement::Selection) // E101-M2
-    } else if name.eq_ignore_ascii_case("slotted") {
-        // E33-M3: bare `::slotted` (no parens) → matches nothing useful.
-        Some(PseudoElement::Slotted(Vec::new(), None))
     } else {
         // E151-M10
         const UNSHOWN: &[&str] = &[
@@ -2419,6 +2444,8 @@ fn bare_pseudo(name: &str) -> PseudoClass {
     } else if name.eq_ignore_ascii_case("host") {
         // E33-M3: bare `:host`.
         PseudoClass::Host(None)
+    } else if name.eq_ignore_ascii_case("has-slotted") {
+        PseudoClass::HasSlotted // E229-M2
     } else if name.eq_ignore_ascii_case("visited") {
         PseudoClass::Visited // E136-M1
     } else {
