@@ -285,6 +285,8 @@ struct FaceFacts {
     x_height: Option<f32>,
     /// E108-M4: the top of the glyph of "x".
     x_top: Option<f32>,
+    /// E218-M4: the height the font gives its capitals, or that of its "H".
+    cap_height: Option<f32>,
     upright: bool,
     avg_char_width: f32,
     max_char_width: f32,
@@ -716,6 +718,8 @@ impl FontDb {
             descender: f.descender() as f32,
             line_gap: f.line_gap() as f32,
             x_height: f.x_height().map(|v| v as f32).filter(|v| *v > 0.0),
+            cap_height: f.capital_height().map(f32::from).filter(|v| *v > 0.0)
+                .or_else(|| f.glyph_index('H').and_then(|g| f.glyph_bounding_box(g)).map(|b| f32::from(b.y_max))),
             x_top: f.glyph_index('x').and_then(|g| f.glyph_bounding_box(g)).map(|b| f32::from(b.y_max)),
             upright: !f.is_italic() && !f.is_oblique(),
             avg_char_width: {
@@ -1520,6 +1524,7 @@ impl FontDb {
                 (None, Some(v)) => v * scale,
                 (None, None) => 0.5 * size,
             },
+            cap_height: facts.cap_height.map_or(0.7 * size, |v| v * scale),
             // E159-M1: only up, as Chrome.
             avg_char_width: (facts.avg_char_width * scale).round().max(facts.avg_char_width * scale),
             max_char_width: (facts.max_char_width * scale).round(),

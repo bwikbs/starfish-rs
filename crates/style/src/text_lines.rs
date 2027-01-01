@@ -22,6 +22,10 @@ fn ordered(words: &[&str], slots: &[&[&str]]) -> Option<String> {
 /// `value` of `prop` as CSSOM writes it. `None`: not a property of here; `Some(None)`: not a
 /// value of it.
 pub fn specified(prop: &str, value: &str) -> Option<Option<String>> {
+    // E218-M1
+    if let Some(v) = crate::clamp::specified(prop, value) {
+        return Some(v);
+    }
     let lower = value.to_ascii_lowercase();
     let words = &split_ws_top(&lower)[..];
     let one = |of: &[&str]| matches!(words, [w] if of.contains(w)).then(|| lower.trim().to_string());

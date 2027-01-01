@@ -455,16 +455,21 @@ fn perturbed_style() -> ComputedStyle {
     P.with(|p| p.clone())
 }
 
-/// Whether `c` may have a length in `ch` or `ex`.
-fn in_font_units(c: &Component) -> bool {
+/// Whether `c` may have a length in `ch`, `ex`, or E218-M4 `cap`, `ic`, `lh` or one of the root.
+pub(crate) fn in_font_units(c: &Component) -> bool {
     let within = |s: &str| {
-        s.as_bytes().windows(2).any(|w| w.eq_ignore_ascii_case(b"ch") || w.eq_ignore_ascii_case(b"ex"))
+        s.as_bytes().windows(2).any(|w| [b"ch", b"ex", b"lh", b"ic", b"ca"].iter().any(|u| w.eq_ignore_ascii_case(*u)))
     };
     match c {
-        Component::Dimension { unit, .. } => unit.len() == 2 && within(unit),
+        Component::Dimension { unit, .. } => unit.len() <= 4 && within(unit),
         Component::Function { raw_args: s, .. } | Component::Raw(s) => within(s),
         _ => false,
     }
+}
+
+/// E218-M4: whether the property `name` sets how high a line is.
+pub(crate) fn lines(name: &str) -> bool {
+    matches!(name, "line-height" | "font-size" | "font")
 }
 
 /// Apply one declaration onto `style`. Returns `true` if it explicitly set the
@@ -530,7 +535,14 @@ pub(crate) fn apply_declaration(
     // before it; tell the two apart when a page sets both like that.
     let mut ctx = ctx;
     if comps.iter().any(in_font_units) {
-        ctx.viewport.font = crate::font_units(style);
+        // E218-M4: (in what makes the height of a line, those of the parent: `apply_cascaded`.)
+        let lh = match lines(&decl.name) {
+            true => ctx.viewport.font.lh,
+            false => crate::line_px(style, ctx.viewport.line.unwrap_or(style.line_height)),
+        };
+        let own = crate::font_units(style);
+        let root = ctx.viewport.root.unwrap_or_else(|| crate::RootUnits::of(own, style.font_size, lh));
+        ctx.viewport.font = crate::FontUnits { lh, root, ..own };
     }
     let vp = ctx.viewport;
     let u = grid::Units { em: em_basis, rem, vp }; // E108-M7
@@ -1209,9 +1221,8 @@ pub(crate) fn apply_declaration(
                 style.text_wrap = w;
             }
         }
-        "-webkit-line-clamp" | "line-clamp" => {
-            style.line_clamp = line_clamp_of(comps);
-            style.line_clamp_legacy = decl.name == "-webkit-line-clamp"; // E125-M1
+        "-webkit-line-clamp" | "line-clamp" | "max-lines" | "block-ellipsis" | "continue" => {
+            style.line_clamp.set(&decl.name, comps);
         }
         // E125-M1: `vertical` / `block-axis` against `horizontal` / `inline-axis`.
         "-webkit-box-orient" => {
@@ -2667,7 +2678,10 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "hyphenate-character" => c!(hyphenate_character),
         "hanging-punctuation" => c!(hanging_punctuation_first),
         "text-wrap-style" => c!(text_wrap),
-        "-webkit-line-clamp" | "line-clamp" => c!(line_clamp, line_clamp_legacy),
+        "-webkit-line-clamp" | "line-clamp" => c!(line_clamp),
+        "max-lines" => (dst.line_clamp.lines, dst.line_clamp.by_height) = (src.line_clamp.lines, src.line_clamp.by_height),
+        "block-ellipsis" => dst.line_clamp.ellipsis = src.line_clamp.ellipsis.clone(),
+        "continue" => dst.line_clamp.how = src.line_clamp.how,
         "-webkit-box-orient" => c!(box_orient_vertical),
         "perspective" => b!(space: perspective),
         "perspective-origin" => b!(space: perspective_origin),
@@ -7624,20 +7638,6 @@ fn hyphens_of(comps: &[Component]) -> Option<Hyphens> {
     }
 }
 
-/// `-webkit-line-clamp` / `line-clamp`. `none` or any invalid value → `None`;
-/// a positive integer `n` → `Some(n)`. The `line-clamp` shorthand may carry
-/// extra components — we take the first positive integer.
-fn line_clamp_of(comps: &[Component]) -> Option<u32> {
-    for c in comps {
-        if let Component::Number(n) = c {
-            if *n >= 1.0 && n.fract() == 0.0 {
-                return Some(*n as u32);
-            }
-        }
-    }
-    None
-}
-
 fn font_family_of(comps: &[Component]) -> Vec<String> {
     let mut out = Vec::new();
     let mut cur: Vec<String> = Vec::new();
@@ -9660,7 +9660,7 @@ mod e107_tests {
         assert!(near(width_px("10vb"), 60.0));
         assert!(near(width_px("10dvh"), 60.0));
         assert!(near(width_px("calc(1in + 1px)"), 97.0));
-        assert_eq!(apply("width", "1lh").width, ComputedStyle::initial().width);
+        assert_eq!(apply("width", "1lx").width, ComputedStyle::initial().width);
         assert!(near(apply("font-size", "12pt").font_size, 16.0));
         assert_eq!(apply("text-indent", "1in").text_indent, LengthPct::Px(96.0));
         assert_eq!(

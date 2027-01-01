@@ -2723,12 +2723,8 @@ pub struct ComputedStyle {
     /// budget). Read via [`ComputedStyle::scroll_padding`] /
     /// [`ComputedStyle::scroll_margin`], which return zeros when `None`.
     pub scroll_inset: Option<Box<ScrollInset>>,
-    /// `-webkit-line-clamp` (E22-M3). NOT inherited; initial `None`. `Some(n)`
-    /// limits the block to `n` lines with a trailing ellipsis on the last.
-    pub line_clamp: Option<u32>,
-    /// E125-M1: it came from `-webkit-line-clamp`, which clamps only a
-    /// vertical `-webkit-box` (see [`ComputedStyle::clamp_lines`]).
-    pub line_clamp_legacy: bool,
+    /// E218-M1: see [`ComputedStyle::clamps`]. NOT inherited.
+    pub line_clamp: crate::clamp::LineClamp,
     /// E125-M1: `display: -webkit-box` / `-webkit-inline-box` (a flex or
     /// inline-flex `display` here), and `-webkit-box-orient: vertical`.
     pub webkit_box: bool,
@@ -3162,11 +3158,17 @@ impl ComputedStyle {
 }
 
 impl ComputedStyle {
-    /// E125-M1: the lines a block keeps (CSS Overflow 4 §4.2): `line-clamp`,
-    /// or `-webkit-line-clamp` on a vertical `-webkit-box`.
-    pub fn clamp_lines(&self) -> Option<u32> {
+    /// E125-M1, E218-M1: what a block keeps of its content (CSS Overflow 4 §4):
+    /// `line-clamp`, or `-webkit-line-clamp` on a vertical `-webkit-box`.
+    pub fn clamps(&self) -> Option<&crate::clamp::LineClamp> {
+        use crate::clamp::Continue;
         let legacy_ok = self.webkit_box && self.box_orient_vertical;
-        self.line_clamp.filter(|_| !self.line_clamp_legacy || legacy_ok)
+        let on = match self.line_clamp.how {
+            Continue::Normal => false,
+            Continue::Legacy => legacy_ok,
+            Continue::Collapse | Continue::Discard => true,
+        };
+        on.then_some(&self.line_clamp)
     }
 
     /// E208-M5: the direction its lines have: upright letters go down (CSS Writing Modes 4 §5.1).
@@ -3683,8 +3685,7 @@ impl ComputedStyle {
             scrollbar_color: None,
             scroll_snap: None,
             scroll_inset: None, // E60-M2
-            line_clamp: None,
-            line_clamp_legacy: false,
+            line_clamp: crate::clamp::LineClamp::INITIAL,
             webkit_box: false,
             box_orient_vertical: false,
             top: Length::Auto,

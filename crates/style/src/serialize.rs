@@ -531,8 +531,9 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
     Some(match name {
         "display" if c.list_item && c.display == Display::Block => "list-item".into(),
         // E125-M1: the legacy box, whichever display it lays out as.
-        "display" if c.webkit_box => {
-            let inline = matches!(c.display, Display::InlineFlex | Display::InlineBlock);
+        // (E218-M1: one that clamps its lines is none.)
+        "display" if c.webkit_box && !matches!(c.display, Display::FlowRoot | Display::InlineBlock) => {
+            let inline = c.display == Display::InlineFlex;
             (if inline { "-webkit-inline-box" } else { "-webkit-box" }).into()
         }
         "display" if c.grid_lanes && c.display == Display::InlineGrid => "inline-grid-lanes".into(),
@@ -976,7 +977,9 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "container-name" => c.container_name.clone().unwrap_or_else(|| "none".into()),
         "shape-margin" => length_pct(&c.shape_margin),
         "initial-letter" => c.initial_letter.map_or("normal".into(), num),
-        "-webkit-line-clamp" => c.line_clamp.map_or("none".into(), |n| n.to_string()),
+        // E218-M1
+        "max-lines" | "block-ellipsis" | "continue" => c.line_clamp.get(name),
+        "line-clamp" | "-webkit-line-clamp" => crate::clamp::shorthand(name, &|n| c.line_clamp.get(n)),
         "-webkit-box-orient" => {
             (if c.box_orient_vertical { "vertical" } else { "horizontal" }).into()
         }
@@ -1033,7 +1036,7 @@ const OTHER_NAMES: &[&str] = &[
     "-webkit-columns", "-webkit-filter", "-webkit-flex", "-webkit-flex-basis", "-webkit-flex-direction",
     "-webkit-flex-flow", "-webkit-flex-grow", "-webkit-flex-shrink", "-webkit-flex-wrap",
     "-webkit-font-feature-settings", "-webkit-hyphenate-character", "-webkit-justify-content",
-    "-webkit-logical-height", "-webkit-logical-width", "-webkit-margin-after", "-webkit-margin-before",
+    "-webkit-line-clamp", "-webkit-logical-height", "-webkit-logical-width", "-webkit-margin-after", "-webkit-margin-before",
     "-webkit-margin-end", "-webkit-margin-start", "-webkit-mask", "-webkit-mask-clip", "-webkit-mask-composite",
     "-webkit-mask-image", "-webkit-mask-origin", "-webkit-mask-position", "-webkit-mask-repeat",
     "-webkit-mask-size", "-webkit-max-logical-height", "-webkit-max-logical-width", "-webkit-min-logical-height",
@@ -1058,7 +1061,7 @@ const OTHER_NAMES: &[&str] = &[
     "corner-right-shape", "corner-shape", "corner-top-shape", "descent-override", "fallback", "flex", "flex-flow",
     "font", "font-display", "font-synthesis", "gap", "grid", "grid-area", "grid-column", "grid-column-gap",
     "grid-gap", "grid-row", "grid-row-gap", "grid-template", "inherits", "initial-value", "inset", "inset-block",
-    "inset-inline", "interest-delay", "line-gap-override", "list-style", "margin", "margin-block", "margin-inline",
+    "inset-inline", "interest-delay", "line-clamp", "line-gap-override", "list-style", "margin", "margin-block", "margin-inline",
     "marker", "mask", "navigation", "negative", "offset", "outline", "overflow", "override-colors",
     "overscroll-behavior", "pad", "padding", "padding-block", "padding-inline", "page", "page-break-after",
     "page-break-before", "page-break-inside", "page-margin-safety", "page-orientation", "place-content",
@@ -1376,6 +1379,7 @@ pub const PROPERTIES: &[(&str, &str)] = &[
     ("background-size", "auto"),
     ("baseline-shift", "0px"),
     ("baseline-source", "auto"),
+    ("block-ellipsis", "no-ellipsis"),
     ("block-size", "auto"),
     ("border-block-end-color", "rgb(0, 0, 0)"),
     ("border-block-end-style", "none"),
@@ -1463,6 +1467,7 @@ pub const PROPERTIES: &[(&str, &str)] = &[
     ("container-type", "normal"),
     ("content", "normal"),
     ("content-visibility", "visible"),
+    ("continue", "normal"),
     ("corner-bottom-left-shape", "superellipse(1)"),
     ("corner-bottom-right-shape", "superellipse(1)"),
     ("corner-end-end-shape", "superellipse(1)"),
@@ -1591,6 +1596,7 @@ pub const PROPERTIES: &[(&str, &str)] = &[
     ("max-block-size", "none"),
     ("max-height", "none"),
     ("max-inline-size", "none"),
+    ("max-lines", "auto"),
     ("max-width", "none"),
     ("min-block-size", "0px"),
     ("min-height", "0px"),
@@ -1802,7 +1808,6 @@ pub const PROPERTIES: &[(&str, &str)] = &[
     ("-webkit-box-reflect", "none"),
     ("-webkit-font-smoothing", "auto"),
     ("-webkit-line-break", "auto"),
-    ("-webkit-line-clamp", "none"),
     ("-webkit-locale", "auto"),
     ("-webkit-mask-box-image", "none"),
     ("-webkit-mask-box-image-outset", "0"),
