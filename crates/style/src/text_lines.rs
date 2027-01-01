@@ -26,6 +26,9 @@ pub fn specified(prop: &str, value: &str) -> Option<Option<String>> {
     if let Some(v) = crate::clamp::specified(prop, value) {
         return Some(v);
     }
+    if prop == "margin-trim" {
+        return Some(crate::margin_trim::specified(value)); // E220-M1
+    }
     if let Some(v) = crate::text_box::specified(prop, value) {
         return Some(v); // E219-M1
     }

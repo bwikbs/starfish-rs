@@ -172,6 +172,100 @@ fn leading_at(
     Leading { top, all: top.join(Strut::of(pad(&s.margin_bottom))), through: true, float_w }
 }
 
+/// E220-M2: say which margins of the blocks in `b` the `margin-trim` of the block containers
+/// among them takes off (CSS Box 4 §4.3.1); flex and grid containers do so themselves.
+pub(crate) fn trim(b: &mut LayoutBox, styled: &StyledTree, doc: &Document) {
+    fn clear(b: &mut LayoutBox) {
+        for c in &mut b.children {
+            c.margins_off = [false; 4];
+            clear(c);
+        }
+    }
+    fn mark(b: &mut LayoutBox, styled: &StyledTree, doc: &Document) {
+        use Display::{Flex, Grid, Inline, InlineFlex, InlineGrid, InlineTable, Table};
+        // (A text has the style of its element.)
+        if matches!(b.kind, BoxKind::BlockContainer | BoxKind::InlineBlock) {
+            let (on, blocks) = b.own_style(styled).map_or_else(Default::default, |s| {
+                (s.margin_trim, !matches!(s.display, Flex | Grid | Inline | InlineFlex | InlineGrid | InlineTable | Table))
+            });
+            for end in [false, true] {
+                if blocks && if end { on.block_end } else { on.block_start } {
+                    trim_side(b, end, styled, doc, 0);
+                }
+            }
+        }
+        b.children.iter_mut().for_each(|c| mark(c, styled, doc));
+    }
+    clear(b);
+    mark(b, styled, doc);
+}
+
+/// The margins that meet at the top (or at its `end`) inside the block `b`.
+// shortcut: `clear` does not part them; it does when a page trims beside floats.
+fn trim_side(b: &mut LayoutBox, end: bool, styled: &StyledTree, doc: &Document, depth: u32) {
+    let n = b.children.len();
+    for i in 0..n {
+        let c = &mut b.children[if end { n - 1 - i } else { i }];
+        if c.is_inline_level() {
+            if takes_a_line(c, styled) {
+                return;
+            }
+            continue;
+        }
+        let s = style_of(styled, c);
+        if is_out_of_flow(&s) {
+            continue;
+        }
+        let through = depth < 64 && passes(c, &s, styled, doc, depth);
+        let edge = |border: f32, padding: &Length| border == 0.0 && resolve_or_zero(padding, 1.0) == 0.0;
+        let open = match end {
+            false => edge(s.border_top_width, &s.padding_top),
+            true => edge(s.border_bottom_width, &s.padding_bottom) && no_height(&s),
+        };
+        let inside = depth < 64 && open && !independent(c, &s, styled, doc);
+        drop(s);
+        c.margins_off[0] |= through || !end;
+        c.margins_off[2] |= through || end;
+        if inside {
+            trim_side(c, end, styled, doc, depth + 1);
+        }
+        if !through {
+            return;
+        }
+    }
+}
+
+/// Whether nothing parts the top and the bottom margin of `b`, before its width is known.
+fn passes(b: &LayoutBox, s: &ComputedStyle, styled: &StyledTree, doc: &Document, depth: u32) -> bool {
+    let edges = s.border_top_width + s.border_bottom_width
+        + resolve_or_zero(&s.padding_top, 1.0) + resolve_or_zero(&s.padding_bottom, 1.0);
+    depth < 64 && edges == 0.0 && no_height(s) && !independent(b, s, styled, doc)
+        && b.children.iter().all(|c| {
+            if c.is_inline_level() {
+                return !takes_a_line(c, styled);
+            }
+            let s = style_of(styled, c);
+            is_out_of_flow(&s) || passes(c, &s, styled, doc, depth + 1)
+        })
+}
+
+fn no_height(s: &ComputedStyle) -> bool {
+    let none = |l: &Length| matches!(l, Length::Auto | Length::Content(_) | Length::Px(0.0));
+    none(&s.height) && none(&s.min_height) && s.aspect_ratio.is_none()
+}
+
+/// E220-M3: the sides (top, right, bottom, left) whose margins the container styled `s` takes
+/// off its items.
+pub(crate) fn trimmed_sides(s: &ComputedStyle) -> [bool; 4] {
+    let (axes, t) = (crate::grid::Axes::of(s), s.margin_trim);
+    let of = |i: usize| {
+        let (start, end) = if (i == 0) != axes.vertical { (t.inline_start, t.inline_end) } else { (t.block_start, t.block_end) };
+        if axes.far[i] { (end, start) } else { (start, end) }
+    };
+    let ((left, right), (top, bottom)) = (of(0), of(1));
+    [top, right, bottom, left]
+}
+
 /// Whether the inline-level box `c` makes a line box with a height.
 pub(crate) fn takes_a_line(c: &LayoutBox, styled: &StyledTree) -> bool {
     match c.kind {

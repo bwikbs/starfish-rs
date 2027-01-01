@@ -1496,6 +1496,7 @@ pub(crate) fn layout_block_children(
                     && p.settled
                     && p.cb_height == child.cb_height
                     && p.trim == child.trim // E219-M2
+                    && p.margins_off == child.margins_off // E220-M2
                     && p.collapse.map(|c| c.top) == child.collapse.map(|c| c.top) =>
             {
                 *child = p;

@@ -84,7 +84,7 @@ const STYLE_PROPS: &[&str] = &[
     "letter-spacing", "line-break", "line-clamp", "line-height", "list-style", "list-style-image",
     "list-style-position", "list-style-type", "margin", "margin-block", "margin-block-end",
     "margin-block-start", "margin-bottom", "margin-inline", "margin-inline-end",
-    "margin-inline-start", "margin-left", "margin-right", "margin-top", "marker", "marker-end",
+    "margin-inline-start", "margin-left", "margin-right", "margin-top", "margin-trim", "marker", "marker-end",
     "marker-mid", "marker-start", "mask", "mask-clip", "mask-composite", "mask-image", "mask-mode",
     "mask-origin", "mask-position", "mask-repeat", "mask-size", "math-style", "max-block-size",
     "max-height", "max-inline-size", "max-lines", "max-width", "min-block-size", "min-height",

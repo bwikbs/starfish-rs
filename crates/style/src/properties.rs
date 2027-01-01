@@ -1221,6 +1221,12 @@ pub(crate) fn apply_declaration(
                 style.text_wrap = w;
             }
         }
+        // E220-M1
+        "margin-trim" => {
+            if let Some(v) = crate::margin_trim::MarginTrim::parse(comps) {
+                style.margin_trim = v;
+            }
+        }
         // E219-M1
         "text-box" | "text-box-trim" | "text-box-edge" => {
             if let Some((trim, edge)) = crate::text_box::parse(&decl.name, comps) {
@@ -2643,6 +2649,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "line-height" => c!(line_height),
         "text-align" => c!(text_align),
         "text-align-last" => c!(text_align_last),
+        "margin-trim" => c!(margin_trim),
         "text-box" => c!(text_box_trim, text_box_edge),
         "text-box-trim" => c!(text_box_trim),
         "text-box-edge" => c!(text_box_edge),
