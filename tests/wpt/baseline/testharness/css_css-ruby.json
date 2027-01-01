@@ -1,0 +1,200 @@
+[
+  {
+    "kind": "testharness",
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['ruby-align'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['ruby-align'] = \"left\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['ruby-align'] = \"10px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['ruby-align'] = \"center start\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-ruby/parsing/ruby-align-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['ruby-align'] = \"start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['ruby-align'] = \"center\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['ruby-align'] = \"space-between\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['ruby-align'] = \"space-around\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-ruby/parsing/ruby-align-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 259,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['ruby-overhang'] = \"auto none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['ruby-overhang'] = \"none auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['ruby-overhang'] = \"auto auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['ruby-overhang'] = \"none none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['ruby-overhang'] = \"auto 2px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['ruby-overhang'] = \"none 2px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['ruby-overhang'] = \"simple\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['ruby-overhang'] = \"auto spaces\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['ruby-overhang'] = \"spaces auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['ruby-overhang'] = \"none spaces\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['ruby-overhang'] = \"spaces none\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-ruby/parsing/ruby-overhang-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['ruby-overhang'] = \"auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['ruby-overhang'] = \"none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['ruby-overhang'] = \"spaces\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-ruby/parsing/ruby-overhang-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 325,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['ruby-position'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['ruby-position'] = \"center\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['ruby-position'] = \"above\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['ruby-position'] = \"10px 20px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['ruby-position'] = \"over under\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-ruby/parsing/ruby-position-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 264,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['ruby-position'] = \"over\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['ruby-position'] = \"under\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['ruby-position'] = \"inter-character\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-ruby/parsing/ruby-position-valid.html"
+  }
+]

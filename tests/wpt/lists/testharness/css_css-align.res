@@ -82,7 +82,7 @@ http://web-platform.test:8000/css/css-align/blocks/align-content-block-008.html
 http://web-platform.test:8000/css/css-align/blocks/align-content-block-009.html
 http://web-platform.test:8000/css/css-align/blocks/align-content-block-010.html
 http://web-platform.test:8000/css/css-align/blocks/align-content-block-011.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/blocks/align-content-block-display-coverage.html
+http://web-platform.test:8000/css/css-align/blocks/align-content-block-display-coverage.html
 http://web-platform.test:8000/css/css-align/blocks/align-content-block-simple-height-change.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/blocks/align-content-table-cell.html
 http://web-platform.test:8000/css/css-align/blocks/justify-self-block-in-inline.html

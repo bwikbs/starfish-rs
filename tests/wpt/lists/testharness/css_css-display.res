@@ -22,7 +22,7 @@ http://web-platform.test:8000/css/css-display/textarea-display.html
 http://web-platform.test:8000/css/css-display/animations/display-interpolation.tentative.html
 http://web-platform.test:8000/css/css-display/focus/display-contents-focus.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-display/parsing/display-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-display/parsing/display-invalid.html
+http://web-platform.test:8000/css/css-display/parsing/display-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-display/parsing/display-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-display/parsing/tentative/display-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-display/parsing/tentative/display-valid.html
