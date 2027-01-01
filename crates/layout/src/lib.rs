@@ -6,6 +6,7 @@
 //! `docs/design/M4-layout.md`.
 
 mod block;
+mod breaks;
 mod boxtree;
 mod clamp; // E218-M2
 mod cache;
@@ -1780,8 +1781,37 @@ mod tests {
             let css = "body{margin:0} p{margin:0} .l{line-break:loose}";
             cjk_lines(text, css, w, &m).iter().map(|l| line_text(l)).collect()
         };
-        assert_eq!(texts("文文<span class=l>％</span>", 20.0), ["文文", "％"]);
+        // (E224-M2: in Chinese and Japanese only.)
+        assert_eq!(texts("文文<span class=l lang=ja>％</span>", 20.0), ["文文", "％"]);
+        assert_eq!(texts("文文<span class=l>％</span>", 20.0), ["文", "文％"]);
         assert_eq!(texts("文文％", 20.0), ["文", "文％"]);
+    }
+
+    /// E224: the classes of UAX #14, and what `line-break` and the language make of them.
+    #[test]
+    fn lines_break_by_the_unicode_classes() {
+        let m = FixedMeasurer { per: 10.0 };
+        let texts = |text: &str, css: &str| -> Vec<String> {
+            let css = format!("body{{margin:0}} p{{margin:0;{css}}}");
+            cjk_lines(text, &css, 30.0, &m).iter().map(|l| line_text(l)).collect()
+        };
+        // After a word divider, but not in a URL or a number.
+        assert_eq!(texts("aa\u{5BE}bb", ""), ["aa\u{5BE}", "bb"]);
+        assert_eq!(texts("aa\u{103D0}bb", ""), ["aa\u{103D0}", "bb"]);
+        assert_eq!(texts("a/b?c=5%", ""), ["a/b?c=5%"]);
+        // No bracket ends or starts a line.
+        assert_eq!(texts("中中(文", ""), ["中中", "(文"]);
+        assert_eq!(texts("中中\u{2774}文", ""), ["中中", "\u{2774}文"]);
+        assert_eq!(texts("中中文}文", ""), ["中中", "文}文"]);
+        // `strict`, `loose` and the language.
+        assert_eq!(texts("文文文\u{FF67}", ""), ["文文文", "\u{FF67}"]);
+        assert_eq!(texts("文文文\u{FF67}", "line-break:strict"), ["文文", "文\u{FF67}"]);
+        assert_eq!(texts("文文文\u{2024}", "line-break:loose"), ["文文文", "\u{2024}"]);
+        assert_eq!(texts("文文文〜", ""), ["文文", "文〜"]);
+        assert_eq!(texts("<span lang=ja>文文文〜</span>", ""), ["文文文", "〜"]);
+        assert_eq!(texts("<span lang=en-Hrkt>文文文〜</span>", ""), ["文文文", "〜"]);
+        assert_eq!(texts("<span lang=ja-Latn>文文文〜</span>", ""), ["文文", "文〜"]);
+        assert_eq!(texts("xx\\\\", "word-break:break-all"), ["xx", "\\\\"]);
     }
 
     #[test]
