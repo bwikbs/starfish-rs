@@ -12280,13 +12280,15 @@ mod tests {
 
     #[test]
     fn snap_end_aligns_child_bottom_to_snapport_bottom() {
-        // A single tall child with snap-align:end; container client 50.
+        // (E226-M1: one that covers the snapport may stay where it is.)
+        // A child with snap-align:end below another; container client 50.
         // area_end = child bottom = 200; offset = 200 - 50 = 150 → translate -150.
         let cmds = list_scrolled(
-            "<html><body><div id='d'><div class='b'></div></div></body></html>",
+            "<html><body><div id='d'><div class='a'></div><div class='b'></div></div></body></html>",
             "body{margin:0} \
              #d{width:100px;height:50px;overflow:scroll;scroll-snap-type:y mandatory} \
-             .b{width:10px;height:200px;scroll-snap-align:end}",
+             .a{width:10px;height:160px} \
+             .b{width:10px;height:40px;scroll-snap-align:end}",
             "d",
             0.0,
             0.0,
