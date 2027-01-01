@@ -116,9 +116,9 @@ const PROPS: &[(&str, bool, Kind)] = &[
     ("scroll-padding-left", false, LengthOr(&["auto"])),
     ("scroll-padding-right", false, LengthOr(&["auto"])),
     ("scroll-padding-top", false, LengthOr(&["auto"])),
-    ("scroll-snap-align", false, Any),
+    ("scroll-snap-align", false, TextLine),
     ("scroll-snap-stop", false, Words(&["normal", "always"])),
-    ("scroll-snap-type", false, Any),
+    ("scroll-snap-type", false, TextLine),
     ("scroll-target-group", false, Words(&["none", "auto"])),
     ("scroll-timeline-axis", false, Words(&["block", "inline", "x", "y"])),
     ("scroll-timeline-name", false, Names),
@@ -236,6 +236,8 @@ fn longhands(style: &ComputedStyle, name: &str) -> Vec<&'static str> {
         "mask" => &["mask-image", "mask-mode"],
         "background" => &["background-image"],
         "vertical-align" => &["baseline-source"],
+        // (They are kept by side, see below.)
+        _ if name.starts_with("scroll-") && (name.ends_with("-block") || name.ends_with("-inline")) => &[],
         _ => crate::shorthands::longhands(name).unwrap_or_default(),
     };
     if !own.is_empty() {
@@ -382,7 +384,8 @@ fn value(
     match kind {
         _ if comps.is_empty() => None,
         Words(words) => one(words),
-        LengthOr(words) => one(words).or_else(len),
+        // (A math function may end below 0, which no `scroll-padding` does.)
+        LengthOr(words) => one(words).or_else(|| len().map(|v| if v.starts_with('-') { "0px".into() } else { v })),
         Length => len(),
         Color => match comps {
             [Component::Color(c)] => Some(color(*c)),

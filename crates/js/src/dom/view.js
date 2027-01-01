@@ -185,22 +185,66 @@
 
   // --- Scrolling ---
   const ROOT = () => document.documentElement;
-  // What has a `scroll` event to come, elements or the document, and whether that is the end.
+  // What has a `scroll` event to come, elements or the document, and whether that is the end
+  // ('only': it had that event).
   const scrolled = new Map();
+  const sendScrolled = () => {
+    if (scrolled.size + heading.size > 0) return;
+    setTimer(() => {
+      const [all, to] = [[...scrolled], [...heading]];
+      scrolled.clear();
+      heading.clear();
+      const send = (t, type) => {
+        fire(t, new Event(type, { bubbles: t === document }));
+        if (t === document) fire(visualViewport, new Event(type));
+      };
+      for (const [t, ended] of all) if (ended !== 'only') send(t, 'scroll');
+      for (const [t, on] of to) tellSnapped(t, 'scrollsnapchanging', on);
+      for (const [t, ended] of all) {
+        if (!ended) continue;
+        tellSnapped(t, 'scrollsnapchange');
+        send(t, 'scrollend');
+      }
+    }, 0);
+  };
   const tellScrolled = (target, ended = true) => {
-    if (scrolled.size === 0) {
-      setTimer(() => {
-        const all = [...scrolled];
-        scrolled.clear();
-        for (const [t, ended] of all) {
-          for (const type of ended ? ['scroll', 'scrollend'] : ['scroll']) {
-            fire(t, new Event(type, { bubbles: t === document }));
-            if (t === document) fire(visualViewport, new Event(type));
-          }
-        }
-      }, 0);
-    }
+    sendScrolled();
     scrolled.set(target, ended);
+  };
+  // E226-M4: what each scroll container that snaps, an element or the document, was said to be
+  // snapped to, and to be about to; on the block and the inline axis.
+  class SnapEvent extends Event {
+    #on;
+    constructor(type, init = {}) {
+      if (!arguments.length) throw new TypeError('SnapEvent: 1 argument required');
+      super(type, init);
+      const node = (n) => {
+        if (n === undefined || n === null) return null;
+        if (!(n instanceof g.Node)) throw new TypeError('The snap target is not a Node');
+        return n;
+      };
+      this.#on = [node((init || {}).snapTargetBlock), node((init || {}).snapTargetInline)];
+    }
+    get snapTargetBlock() { return this.#on[0]; }
+    get snapTargetInline() { return this.#on[1]; }
+  }
+  expose(SnapEvent);
+  const snaps = new Map();
+  // Where a scroll that is to be told of goes.
+  const heading = new Map();
+  const nodeOf = (t) => (t === document ? ROOT() : t);
+  const noteSnaps = (t) => {
+    const on = !snaps.has(t) && nodeOf(t) && native.snapTargets(nodeOf(t));
+    if (on) snaps.set(t, { scrollsnapchange: [null, null, null], scrollsnapchanging: on });
+  };
+  const tellSnapped = (t, type, on = nodeOf(t) && native.snapTargets(nodeOf(t))) => {
+    const known = snaps.get(t);
+    if (!known || !on) return;
+    const same = (was) => was[2] === on[2] || !was[0] && !was[1] && !on[0] && !on[1];
+    if (type === 'scrollsnapchange') known.scrollsnapchanging = on;
+    if (same(known[type])) return;
+    known[type] = on;
+    fire(t, new SnapEvent(type, { bubbles: t === document, snapTargetBlock: on[0], snapTargetInline: on[1] }));
   };
   // E207-M4: `null` when the `<body>` of a quirky document scrolls by itself.
   const quirky = () => document.compatMode === 'BackCompat';
@@ -251,6 +295,7 @@
         frame(step);
       } else {
         move(el, to[0], to[1], 'instant');
+        if (el || ROOT()) native.rested(key || ROOT(), false);
         tellScrolled(target);
         end(false);
       }
@@ -258,16 +303,56 @@
     frame(step);
   };
   // Scroll `el` there. Returns the promise of the end of a smooth scroll and where that goes.
-  const scrollTo = (el, x, y, how = 'auto') => {
+  // E226-M1: to where it snaps from there; `by`: it is scrolled by some distance.
+  const scrollTo = (el, x, y, how = 'auto', by = false) => {
     const key = isWindow(el) ? null : el;
+    const node = key || ROOT();
+    const snapped = node && native.snap(node, x, y, by);
+    if (snapped) {
+      [x, y] = snapped;
+      noteSnaps(key || document);
+      sendScrolled();
+      heading.set(key || document, native.snapTargets(node, x, y));
+    }
     const to = move(el, x, y, how);
-    if (typeof to === 'object') return [glide(key, el, to), to];
+    if (typeof to === 'object') {
+      native.rested(node, true);
+      return [glide(key, el, to), to];
+    }
+    if (node) native.rested(node, false);
     const old = gliding.get(key);
     if (old) old.end(true);
     if (to) tellScrolled(key || document);
     else if (old) tellScrolled(key || document);
     return [];
   };
+  // E226-M3: the user let go of `el` (`null`: the window): it goes on to where it snaps. `by`:
+  // as `native.snap` takes it.
+  const settle = (el, by) => {
+    const node = el || ROOT();
+    const old = gliding.get(el);
+    if (old) old.end(true);
+    const [x, y] = at(el);
+    const to = node && native.snap(node, x, y, by);
+    if (to && (to[0] !== x || to[1] !== y)) return void scrollTo(el, x, y, 'smooth', by);
+    if (node) native.rested(node, false);
+    tellScrolled(el || document, 'only');
+  };
+  let settling = 0;
+  let held = false; // by a finger
+  let way = 'user';
+  const settleSoon = () => {
+    clearTimeout(settling);
+    if (!ROOT() || !native.snap(ROOT(), ...offset(), way)) return false;
+    if (held) return true;
+    settling = setTimeout(() => {
+      const by = way;
+      way = 'user';
+      settle(null, by);
+    }, 100);
+    return true;
+  };
+  const { setTimeout, clearTimeout } = g;
   const num = (v) => (Number.isFinite(+v) ? +v : 0);
   const oneOf = (name, value, all) => {
     if (value === undefined) return all[0];
@@ -288,7 +373,7 @@
     if (!args.length) return undefined;
     const [x, y] = at(el);
     const to = (v, from) => (v === undefined ? from : num(v) + (by ? from : 0));
-    const [done, end] = scrollTo(el, to(left, x), to(top, y), behavior);
+    const [done, end] = scrollTo(el, to(left, x), to(top, y), behavior, by);
     if (by) { // E225-M2
       const [a, b] = end || at(el);
       native.scrolledBy(isWindow(el) ? ROOT() : el, a - x, b - y);
@@ -313,7 +398,8 @@
     const end = from + length - view;
     if (how === 'start') return from;
     if (how === 'end') return end;
-    if (how === 'center') return (from + end) / 2;
+    // E226-M4: only what is out of view goes to the middle.
+    if (how === 'center' || how === 'needed' && (from + length <= 0 || from >= view)) return (from + end) / 2;
     if ((from >= 0 && end <= 0) || (from <= 0 && end >= 0)) return 0;
     return Math.abs(from) < Math.abs(end) ? from : end;
   };
@@ -342,10 +428,13 @@
         if (far[i]) how = { start: 'end', end: 'start' }[how] || how;
         const [before, after] = i ? [0, 2] : [3, 1];
         const from = b[i] + (i ? goneY : goneX) - margin[before] - port[i] - pad[before];
-        return align(how, from, b[i + 2] + margin[before] + margin[after], port[i + 2] - pad[before] - pad[after]);
+        const to = align(how, from, b[i + 2] + margin[before] + margin[after], port[i + 2] - pad[before] - pad[after]);
+        return Math.round(to * 64) / 64; // (as far as layouts go)
       });
       const [x, y] = at(p);
-      const [wait, to] = scrollTo(p, x + by[0], y + by[1], behavior);
+      if (block === 'needed' && !by[0] && !by[1]) continue;
+      const on = block === 'needed' ? [null, null] : native.snapTo(p || ROOT(), el); // E226-M1
+      const [wait, to] = scrollTo(p, on[0] === null ? x + by[0] : on[0], on[1] === null ? y + by[1] : on[1], behavior);
       const [nowX, nowY] = at(p);
       if (wait) {
         waits.push(wait);
@@ -687,7 +776,50 @@
         fire(list, new MediaQueryListEvent('change', { media: list.media, matches }));
         yield;
       }
-      if (moved) tellScrolled(document);
+      if (moved) {
+        // E226-M3: the host does not say when the user is done.
+        tellScrolled(document, !settleSoon());
+      }
+    },
+    // E226-M4
+    focused(el, stay) {
+      if (!stay) reveal(el, undefined, { block: 'needed', inline: 'needed', behavior: 'auto', container: 'all' });
+      // Of what is aligned it is the snap target now.
+      if (!snaps.size) return;
+      for (const p of native.scrollers(el)) {
+        const node = isWindow(p) ? ROOT() : p;
+        if (native.snapTargets(node)) native.rested(node, false);
+      }
+    },
+    snapped() {
+      const target = (el) => (el === ROOT() ? document : el);
+      for (const el of native.resnapped()) tellScrolled(target(el));
+      for (const el of native.snappers()) noteSnaps(target(el));
+      for (const t of snaps.keys()) {
+        if (!t.isConnected) snaps.delete(t);
+        else if (!scrolled.has(t) && !heading.has(t) && !gliding.has(t === document ? null : t)) {
+          const node = nodeOf(t);
+          if (native.snapTargets(node)) {
+            tellSnapped(t, 'scrollsnapchange');
+            continue;
+          }
+          // The user still scrolls it.
+          const to = native.snap(node, ...at(t === document ? null : t), 'user');
+          if (to) tellSnapped(t, 'scrollsnapchanging', native.snapTargets(node, ...to));
+        }
+      }
+    },
+    held() {
+      held = true;
+      clearTimeout(settling);
+    },
+    // E226-M3: the user is done scrolling `el` (`null`: the window); `onward`: by keys.
+    scrollEnded(el, onward) {
+      const by = onward || 'user';
+      if (el && el !== ROOT()) return void settle(el, by);
+      held = false;
+      way = by;
+      settleSoon();
     },
     // E207-M3: `reveal` for what is in the frame `el`, at x, y in that.
     reveal(el, how, x, y, w, h) {

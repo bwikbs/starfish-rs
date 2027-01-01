@@ -723,6 +723,12 @@ impl StyledTree {
                 .any(|e| !e.0.transitions.is_empty())
     }
 
+    /// E226-M2: the elements with a `scroll-snap-type`.
+    pub fn snappers(&self) -> Vec<NodeId> {
+        let kind = |s: &ComputedStyle| s.scroll_snap.as_ref().is_some_and(|s| s.snap_type.as_deref().is_some_and(|t| t != "none"));
+        self.styles.iter().filter(|(_, s)| kind(s)).map(|(n, _)| *n).collect()
+    }
+
     /// E146-M3: whether scrolling may move a box: one is `fixed` or `sticky`.
     pub fn has_pinned(&self) -> bool {
         let pseudos = self.before.values().chain(self.after.values()).map(|e| &e.0);

@@ -12,12 +12,14 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use starfish_dom::{Document, NodeId};
+use starfish_layout::snap::Snapper;
 use starfish_layout::{damaged_node, relayout, LayoutBox, LayoutDamage, Rect};
 use starfish_style::container::Containers;
 use starfish_style::{apply_overrides, restyle_interaction, Changes, Restyled}; // E139-M2, M10
 use starfish_style::{prepare_restyle, restyle_mutation, style_tree_containers, RestyleDamage, StyledTree};
 
 use super::DomState;
+use crate::HostRequest;
 
 pub(crate) struct Shown {
     /// The document's mutation version `styled` stands for, and a copy of it.
@@ -36,6 +38,8 @@ pub(crate) struct Shown {
     /// E108-M8: the version and the scroll position of the window `root` is
     /// pinned for; `None`: it is not yet.
     pinned: Option<(u64, (f32, f32))>,
+    /// E226-M2: whether the boxes are others than when the scroll containers snapped.
+    unsnapped: bool,
     /// E225-M1: how far the window was scrolled for the styles.
     scroll: (f32, f32),
 }
@@ -181,6 +185,7 @@ impl DomState {
             self.shown.replace(None);
             return self.laid_out();
         }
+        self.snap_again();
         // E108-M8
         let now = Some((self.doc.borrow().mutation_version(), self.view.scroll.get()));
         if let Some(s) = self.shown.borrow_mut().as_mut().filter(|s| s.pinned != now) {
@@ -192,9 +197,60 @@ impl DomState {
         Ref::map(self.shown.borrow(), |s| s.as_ref().expect("filled above"))
     }
 
+    /// E226-M2: what snaps is where its snap targets are after a new layout.
+    fn snap_again(&self) {
+        let mut shown = self.shown.borrow_mut();
+        let Some(s) = shown.as_mut().filter(|s| s.unsnapped) else { return };
+        s.unsnapped = false;
+        let ids = s.styled.snappers();
+        if !ids.is_empty() {
+            self.view.scroll_snaps.set(true);
+        }
+        // (A caller that reads the document meanwhile has it done the next time.)
+        let Ok(mut doc) = self.doc.try_borrow_mut() else {
+            s.unsnapped = !ids.is_empty();
+            return;
+        };
+        for id in ids {
+            let root = s.root.as_ref().expect("laid out");
+            let window = id == root.style.node();
+            let at = if window { self.view.scroll.get() } else { doc.scroll_offset(id) };
+            if doc.snapped(id).is_some_and(|s| s.moving) {
+                continue;
+            }
+            let Some(snapper) = self.snapper(root, &s.styled, &doc, id) else { continue };
+            let now = snapper.stay(&doc, doc.snapped(id), at);
+            let to = now.at;
+            doc.set_snapped(id, Some(now));
+            if to == at {
+                continue;
+            }
+            self.view.resnapped.borrow_mut().push(id);
+            if window {
+                self.view.scroll.set(to);
+                self.requests.borrow_mut().push(HostRequest::Scroll(to.0, to.1));
+                continue;
+            }
+            let old = doc.mutation_version();
+            doc.set_scroll_offset(id, to.0, to.1);
+            s.scrolled(old, doc.mutation_version());
+        }
+    }
+
+    /// E226-M1: what the scroll container `id` snaps to, if it does.
+    pub(super) fn snapper(&self, root: &LayoutBox, styled: &StyledTree, doc: &Document, id: NodeId) -> Option<Snapper> {
+        styled.get(id)?.scroll_snap.as_ref()?.snap_type.as_ref()?;
+        if id == root.style.node() {
+            let vp = self.viewport.get();
+            return Snapper::of_window(root, styled, doc, (vp.width, vp.height));
+        }
+        Snapper::of(super::geometry::box_for(&super::geometry::Boxes { root, doc }, id)?, styled, None)
+    }
+
     /// Bring the boxes up to date with the styles.
     fn lay_out(&self, s: &mut Shown) {
         if s.root.is_none() || s.stale.is_some() {
+            s.unsnapped = true;
             let (nodes, mut styles, was) = s.stale.take().unwrap_or_default();
             // The worst of each element still in the tree.
             styles.extend(was.damage(&s.styled));
@@ -268,6 +324,7 @@ impl DomState {
                     stale: None,
                     dirty: None,
                     pinned: None,
+                    unsnapped: true,
                     scroll,
                 };
                 if s.styled.has_containers() {

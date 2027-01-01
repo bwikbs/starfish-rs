@@ -2253,9 +2253,17 @@ fn insert_adjacent_text(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> 
 
 /// E81-M2: `el.focus()`. E108-M5: the focus moves at once; html.js checks
 /// first that `el` can take it.
-fn focus(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+fn focus(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
+    let stay = match args.first().and_then(JsValue::as_object) {
+        Some(options) => options.get(js_string!("preventScroll"), ctx)?.to_boolean(),
+        None => false,
+    };
     move_focus(ctx, &h.shared, Some(h.id));
+    let has = h.shared.borrow().interaction().focus == Some(h.id);
+    if has {
+        super::view::focused(ctx, h.id, stay); // E226-M4
+    }
     Ok(JsValue::undefined())
 }
 

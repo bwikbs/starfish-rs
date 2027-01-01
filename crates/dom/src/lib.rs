@@ -451,6 +451,21 @@ pub enum DocumentMode {
     Quirks,
 }
 
+/// E226-M2: an element, or (1, 2, 3) its `::before`, `::after` or another part of it, that a
+/// scroll container snaps to.
+pub type SnapTarget = (NodeId, u8);
+
+/// E226-M2: of a scroll container with a `scroll-snap-type`.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Snapped {
+    /// Its scroll offset.
+    pub at: (f32, f32),
+    /// What is aligned with it on the x and the y axis, in tree order.
+    pub on: [Vec<SnapTarget>; 2],
+    /// It is on its way to another one.
+    pub moving: bool,
+}
+
 #[derive(Clone)]
 pub struct Document {
     nodes: Vec<Node>,
@@ -494,6 +509,8 @@ pub struct Document {
     scroll_offsets: std::collections::HashMap<NodeId, (f32, f32)>,
     /// E225-M2: see [`Document::scrolled_by`].
     scroll_directions: std::collections::HashMap<NodeId, (f32, f32)>,
+    /// E226-M2: see [`Document::snapped`].
+    snapped: std::collections::HashMap<NodeId, Snapped>,
     /// E77-M1: see [`Interaction`].
     interaction: Interaction,
     /// E101-M1: see [`DocSelection`].
@@ -634,6 +651,7 @@ impl Document {
             top_layer: Vec::new(), // E108-M5
             scroll_offsets: std::collections::HashMap::new(),
             scroll_directions: std::collections::HashMap::new(),
+            snapped: std::collections::HashMap::new(),
             interaction: Interaction::default(),
             selection: None,
             ranges: Vec::new(),
@@ -957,6 +975,7 @@ impl Document {
             top_layer,
             scroll_offsets,
             scroll_directions,
+            snapped,
             interaction,
             selection,
             ranges,
@@ -1001,6 +1020,7 @@ impl Document {
         set(top_layer, &src.top_layer);
         set(scroll_offsets, &src.scroll_offsets);
         set(scroll_directions, &src.scroll_directions);
+        set(snapped, &src.snapped);
         (*interaction, *selection, *design_mode) = (src.interaction, src.selection, src.design_mode);
         ranges.clone_from(&src.ranges);
         *next_range = src.next_range;
@@ -1540,6 +1560,24 @@ impl Document {
             self.scroll_directions.insert(id, now);
             self.mutation_version += 1;
         }
+    }
+
+    /// E226-M2: where the scroll container `id` (the root element: the window) came to rest.
+    pub fn snapped(&self, id: NodeId) -> Option<&Snapped> {
+        self.snapped.get(&id)
+    }
+
+    /// (Nothing that is shown depends on it, so the document stays the same version.)
+    pub fn set_snapped(&mut self, id: NodeId, to: Option<Snapped>) {
+        match to {
+            Some(to) => self.snapped.insert(id, to),
+            None => self.snapped.remove(&id),
+        };
+    }
+
+    /// It is on its way from `at`, where it was at rest, until `set_snapped`.
+    pub fn leave_snapped(&mut self, id: NodeId, at: (f32, f32)) {
+        self.snapped.entry(id).or_insert(Snapped { at, ..Snapped::default() }).moving = true;
     }
 
     /// Which way `id` was scrolled last: -1, 0 (not yet) or 1 on each axis.

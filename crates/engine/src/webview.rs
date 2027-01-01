@@ -1005,6 +1005,56 @@ mod touch_tests {
         assert_eq!(shown(&mut view, "t.scrollTop > 300 && scrollY == 0"), "true");
     }
 
+    // E226-M3
+    #[test]
+    fn what_the_user_scrolls_snaps() {
+        let log = "document.documentElement.style.scrollSnapType = 'y mandatory'; t.style.scrollSnapAlign = long.style.scrollSnapAlign = 'start';\
+                   for (const y of ['scrollsnapchanging', 'scrollsnapchange', 'scrollend'])\
+                     document.addEventListener(y, (e) => said.push(y + (e.snapTargetBlock ? '-' + e.snapTargetBlock.id : '')))";
+        let mut view = touched("", log);
+        view.advance(Duration::from_millis(50));
+        assert_eq!(said(&mut view), "scrollsnapchange-t");
+        // A finger that rests holds it.
+        view.touch(1, TouchPhase::Down, 20.0, 90.0);
+        view.touch(1, TouchPhase::Move, 20.0, 40.0);
+        view.advance(Duration::from_millis(400));
+        assert_eq!(view.scroll(), 50.0);
+        assert!(said(&mut view).ends_with("scrollsnapchanging-long"));
+        view.touch(1, TouchPhase::Move, 20.0, 60.0);
+        view.advance(Duration::from_millis(400));
+        assert_eq!(said(&mut view), "scrollsnapchanging-t");
+        view.touch(1, TouchPhase::Move, 20.0, 40.0);
+        view.touch(1, TouchPhase::Up, 20.0, 40.0);
+        view.advance(Duration::from_secs(1));
+        assert_eq!(view.scroll(), 80.0);
+        assert!(said(&mut view).ends_with("scrollsnapchanging-long scrollsnapchange-long scrollend"));
+        // The wheel; and where it goes back to there is no event.
+        view.wheel(0.0, -10.0);
+        view.advance(Duration::from_secs(1));
+        assert_eq!((view.scroll(), said(&mut view).as_str()), (80.0, "scrollend"));
+        // A key does not go back there.
+        view.key(Key::Up);
+        view.advance(Duration::from_secs(1));
+        assert_eq!((view.scroll(), said(&mut view).as_str()), (0.0, "scrollsnapchanging-t scrollsnapchange-t scrollend"));
+    }
+
+    // E226-M6
+    #[test]
+    fn keys_scroll_what_has_the_focus() {
+        let mut view = touched("overflow: auto", "t.innerHTML = '<p style=height:200px;margin:0 tabindex=0>'");
+        view.advance(Duration::from_millis(16));
+        view.key(Key::Down);
+        assert_eq!((view.scroll(), shown(&mut view, "t.scrollTop").as_str()), (40.0, "0"));
+        view.scroll_to(0.0);
+        view.evaluate("t.firstChild.focus()").unwrap();
+        view.key(Key::PageDown);
+        assert_eq!(shown(&mut view, "[t.scrollTop, scrollY]"), "72,0");
+        view.key(Key::End);
+        assert_eq!(shown(&mut view, "[t.scrollTop, scrollY]"), "120,0");
+        view.key(Key::Down);
+        assert_eq!((shown(&mut view, "t.scrollTop").as_str(), view.scroll()), ("120", 40.0));
+    }
+
     #[test]
     fn two_fingers_zoom() {
         let log = "visualViewport.addEventListener('resize', () => said.push('resized'));\

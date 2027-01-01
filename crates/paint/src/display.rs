@@ -1174,157 +1174,18 @@ pub(crate) fn scroll_geometry(b: &LayoutBox, styled: &StyledTree) -> Option<(Rec
 /// than its content allows, clamped. `None`: not at all.
 pub(crate) fn scroll_offset_of(b: &LayoutBox, styled: &StyledTree, doc: &Document) -> Option<(f32, f32)> {
     let (sx, sy) = doc.scroll_offset(b.style.node());
-    if (sx, sy) == (0.0, 0.0) && snap_axes(b, styled).is_none() {
+    // E226-M1: where a script or the user did not scroll it yet; else it is where it snaps.
+    let snaps = || b.style(styled).is_some_and(|s| s.scroll_snap.as_ref().is_some_and(|s| s.snap_type.is_some()));
+    let snaps = doc.snapped(b.style.node()).is_none() && snaps();
+    if (sx, sy) == (0.0, 0.0) && !snaps {
         return None;
     }
-    let (pad, [x_range, y_range]) = scroll_geometry(b, styled)?;
-    let mut x = sx.clamp(x_range.0, x_range.1);
-    let mut y = sy.clamp(y_range.0, y_range.1);
-    // E60-M3: if the box is a snap container (`scroll-snap-type` with a non-empty
-    // axis), snap the clamped offset to the nearest snap-aligned child along each
-    // requested axis. Re-clamp after snapping. Non-snap boxes skip this entirely
-    // (byte-identical to E37-M2).
-    if let Some((snap_x, snap_y)) = snap_axes(b, styled) {
-        if snap_x {
-            if let Some(t) = nearest_snap_offset(b, styled, pad, x, false) {
-                x = t.clamp(x_range.0, x_range.1);
-            }
-        }
-        if snap_y {
-            if let Some(t) = nearest_snap_offset(b, styled, pad, y, true) {
-                y = t.clamp(y_range.0, y_range.1);
-            }
-        }
+    let (_, [x_range, y_range]) = scroll_geometry(b, styled)?;
+    let mut at = (sx.clamp(x_range.0, x_range.1), sy.clamp(y_range.0, y_range.1));
+    if snaps {
+        at = starfish_layout::snap::Snapper::of(b, styled, None).map_or(at, |s| s.snap(at, None, false));
     }
-    if x == 0.0 && y == 0.0 {
-        return None;
-    }
-    Some((x, y))
-}
-
-/// E60-M3: the requested snap axes `(x, y)` from `scroll-snap-type` on the
-/// CONTAINER. `None` when the box has no `scroll-snap-type` (or it is `none` /
-/// empty) — the common case, which skips all snap geometry. The stored string is
-/// the raw value (e.g. `"y mandatory"`, `"both proximity"`, `"x"`); we only need
-/// the axis keyword (first token). `mandatory` and `proximity` both snap in the
-/// MVP.
-fn snap_axes(b: &LayoutBox, styled: &StyledTree) -> Option<(bool, bool)> {
-    let s = b.style(styled)?;
-    let snap = s.scroll_snap.as_ref()?;
-    let ty = snap.snap_type.as_deref()?;
-    let axis = ty.split_whitespace().next()?;
-    match axis {
-        "x" => Some((true, false)),
-        "y" => Some((false, true)),
-        "both" => Some((true, true)),
-        _ => None, // `none` / unknown → no snapping.
-    }
-}
-
-/// E60-M3: among the container's in-flow children that carry `scroll-snap-align`
-/// (start/center/end), the snap offset NEAREST to `current` along one axis
-/// (`vertical` true → y, false → x). `None` when there are no snap targets (the
-/// offset is left at its clamped E37-M2 value).
-///
-/// For each axis the candidate offset aligns the child's snap-area edge to the
-/// snapport edge, where the snapport is the padding box inset by `scroll-padding`
-/// and the child's snap area is its border box outset by `scroll-margin`:
-///   - start:  child.start - snapport_pad_start
-///   - end:    child.end + snap_margin_end - (snapport_extent - snapport_pad_end)
-///   - center: child_center - snapport_center
-///
-/// (all in the scroll container's content coordinate space, i.e. an offset from
-/// the unscrolled position).
-fn nearest_snap_offset(
-    b: &LayoutBox,
-    styled: &StyledTree,
-    pad: Rect,
-    current: f32,
-    vertical: bool,
-) -> Option<f32> {
-    // snapport = padding box inset by the container's `scroll-padding` (% against
-    // the snapport extent on that axis).
-    let sp = b.style(styled).map(|s| s.scroll_padding()).unwrap_or([LengthPct::Px(0.0); 4]);
-    let (pad_start, pad_end, port_extent, port_origin) = if vertical {
-        (
-            sp[0].resolve(pad.height),
-            sp[2].resolve(pad.height),
-            pad.height,
-            pad.y,
-        )
-    } else {
-        (
-            sp[3].resolve(pad.width),
-            sp[1].resolve(pad.width),
-            pad.width,
-            pad.x,
-        )
-    };
-    let mut best: Option<f32> = None;
-    for child in b.children() {
-        let cs = match child.style(styled) {
-            Some(s) => s,
-            None => continue,
-        };
-        let align = match cs.scroll_snap.as_ref().and_then(|s| s.snap_align.as_deref()) {
-            Some(a) => a,
-            None => continue,
-        };
-        // `scroll-snap-align` may be two values (block / inline); the relevant
-        // one for this axis is the last token for inline (x) and first for block
-        // (y). MVP: take the matching token, default to the single value.
-        let align = snap_align_for_axis(align, vertical);
-        if align == "none" || align.is_empty() {
-            continue;
-        }
-        let cb = child.dimensions().border_box();
-        let (c_start, c_extent) = if vertical {
-            (cb.y - port_origin, cb.height)
-        } else {
-            (cb.x - port_origin, cb.width)
-        };
-        // child snap area = border box outset by the child's scroll-margin.
-        let (m_start, m_end) = if vertical {
-            (cs.scroll_margin()[0], cs.scroll_margin()[2])
-        } else {
-            (cs.scroll_margin()[3], cs.scroll_margin()[1])
-        };
-        let area_start = c_start - m_start;
-        let area_end = c_start + c_extent + m_end;
-        let offset = match align {
-            "start" => area_start - pad_start,
-            "end" => area_end - (port_extent - pad_end),
-            "center" => {
-                let area_center = (area_start + area_end) / 2.0;
-                let port_center = (pad_start + (port_extent - pad_end)) / 2.0;
-                area_center - port_center
-            }
-            _ => continue,
-        };
-        match best {
-            Some(prev) if (prev - current).abs() <= (offset - current).abs() => {}
-            _ => best = Some(offset),
-        }
-    }
-    best
-}
-
-/// E60-M3: pick the `scroll-snap-align` keyword for one axis. The property is
-/// `<align>{1,2}` (block then inline). One value applies to both axes; two values
-/// → first = block (vertical), second = inline (horizontal).
-fn snap_align_for_axis(align: &str, vertical: bool) -> &str {
-    let mut it = align.split_whitespace();
-    let first = it.next().unwrap_or("");
-    match it.next() {
-        Some(second) => {
-            if vertical {
-                first
-            } else {
-                second
-            }
-        }
-        None => first,
-    }
+    Some(at).filter(|&at| at != (0.0, 0.0))
 }
 
 /// E37-M1/M2: the OVERLAY vertical-scrollbar paint commands (track + thumb) for a

@@ -1652,7 +1652,7 @@
       const c = controlOf(t); // a label passes the focus to its control
       t = c && focusable(c) ? c : null;
     } else if (!focusable(t)) t = null;
-    if (t) nativeFocus.call(t);
+    if (t) nativeFocus.call(t, arguments[0]);
   };
   for (const k of ['HTMLElement', 'SVGElement', 'MathMLElement']) if (g[k]) methods(g[k].prototype, { focus });
   // `activeElement`: the focused element as seen from a tree, its host when

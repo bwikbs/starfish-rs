@@ -2833,6 +2833,10 @@ impl<'a> Page<'a> {
         // E99-M5: a scroller inside a frame, or (the `<iframe>` element) the
         // frame's document itself.
         let framed = frames::with(self, node, |p, n| p.scroll_by(n, dx, dy));
+        if let Some((path, n, _)) = frames::realm(self, node, ((0.0, 0.0), 0.0)).filter(|_| framed == Some(true)) {
+            let init = starfish_js::EventInit { no_bubble: true, ..Default::default() }; // E226-M3
+            self.dispatch(|s| s.dispatch_event_in_frame(&path, n, "scroll", init));
+        }
         if let Some(moved) = framed.or_else(|| frames::scroll(self, node, dy)) {
             return moved;
         }
@@ -2845,6 +2849,7 @@ impl<'a> Page<'a> {
         let to = ((from.0 + dx).clamp(x_range.0, x_range.1), (from.1 + dy).clamp(y_range.0, y_range.1));
         // `set_scroll_offset` bumps `mutation_version`, so `mutate` re-syncs.
         let moved = to != from && self.mutate(|doc| {
+            doc.leave_snapped(node, from); // E226-M3
             doc.scrolled_by(node, to.0 - from.0, to.1 - from.1); // E225-M2
             doc.set_scroll_offset(node, to.0, to.1)
         });
@@ -2856,12 +2861,20 @@ impl<'a> Page<'a> {
         moved
     }
 
-    /// E177-M2: the user is done scrolling `node`.
-    pub fn scroll_ended(&mut self, node: NodeId) {
-        if frames::with(self, node, |p, n| p.scroll_ended(n)).is_none() {
-            let init = starfish_js::EventInit { no_bubble: true, ..Default::default() };
-            self.dispatch(|s| s.dispatch_event_init(node, "scrollend", init));
+    /// E177-M2: the user is done scrolling `node` (E226-M3: `None`: the window); `onward`: by
+    /// keys, which do not snap back.
+    pub fn scroll_ended(&mut self, node: Option<NodeId>, onward: bool) {
+        // In the frame's realm, as `dispatch_pointing` does.
+        if let Some((path, n, _)) = node.and_then(|n| frames::realm(self, n, ((0.0, 0.0), 0.0))) {
+            self.dispatch(|s| s.scroll_ended(&path, Some(n), onward));
+        } else if node.and_then(|node| frames::with(self, node, |p, n| p.scroll_ended(Some(n), onward))).is_none() {
+            self.dispatch(|s| s.scroll_ended(&[], node, onward));
         }
+    }
+
+    /// E226-M3: a finger scrolls the window, until `scroll_ended`.
+    pub fn hold_page(&mut self) {
+        self.dispatch(|s| s.hold_page());
     }
 
     /// Drain what the page's scripts asked the shell to do (navigate, reload,

@@ -292,8 +292,6 @@ fn size_feature(text: &str) -> Option<ContainerFeature> {
 }
 
 /// E225-M1: what a scroll container or a sticky box is asked (CSS Conditional 5 §5.3).
-// shortcut: `snapped` is unknown, as the window and scripts do not scroll to snap positions;
-// add it with those.
 fn scroll_feature(text: &str) -> Option<ContainerFeature> {
     const SIDES: [&str; 9] =
         ["none", "top", "right", "bottom", "left", "block-start", "inline-start", "block-end", "inline-end"];
@@ -302,13 +300,15 @@ fn scroll_feature(text: &str) -> Option<ContainerFeature> {
         None => (text.trim(), None),
     };
     let name = name.to_ascii_lowercase();
-    let axes = match name.as_str() {
-        "stuck" => false,
-        "scrollable" | "scrolled" => true,
+    let (sides, axes) = match name.as_str() {
+        "stuck" => (true, false),
+        "scrollable" | "scrolled" => (true, true),
+        "snapped" => (false, true), // E226-M5
         _ => return None,
     };
     let Some(value) = value else { return Some(ContainerFeature { terms: vec![name], ops: Vec::new() }) };
-    let known = SIDES.contains(&&*value) || axes && ["x", "y", "block", "inline"].contains(&&*value);
+    let known = value == "none" || sides && SIDES.contains(&&*value);
+    let known = known || axes && ["x", "y", "block", "inline"].contains(&&*value) || !sides && value == "both";
     known.then(|| ContainerFeature { terms: vec![name, value], ops: vec![Comparison::Is] })
 }
 
@@ -410,14 +410,15 @@ mod tests {
     #[test]
     fn what_is_not_known() {
         let known = |text: &str| !format!("{:?}", parse_container_queries(text)).contains("Unknown");
-        for text in ["(width = 1px)", "(not (width: 1px))", "style(1px < 2px <= 3px)", "(orientation: portrait)", "scroll-state(not (scrolled: block))"] {
+        for text in ["(width = 1px)", "(not (width: 1px))", "style(1px < 2px <= 3px)", "(orientation: portrait)", "scroll-state(not (scrolled: block))", "scroll-state(snapped: both)"] {
             assert!(known(text), "{text}");
         }
         for text in [
             "(asdf)", "(color)", "size(width)", "(width == 1px)", "(1px = width = 2px)", "(1px < width > 2px)",
             "(1px : width : 2px)", "style(a: b)", "style(style(--a: b))", "style(--a: b;)", "style(< 1px)", "()",
             "(stuck: top)", "scroll-state(stuck: x)", "scroll-state(scrollable: )", "scroll-state(style(--a))",
-            "style(scroll-state(stuck))", "scroll-state (stuck)", "scroll-state(snapped: x)",
+            "style(scroll-state(stuck))", "scroll-state (stuck)", "scroll-state(snapped: top)",
+            "scroll-state(scrolled: both)",
         ] {
             assert!(!known(text), "{text}");
         }

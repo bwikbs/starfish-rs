@@ -13,6 +13,7 @@ use boa_engine::{
     Trace,
 };
 use starfish_css::parse_media_query;
+use starfish_dom::Snapped;
 use starfish_dom::{NodeId, Pointer, PointerType};
 use starfish_style::{media_matches, PointerKind, Viewport};
 
@@ -52,6 +53,11 @@ pub(crate) struct View {
     seen: Cell<Option<Seen>>,
     #[unsafe_ignore_trace]
     rounds: Cell<u32>,
+    /// E226-M2: whether the document had something with a `scroll-snap-type`.
+    pub scroll_snaps: Cell<bool>,
+    /// What a new layout scrolled, until its events were sent.
+    #[unsafe_ignore_trace]
+    pub resnapped: RefCell<Vec<NodeId>>,
     /// E207-M4: the frames' `stamp` when an animation frame last sized them, and how many did.
     #[unsafe_ignore_trace]
     fitted: Cell<(u64, u32)>,
@@ -94,13 +100,19 @@ pub(crate) fn install(ctx: &mut Context) {
 fn try_install(ctx: &mut Context) -> JsResult<()> {
     let shim = ctx.eval_shared(SHIM)?;
     let shim = shim.as_callable().ok_or_else(|| type_err("view shim is not a function"))?;
-    let natives: [(&str, NativeFn); 27] = [
+    let natives: [(&str, NativeFn); 33] = [
         ("size", size),
         ("zoom", zoom), // E185
         ("offset", offset),
         ("scrollWindow", scroll_window),
         ("scrollElement", scroll_element),
         ("scrolledBy", scrolled_by),
+        ("snap", snap),
+        ("snapTo", snap_to),
+        ("rested", rested),
+        ("snapTargets", snap_targets),
+        ("snappers", snappers),
+        ("resnapped", resnapped),
         ("scrollable", scrollable),
         ("scrollers", scrollers), // E207
         ("scrollArea", scroll_area),
@@ -310,13 +322,31 @@ pub(crate) fn set(
         if media {
             s.shown.take();
         }
-        (resized, media, s.view.scroll.replace(scroll) != scroll)
+        let was = s.view.scroll.replace(scroll);
+        if was != scroll && s.view.scroll_snaps.get() {
+            let mut doc = s.doc.borrow_mut();
+            let root = doc.children(doc.root()).into_iter().find(|&n| doc.tag_name(n).is_some());
+            root.into_iter().for_each(|root| doc.leave_snapped(root, was)); // E226-M3
+        }
+        (resized, media, was != scroll)
     });
     if let Some((resized, media, moved)) = changed {
         if media || moved {
             hook(ctx, "changed", &[resized.into(), moved.into()]);
         }
     }
+}
+
+/// E226-M3: see [`crate::ScriptSession::scroll_ended`].
+pub(crate) fn scroll_ended(ctx: &mut Context, id: Option<NodeId>, onward: bool) {
+    let el = id.map_or(Ok(JsValue::null()), |id| wrap_node(id, ctx).map(JsValue::from));
+    if let Ok(el) = el {
+        hook(ctx, "scrollEnded", &[el, onward.into()]);
+    }
+}
+
+pub(crate) fn hold_page(ctx: &mut Context) {
+    hook(ctx, "held", &[]);
 }
 
 /// E185: the user zoomed the window, or moved it over the zoomed page.
@@ -327,9 +357,24 @@ pub(crate) fn set_zoom(ctx: &mut Context, new: [f32; 3]) {
     }
 }
 
+/// E226-M2: before a frame: what is snapped goes where its targets are, and its events are sent.
+pub(crate) fn snap_again(ctx: &mut Context) {
+    if !starfish_css::snap_seen() {
+        return;
+    }
+    let snaps = with(ctx, |s| {
+        drop(s.laid_out());
+        s.view.scroll_snaps.get()
+    });
+    if snaps == Some(true) {
+        hook(ctx, "snapped", &[]);
+    }
+}
+
 /// Run the observers if something they look at changed. Returns whether it
 /// did. `frame`: as an animation frame of many.
 pub(crate) fn update(ctx: &mut Context, frame: bool) -> bool {
+    snap_again(ctx);
     let due = with(ctx, |s| {
         let v = &s.view;
         let vp = s.viewport.get();
@@ -400,6 +445,9 @@ fn zoom(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
 
 /// `offset([element])`: how far it (or the window) is scrolled.
 fn offset(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    if starfish_css::snap_seen() {
+        geometry::laid_out(ctx)?; // E226-M2: which may move it
+    }
     let at = match args.first() {
         Some(_) => {
             let h = node_arg(args)?;
@@ -459,6 +507,89 @@ fn scroll_element(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
     let smooth = in_steps_to(args, 3, Some(id), ctx)?;
     let to = geometry::scroll_to(ctx, id, (num(args, 1), num(args, 2)), smooth)?;
     Ok(to.map_or(false.into(), |to| if smooth { pair(to, ctx) } else { true.into() }))
+}
+
+/// E226-M1: `snap(element, x, y, by)`: where the element (the root element: the window) comes
+/// to rest when it is scrolled there; `by`: by some distance, from where it last was at rest
+/// ('user': to where it also may go back).
+fn snap(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let (id, to) = (node_arg(args)?.id, (num(args, 1), num(args, 2)));
+    let by = args.get(3).is_some_and(JsValue::to_boolean);
+    let onward = args.get(3).is_some_and(|v| !v.is_string());
+    let at = geometry::with_snapper(ctx, id, |s, doc, at| {
+        let from = doc.snapped(id).filter(|s| s.moving).map_or(at, |s| s.at);
+        s.snap(to, by.then_some(from), onward)
+    })?;
+    Ok(at.map_or(JsValue::undefined(), |at| pair(at, ctx)))
+}
+
+/// `snapTo(element, target)`: [x, y] where the element is aligned with the target, each
+/// `null` when it is not with that.
+fn snap_to(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let (id, to) = (node_arg(args)?.id, node_arg(&args[1..])?.id);
+    let at = geometry::with_snapper(ctx, id, |s, _, _| [0, 1].map(|axis| s.rest_of((to, 0), axis)))?;
+    let at = at.unwrap_or_default().map(|v| v.map_or(JsValue::null(), |v| v.into()));
+    Ok(JsArray::from_iter(at, ctx).into())
+}
+
+/// E226-M2: `rested(element, moving)`: it is where a scroll ended, or (`moving`) goes on from
+/// there.
+fn rested(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let id = node_arg(args)?.id;
+    let moving = args.get(1).is_some_and(JsValue::to_boolean);
+    let now = geometry::with_snapper(ctx, id, |s, _, at| Snapped { at, on: s.aligned(at), moving })?;
+    with(ctx, |s| {
+        let mut doc = s.doc.borrow_mut();
+        match now {
+            Some(now) if moving => doc.leave_snapped(id, now.at),
+            now => doc.set_snapped(id, now),
+        }
+    });
+    Ok(JsValue::undefined())
+}
+
+/// E226-M4: `snapTargets(element[, x, y])`: what it is snapped to on the block and the inline
+/// axis, or would be when it is scrolled there, and what tells these from others (two
+/// pseudo-elements have the same element). `undefined`: it is on its way.
+fn snap_targets(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let id = node_arg(args)?.id;
+    let to = (args.len() > 1).then(|| (num(args, 1), num(args, 2)));
+    let found = geometry::with_snapper(ctx, id, |s, doc, _| match (to, doc.snapped(id)) {
+        (Some(to), _) => Some(s.targets(doc, &s.aligned(to))),
+        (None, Some(now)) if !now.moving => Some(s.targets(doc, &now.on)),
+        _ => None,
+    })?;
+    let Some(found) = found.unwrap_or(Some([None; 2])) else { return Ok(JsValue::undefined()) };
+    let mut out = Vec::new();
+    for target in found {
+        out.push(target.map_or(Ok(JsValue::null()), |t| wrap_node(t.0, ctx).map(JsValue::from))?);
+    }
+    out.push(js_string!(format!("{found:?}")).into());
+    Ok(JsArray::from_iter(out, ctx).into())
+}
+
+fn nodes(ids: Vec<NodeId>, ctx: &mut Context) -> JsResult<JsValue> {
+    let all = ids.into_iter().map(|n| wrap_node(n, ctx).map(JsValue::from)).collect::<JsResult<Vec<_>>>()?;
+    Ok(JsArray::from_iter(all, ctx).into())
+}
+
+/// `snappers()`: what has a `scroll-snap-type`.
+fn snappers(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let ids = with(ctx, |s| s.laid_out().styled.snappers()).unwrap_or_default();
+    nodes(ids, ctx)
+}
+
+/// `resnapped()`: what was scrolled by a new layout since it was last asked for.
+fn resnapped(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let ids = with(ctx, |s| s.view.resnapped.take()).unwrap_or_default();
+    nodes(ids, ctx)
+}
+
+/// E226-M4: a script gave `id` the focus: it is scrolled into view, unless it is to `stay`.
+pub(crate) fn focused(ctx: &mut Context, id: NodeId, stay: bool) {
+    if let Ok(el) = wrap_node(id, ctx) {
+        hook(ctx, "focused", &[el.into(), stay.into()]);
+    }
 }
 
 /// E225-M2: `scrolledBy(element, x, y)`: a script scrolled it from where it was.

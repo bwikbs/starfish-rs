@@ -1,9 +1,12 @@
 //! E204-M1: what `@container` and the `cq*` units are about.
 
-use starfish_dom::Document;
+use std::collections::HashMap;
+
+use starfish_dom::{Document, NodeId};
 use starfish_style::container::{Containers, ScrollState};
 use starfish_style::{ContainerType, Display, Overflow, StyledTree};
 
+use crate::snap::Snapper;
 use crate::{pin, unpin, LayoutBox, Rect};
 
 /// How often styles and boxes are made again for each other: containers in each other
@@ -37,6 +40,7 @@ pub fn containers(
     }
     let page = scroll.then(|| crate::page_extent(root, styled, doc, (window.width, window.height)));
     let html = root.style.node();
+    let snapped = if scroll { snapped(root, styled, doc, window, scrolled) } else { HashMap::new() };
     let mut stack = vec![&*root];
     while let Some(b) = stack.pop() {
         let id = b.style.node();
@@ -62,6 +66,7 @@ pub fn containers(
                 stuck: [stuck.1 > 0.0, stuck.0 < 0.0, stuck.1 < 0.0, stuck.0 > 0.0],
                 scrollable: [up, right, down, left],
                 scrolled: [way.1 < 0.0, way.0 > 0.0, way.1 > 0.0, way.0 < 0.0],
+                snapped: snapped.get(&id).copied().unwrap_or_default(),
             });
         }
         let style = styled.get(id).filter(|s| s.container_type != ContainerType::Normal);
@@ -89,5 +94,43 @@ pub fn containers(
         stack.extend(b.children.iter().rev());
     }
     unpin(root);
+    out
+}
+
+/// E226-M5: what the scroll containers are snapped to, or would be if they stopped where they
+/// are, and whether that is on the axis of the top, right, bottom and left.
+fn snapped(
+    root: &LayoutBox,
+    styled: &StyledTree,
+    doc: &Document,
+    window: Rect,
+    scrolled: &dyn Fn(&LayoutBox) -> (f32, f32),
+) -> HashMap<NodeId, [bool; 4]> {
+    let (ids, mut out) = (styled.snappers(), HashMap::new());
+    if ids.is_empty() {
+        return out;
+    }
+    root.walk(&mut |b| {
+        let id = b.style.node();
+        if !ids.contains(&id) || b.own_style(styled).is_none() {
+            return;
+        }
+        let (snapper, at) = if id != root.style.node() {
+            (Snapper::of(b, styled, None), scrolled(b))
+        } else if window.height.is_finite() {
+            (Snapper::of_window(root, styled, doc, (window.width, window.height)), (window.x, window.y))
+        } else {
+            return;
+        };
+        let Some(snapper) = snapper else { return };
+        let on = snapper.aligned(snapper.snap(at, None, false));
+        for (axis, target) in snapper.targets(doc, &on).into_iter().enumerate() {
+            // (That of a pseudo-element is no container.)
+            let Some((n, 0)) = target else { continue };
+            let side = usize::from((axis == 0) == snapper.vertical);
+            let sides: &mut [bool; 4] = out.entry(n).or_default();
+            (sides[side], sides[side + 2]) = (true, true);
+        }
+    });
     out
 }

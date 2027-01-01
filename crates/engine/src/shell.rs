@@ -465,8 +465,11 @@ pub trait Doc {
     fn slide_by_key(&mut self, _node: NodeId, _key: &str) -> Option<bool> {
         None
     }
-    /// E177-M2: the user is done scrolling `node`.
-    fn scroll_ended(&mut self, _node: NodeId) {}
+    /// E177-M2: the user is done scrolling `node` (E226-M3: `None`: the window); `onward`: by
+    /// keys, which do not snap back.
+    fn scroll_ended(&mut self, _node: Option<NodeId>, _onward: bool) {}
+    /// E226-M3: a finger scrolls the window, until `scroll_ended`.
+    fn hold_page(&mut self) {}
     /// E179-M2: `Page::drag_source`.
     fn drag_source(&mut self, _node: NodeId, _page: (f32, f32)) -> Option<(NodeId, f32, bool)> {
         None
@@ -1961,7 +1964,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             let under = self.info.scrollers.iter().rev().filter(|(r, s)| holds(r, x, y) && within(*s));
             let under: Vec<NodeId> = under.map(|s| s.1).collect();
             if let Some(n) = under.into_iter().find(|&n| self.doc.scroll_by(n, wheel.0, wheel.1)) {
-                self.doc.scroll_ended(n);
+                self.doc.scroll_ended(Some(n), false);
                 mutated = true;
                 wheel = (0.0, 0.0);
             }
@@ -2056,30 +2059,28 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 && !taken_keys.contains(&k)
                 && pressed(k)
         };
-        if pressed(Key::Down) {
-            self.scroll += LINE;
-        }
-        if pressed(Key::Up) {
-            self.scroll -= LINE;
-        }
+        let way = |on: bool, back: bool| f32::from(u8::from(on)) - f32::from(u8::from(back));
         // (With Alt they go through the history.)
-        if !input.alt && pressed(Key::Right) {
-            aside += LINE;
-        }
-        if !input.alt && pressed(Key::Left) {
-            aside -= LINE;
-        }
-        if pressed(Key::PageDown) || (!space_used && pressed(Key::Space)) {
-            self.scroll += h as f32 * 0.9;
-        }
-        if pressed(Key::PageUp) {
-            self.scroll -= h as f32 * 0.9;
-        }
-        if pressed(Key::Home) {
-            self.scroll = f32::MIN;
-        }
-        if pressed(Key::End) {
-            self.scroll = f32::MAX;
+        let x = way(!input.alt && pressed(Key::Right), !input.alt && pressed(Key::Left)) * LINE;
+        let lines = way(pressed(Key::Down), pressed(Key::Up)) * LINE;
+        let pages = way(pressed(Key::PageDown) || (!space_used && pressed(Key::Space)), pressed(Key::PageUp));
+        let end = way(pressed(Key::End), pressed(Key::Home)) * f32::MAX;
+        let by = |height: f32| lines + pages * height * 0.9 + end;
+        if (x, by(1.0)) != (0.0, 0.0) {
+            // E226-M6: what has the focus in it is scrolled, as far as that goes.
+            // shortcut: not what was clicked last; as Chrome when a page shows it.
+            let focus = self.state.focus;
+            let within = |s| focus.is_some_and(|f| self.doc.within(f, s));
+            let around: Vec<_> = self.info.scrollers.iter().rev().filter(|(_, s)| within(*s)).cloned().collect();
+            let scrolled = around.into_iter().find(|(r, s)| self.doc.scroll_by(*s, x, by(r.height)));
+            if let Some((_, s)) = scrolled {
+                self.doc.scroll_ended(Some(s), true);
+                self.dirty = true;
+            } else {
+                aside += x;
+                self.scroll = (self.scroll + by(h as f32)).clamp(f32::MIN, f32::MAX);
+                self.doc.scroll_ended(None, true);
+            }
         }
         if self.zoom != Zoom::NONE && (aside != 0.0 || self.scroll != before) {
             let by = self.scroll - before;

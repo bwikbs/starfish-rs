@@ -2301,6 +2301,8 @@ pub struct ScrollSnap {
     pub snap_type: Option<Box<str>>,
     pub snap_align: Option<Box<str>>,
     pub behavior: Option<Box<str>>,
+    /// E226-M1: `scroll-snap-stop: always`.
+    pub always: bool,
 }
 
 /// `scroll-padding` / `scroll-margin` per-side values (E60-M2). Boxed together so

@@ -33,6 +33,8 @@ pub struct ScrollState {
     pub scrollable: [bool; 4],
     /// Where it was scrolled to last, on each axis.
     pub scrolled: [bool; 4],
+    /// E226-M5: the axes on which its scroll container is, or would come to be, snapped to it.
+    pub snapped: [bool; 4],
 }
 
 /// The containers of something: `from`, and the elements around that.
@@ -317,6 +319,7 @@ fn scroll(f: &ContainerFeature, c: &Container) -> bool {
     let on = match &*f.terms[0] {
         "stuck" => c.scroll.stuck,
         "scrollable" => c.scroll.scrollable,
+        "snapped" => c.scroll.snapped,
         _ => c.scroll.scrolled,
     };
     // The sides where its lines and where its blocks start.
@@ -337,6 +340,7 @@ fn scroll(f: &ContainerFeature, c: &Container) -> bool {
         Some("block-end") => on[(block + 2) % 4],
         Some("inline-start") => on[inline],
         Some("inline-end") => on[(inline + 2) % 4],
+        Some("both") => both(0) && both(1),
         Some("x") => both(1),
         Some("y") => both(0),
         Some("block") => both(block),
