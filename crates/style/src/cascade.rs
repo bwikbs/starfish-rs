@@ -649,6 +649,26 @@ fn goes_first(decl: &Declaration) -> bool {
     )
 }
 
+/// E218-M4: `ctx` with the `line-height` that wins, for `lh` in what is set before that.
+// shortcut: one a `revert` or an `attr()` gives is not seen there; upgrade when a page has both.
+fn with_line<'a>(
+    style: &mut ComputedStyle,
+    matched: &[MatchedDecl],
+    mut ctx: EmContext<'a>,
+    custom: &crate::custom::Values,
+    parent: &ComputedStyle,
+) -> EmContext<'a> {
+    let last = matched.iter().rfind(|m| matches!(m.declaration.name.as_str(), "line-height" | "font"));
+    if let Some(m) = last {
+        let was = style.line_height; // (The first pass has set that of a `font`.)
+        if m.declaration.name == "line-height" {
+            apply_cascaded(style, m.declaration, ctx, custom, parent, &mut [false; 4]);
+        }
+        ctx.viewport.line = Some(std::mem::replace(&mut style.line_height, was));
+    }
+    ctx
+}
+
 /// E108-M7: as in browsers, whose default font sizes are 16px and, for
 /// `monospace` alone, 13px: a size that is not an absolute length changes with
 /// the family.
@@ -709,6 +729,11 @@ fn apply_cascaded(
 ) {
     if crate::properties::negative_line(decl) {
         return;
+    }
+    // E218-M4: `lh` in what makes the height of a line is the parent's.
+    let mut ctx = ctx;
+    if crate::properties::lines(&decl.name) && decl.value.components.iter().any(|c| crate::properties::in_font_units(c) || matches!(c, starfish_css::Component::Function { .. })) {
+        ctx.viewport.font.lh = crate::line_px(parent, parent.line_height);
     }
     // The sides whose border color `decl` sets, and whether it is a shorthand.
     let (sides, shorthand) = match border_sides(style, &decl.name) {
@@ -868,7 +893,7 @@ fn finish_webkit_box(style: &mut ComputedStyle) {
         return;
     }
     let inline = style.display == crate::Display::InlineFlex;
-    if style.box_orient_vertical && style.line_clamp.is_some() {
+    if style.box_orient_vertical && style.line_clamp.how != crate::clamp::Continue::Normal {
         use crate::Display::{FlowRoot, InlineBlock};
         style.display = if inline { InlineBlock } else { FlowRoot };
     } else if style.box_orient_vertical {
@@ -1246,6 +1271,7 @@ fn apply_rules(
         );
     }
     monospace_size(style, parent);
+    let ctx = with_line(style, &matched, ctx, &custom, parent);
     before.again();
     // E215-M8: `currentcolor` is the colour that wins, also in a rule before that one.
     // shortcut: not where there is an `all`, which sets the colour again; have the first pass
@@ -1649,6 +1675,7 @@ pub(crate) fn cascade_pseudo(
         );
     }
     monospace_size(&mut style, element_style);
+    let pctx = with_line(&mut style, &matched, pctx, &custom, element_style);
     before.again();
     let all = matched.iter().any(|m| m.declaration.name == "all");
     for m in matched

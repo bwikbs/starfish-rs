@@ -559,14 +559,11 @@ pub(crate) fn layout_block_sized(
         cache.column_height.set(around);
         b.dimensions.content.height = h;
     } else {
-        layout_block_children(b, &style, containing, styled, doc, m, images, floats, cache);
-        // E125-M2: a clamp through its block children (its own lines clamp
-        // in the inline pass).
-        let block_kids = b.children.first().is_some_and(|c| c.kind != BoxKind::LineBox);
-        let clamp = style.clamp_lines().filter(|_| block_kids);
-        if let Some(h) = clamp.and_then(|n| crate::inline::clamp_block_lines(b, n, styled, m)) {
-            b.dimensions.content.height = h;
-        }
+        // E218-M2
+        let limit = own_h.or_else(|| Some(clamp_height(f32::INFINITY, &style, b.cb_height, pb_v(b))).filter(|h| h.is_finite()));
+        crate::clamp::lay(b, &style, limit, (styled, doc, cache), &mut |b| {
+            layout_block_children(b, &style, containing, styled, doc, m, images, floats, cache);
+        });
     }
     cache.room.set(room);
     if let Some((at, legend)) = legend {
@@ -1327,7 +1324,8 @@ pub(crate) fn layout_block_children(
     // E34-M2: such a box is as high as its floats reach.
     let encloses = b.collapse.is_none();
     let top = b.dimensions.content.y;
-    let enclosed = move |floats: &FloatContext, h: f32| match encloses {
+    let cut = b.clamp.as_ref().is_some_and(|c| c.cut);
+    let enclosed = move |cut: bool, floats: &FloatContext, h: f32| match encloses && !cut {
         true => h.max(floats.clearance_y(ClearSides::Both, top) - top),
         false => h,
     };
@@ -1339,7 +1337,8 @@ pub(crate) fn layout_block_children(
     if !has_block_child && !b.children.is_empty() {
         // All-inline content → inline layout. The return is the content height.
         let ext = layout_inline(b, doc, styled, m, images, child_floats, cache);
-        b.dimensions.content.height = enclosed(child_floats, ext);
+        let cut = b.clamp.as_ref().is_some_and(|c| c.cut);
+        b.dimensions.content.height = enclosed(cut, child_floats, ext);
         return;
     }
 
@@ -1545,7 +1544,7 @@ pub(crate) fn layout_block_children(
         }
         _ => y + pending.sum(),
     };
-    b.dimensions.content.height = enclosed(child_floats, height.max(0.0));
+    b.dimensions.content.height = enclosed(cut, child_floats, height.max(0.0));
 }
 
 /// E108-M7: a box that lays its content out on its own stays clear of the
@@ -1709,7 +1708,7 @@ fn clear_sides(clear: Clear, rtl: bool) -> Option<ClearSides> {
 }
 
 /// E92-M2: vertical padding + border of a laid-out box.
-fn pb_v(b: &LayoutBox) -> f32 {
+pub(crate) fn pb_v(b: &LayoutBox) -> f32 {
     let d = &b.dimensions;
     d.padding.top + d.padding.bottom + d.border.top + d.border.bottom
 }
@@ -1717,7 +1716,7 @@ fn pb_v(b: &LayoutBox) -> f32 {
 /// E92-M2: the specified `height` against a containing block `cb_h` high: a
 /// percentage / `calc()` / math tree needs a definite `cb_h`, else (like
 /// `auto`) `None` (§10.5).
-fn specified_height(style: &ComputedStyle, cb_h: Option<f32>) -> Option<f32> {
+pub(crate) fn specified_height(style: &ComputedStyle, cb_h: Option<f32>) -> Option<f32> {
     match &style.height {
         Length::Px(v) => Some(*v),
         Length::Auto | Length::Content(_) => None,
@@ -1860,6 +1859,10 @@ pub(crate) fn layout_absolutes(
             layout_abs_box(b, cb, &style, styled, doc, m, images, cache, anchors)
         }
         _ => {}
+    }
+
+    if b.seen_to == Some(f32::NEG_INFINITY) {
+        b.children.iter_mut().for_each(|c| crate::clamp::hide(c, (true, true), styled)); // E218-M2
     }
 
     // The CB this box provides to its abs descendants: its own padding box iff

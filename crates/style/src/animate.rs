@@ -1391,7 +1391,7 @@ pub fn apply_overrides(
     }
     let mut log = Vec::new();
     let mut own_styles = HashMap::new();
-    let root_font_size = root_font_size(doc, tree);
+    let (root_font_size, vp) = (root_font_size(doc, tree), crate::in_root(vp, root_style(doc, tree)));
     let no_counter_styles = HashMap::new();
     let ctx = |parent: &ComputedStyle, viewport: Viewport| EmContext {
         parent_font_size: parent.font_size,
@@ -1651,12 +1651,15 @@ pub(crate) fn sample_css(
     style.opacity = style.opacity.clamp(0.0, 1.0);
 }
 
-pub(crate) fn root_font_size(doc: &Document, tree: &StyledTree) -> f32 {
+pub(crate) fn root_style<'t>(doc: &Document, tree: &'t StyledTree) -> Option<&'t Rc<ComputedStyle>> {
     // E139-M10: not a look at every element.
     let mut top = doc.children(doc.root()).into_iter();
     let html = top.find(|&n| doc.tag_name(n) == Some("html"));
-    let style = html.and_then(|n| tree.styles.get(&n));
-    style.map_or_else(|| ComputedStyle::initial().font_size, |s| s.font_size)
+    html.and_then(|n| tree.styles.get(&n))
+}
+
+pub(crate) fn root_font_size(doc: &Document, tree: &StyledTree) -> f32 {
+    root_style(doc, tree).map_or_else(|| ComputedStyle::initial().font_size, |s| s.font_size)
 }
 
 // --- style changes (CSS Animations 2 §2, CSS Transitions 1 §3) ---

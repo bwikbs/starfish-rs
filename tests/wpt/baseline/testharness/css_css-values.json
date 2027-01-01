@@ -144,7 +144,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {
@@ -202,7 +202,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -245,7 +245,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -258,7 +258,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 274,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -296,7 +296,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 274,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -334,7 +334,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -347,7 +347,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -360,7 +360,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 281,
+    "ms": 264,
     "outcome": "fail",
     "subtests": [
       {
@@ -403,7 +403,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -441,7 +441,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 250,
     "outcome": "fail",
     "subtests": [
       {
@@ -539,7 +539,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 234,
+    "ms": 412,
     "outcome": "pass",
     "subtests": [
       {
@@ -587,7 +587,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 376,
     "outcome": "pass",
     "subtests": [
       {
@@ -728,7 +728,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -741,7 +741,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 382,
+    "ms": 412,
     "outcome": "pass",
     "subtests": [
       {
@@ -1169,7 +1169,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -1187,7 +1187,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -1245,7 +1245,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 357,
     "outcome": "fail",
     "subtests": [
       {
@@ -1283,7 +1283,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 274,
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Values and Units Test: cap invalidation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/cap-invalidation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 336,
     "outcome": "pass",
     "subtests": [
       {
@@ -1429,7 +1442,55 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "testing width: calc(10% + 2em)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing width: calc(5% + 4rem)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing width: calc(8lh + 7px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing height: calc(10% + 6pt)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing width: calc(4em + 2.6458333cm)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing height: calc(5em + 26.458333mm)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing width: calc(2in + 101.6Q)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing height: calc(1pc + 3pt)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/getComputedStyle-calc-mixed-units-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -1442,7 +1503,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -1455,7 +1516,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 306,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [
       {
@@ -1468,7 +1529,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -1481,7 +1542,99 @@
   },
   {
     "kind": "testharness",
-    "ms": 337,
+    "ms": 392,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "lh in line-height on root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "rlh in line-height on root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "lh in font-size on root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "rlh in font-size on root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2lh in line-height on root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2rlh in line-height on root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2lh in font-size on root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2rlh in font-size on root",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/lh-rlh-on-root-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Line-height and lh before @font-face loads",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Line-height and lh after @font-face loaded",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/lh-unit-003.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 235,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "lh must be relative to computed line-height before select element fixup",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/lh-unit-004.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "lh relative to line-height inherited from parent",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/lh-unit-005.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 342,
     "outcome": "pass",
     "subtests": [
       {
@@ -2459,7 +2612,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 320,
+    "ms": 291,
     "outcome": "pass",
     "subtests": [
       {
@@ -2727,7 +2880,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [
       {
@@ -2925,7 +3078,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 254,
     "outcome": "fail",
     "subtests": [
       {
@@ -2983,7 +3136,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 383,
+    "ms": 432,
     "outcome": "fail",
     "subtests": [
       {
@@ -3391,7 +3544,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -3639,7 +3792,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 296,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -3897,7 +4050,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 239,
     "outcome": "pass",
     "subtests": [
       {
@@ -4005,7 +4158,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 321,
+    "ms": 341,
     "outcome": "fail",
     "subtests": [
       {
@@ -4298,7 +4451,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 255,
     "outcome": "fail",
     "subtests": [
       {
@@ -4426,7 +4579,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -4504,7 +4657,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 269,
+    "ms": 330,
     "outcome": "pass",
     "subtests": [
       {
@@ -4752,7 +4905,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 427,
     "outcome": "pass",
     "subtests": [
       {
@@ -4960,7 +5113,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -5038,7 +5191,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -5286,7 +5439,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 259,
     "outcome": "fail",
     "subtests": [
       {
@@ -5469,7 +5622,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -5597,7 +5750,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 274,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -5865,7 +6018,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -6051,7 +6204,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 361,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -6104,7 +6257,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -6132,7 +6285,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 301,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -6335,7 +6488,46 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 358,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Values and Units Test: rcap invalidation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/rcap-invalidation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Values and Units Test: rch invalidation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/rch-invalidation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 299,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Values and Units Test: rex invalidation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/rex-invalidation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -6349,6 +6541,45 @@
   {
     "kind": "testharness",
     "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Values and Units Test: ric invalidation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/ric-invalidation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 332,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Values and Units Test: rlh invalidation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/rlh-invalidation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 245,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Non font or line-height properties on :root should resolve rlh against :root line-height",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/rlh-on-root-lengths.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 448,
     "outcome": "pass",
     "subtests": [
       {
@@ -6896,7 +7127,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 239,
     "outcome": "pass",
     "subtests": [
       {
@@ -6924,7 +7155,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -6937,7 +7168,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -6985,7 +7216,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -7183,7 +7414,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 342,
     "outcome": "pass",
     "subtests": [
       {
@@ -7196,7 +7427,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 331,
+    "ms": 342,
     "outcome": "pass",
     "subtests": [
       {
@@ -7209,7 +7440,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 331,
+    "ms": 325,
     "outcome": "pass",
     "subtests": [
       {
@@ -8017,7 +8248,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 362,
+    "ms": 372,
     "outcome": "pass",
     "subtests": [
       {
@@ -8145,7 +8376,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 301,
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {
@@ -8158,7 +8389,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 301,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {

@@ -24,45 +24,45 @@ http://web-platform.test:8000/css/css-overflow/incremental-scroll-002.html
 http://web-platform.test:8000/css/css-overflow/incremental-scroll.html
 http://web-platform.test:8000/css/css-overflow/inline-block-with-scrollable-descendant.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/input-scrollable-region-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-001.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-001.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-002.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-004.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-004.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-005.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-007.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-007.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-009.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-009.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-010.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-011.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-012.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-014.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-015.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-016.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-017.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-018.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-019.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-020.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-021.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-012.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-013.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-014.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-015.tentative.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-016.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-017.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-018.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-019.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-020.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-021.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-022.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-023.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-024.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-025.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-023.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-024.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-025.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-026.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-027.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-028.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-029.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-027.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-028.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-029.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-030.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-031.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-032.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-033.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-032.tentative.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-033.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-quirk-001.tentative.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-repaint-001.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-repaint-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-repaint-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-repaint-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/continue-001.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-repaint-003.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-repaint-004.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/continue-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/discard/discard-multicol-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/discard/discard-multicol-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/discard/discard-multicol-003.html
@@ -73,13 +73,13 @@ http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-003.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-004.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-005.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-007.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-007.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-008.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-009.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-010.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-011.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-012.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-013.tentative.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-011.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-012.tentative.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-013.tentative.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-014.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-015.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-016.html
@@ -87,11 +87,11 @@ http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-017.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-018.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-019.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-020.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-021.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-022.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-023.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-024.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-025.tentative.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-021.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-022.tentative.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-023.tentative.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-024.tentative.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-025.tentative.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-026.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-027.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-028.html
@@ -101,76 +101,76 @@ http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-031.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-032.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-033.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-034.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-035.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-036.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-035.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-036.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-037.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-038.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-039.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-041.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-041.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-042.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-002.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-003.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-005.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-001.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-002.tentative.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-003.tentative.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-004.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-005.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-006.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-007.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-009.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-009.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-010.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-011.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-011.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-012.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-014.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-015.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-016.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-017.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-018.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-019.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-020.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-021.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-022.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-023.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-024.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-025.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-027.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-028.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-029.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-030.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-031.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-032.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-033.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-034.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-035.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-036.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-037.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-038.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-039.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-040.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-041.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-042.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-043.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-044.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-045.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-046.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-047.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-with-ruby-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-with-ruby-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-with-ruby-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-with-ruby-004.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-013.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-014.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-015.tentative.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-016.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-017.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-018.tentative.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-019.tentative.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-020.tentative.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-021.tentative.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-022.tentative.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-023.tentative.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-024.tentative.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-025.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-027.tentative.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-028.tentative.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-029.tentative.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-030.tentative.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-031.tentative.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-032.tentative.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-033.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-034.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-035.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-036.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-037.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-038.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-039.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-040.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-041.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-042.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-043.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-044.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-045.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-046.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-047.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-with-ruby-001.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-with-ruby-002.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-with-ruby-003.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-with-ruby-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-with-ruby-005.tentative.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-balance-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-balance-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-balance-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-balance-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-balance-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-balance-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-balance-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-balance-008.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-balance-002.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-balance-003.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-balance-004.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-balance-005.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-balance-006.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-balance-007.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-balance-008.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-balance-009.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-balance-010.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-balance-011.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-balance-012.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-balance-010.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-balance-011.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-balance-012.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-content-height-with-dynamic-change.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-001.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-002.html
@@ -182,19 +182,19 @@ http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-008.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-009.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-010.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-011.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-012.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-011.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-012.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-013.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-014.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-015.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-015.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-016.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-017.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-017.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-018.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-019.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-020.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-021.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-022.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-023.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-019.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-020.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-021.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-022.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-abspos-023.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-fixed-pos-001.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-fixed-pos-002.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-fixed-pos-003.html
@@ -205,21 +205,21 @@ http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-fixed-
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-fixed-pos-008.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-fixed-pos-009.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-fixed-pos-010.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-fixed-pos-011.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-fixed-pos-012.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-fixed-pos-011.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-fixed-pos-012.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-fixed-pos-013.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-fixed-pos-014.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-fixed-pos-015.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-fixed-pos-016.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-fixed-pos-017.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-fixed-pos-015.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-fixed-pos-016.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-fixed-pos-017.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-floats-001.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-floats-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-floats-003.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-floats-003.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-floats-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-floats-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-floats-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-floats-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-floats-010.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-floats-005.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-floats-006.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-floats-007.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-floats-010.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-text-overflow-string-001.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-text-overflow-string-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-text-overflow-string-003.html
@@ -230,10 +230,10 @@ http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-004.
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-005.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-006.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-008.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-008.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-009.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-010.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-011.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-011.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-012.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-013.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-014.html
@@ -246,18 +246,18 @@ http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-020.
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-021.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-022.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-023.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-024.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-024.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-025.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-026.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-027.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-029.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-029.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-030.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-031.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-032.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-033.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-034.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-035.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-036.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-036.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-037.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-038.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-039.html
@@ -265,17 +265,17 @@ http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-040.
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-043.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-045.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-046.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-048.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-048.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-049.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-050.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-051.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-052.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-050.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-051.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-052.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-053.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-abspos-001.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-block-in-inline-001.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-dynamic-001.html
 http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-with-line-height.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-with-max-height.html
+http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-with-max-height.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/margin-block-end-scroll-area-001.html
 http://web-platform.test:8000/css/css-overflow/max-content-with-float-scrollable-descendant.html
 http://web-platform.test:8000/css/css-overflow/max-content-with-multiple-scrollable-descendants.html

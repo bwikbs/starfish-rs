@@ -226,7 +226,12 @@ impl<'a> Around<'a> {
     /// A single number, with or without a unit, as on `c`.
     fn quantity(self, comps: &[Component], c: &Container) -> Option<(Kind, f32)> {
         let em = c.style.font_size;
-        let vp = Around { from: self.doc.flat_parent(c.node), ..self }.viewport();
+        let mut vp = Around { from: self.doc.flat_parent(c.node), ..self }.viewport();
+        if comps.iter().any(crate::properties::in_font_units) {
+            let (own, lh) = (crate::font_units(c.style), crate::line_px(c.style, c.style.line_height));
+            let root = vp.root.unwrap_or_else(|| crate::RootUnits::of(own, em, lh));
+            vp.font = crate::FontUnits { lh, root, ..own }; // E218-M4
+        }
         match comps {
             [Component::Number(n)] => return Some((Kind::Number, *n)),
             [Component::Dimension { value, unit }] => {

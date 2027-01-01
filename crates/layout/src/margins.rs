@@ -69,6 +69,7 @@ pub(crate) fn independent(b: &LayoutBox, s: &ComputedStyle, styled: &StyledTree,
                 || matches!(doc.tag_name(b.style.node()), Some("button" | "fieldset"))
                 || s.is_multicol()
                 || s.align_content != starfish_style::JustifyContent::Normal // E203-M3
+                || s.clamps().is_some() // E218-M2
                 || s.contain_layout
                 || s.contain_paint
                 || s.container_type != ContainerType::Normal

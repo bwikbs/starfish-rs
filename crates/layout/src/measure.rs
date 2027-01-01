@@ -17,6 +17,7 @@ pub struct LineMetrics {
     /// E108-M7: the space the font asks for between lines.
     pub line_gap: f32,
     pub x_height: f32,
+    pub cap_height: f32,
     /// What `cols` and `size` of a text control count in, and the width of the
     /// widest character.
     pub avg_char_width: f32,
@@ -99,6 +100,7 @@ pub trait TextMeasurer {
             descent: font.size * 0.2,
             line_gap: font.size * 0.2,
             x_height: font.size * 0.5,
+            cap_height: font.size * 0.7,
             avg_char_width: font.size * 0.5,
             max_char_width: font.size * 0.5,
         }
@@ -249,7 +251,11 @@ pub fn set_font_units(m: std::rc::Rc<dyn TextMeasurer>) {
     starfish_style::set_font_units(std::rc::Rc::new(move |s| {
         let size = if s.font_size > 0.0 { s.font_size } else { 100.0 };
         let q = FontQuery { size, ..font_of(s) };
-        starfish_style::FontUnits { ch: m.measure("0", &q) / size, ex: m.line_metrics(&q).x_height / size }
+        let lm = m.line_metrics(&q);
+        // E218-M4
+        let (line, cap) = (lm.normal_line_height() / size, lm.cap_height / size);
+        let ic = if m.fallback_metrics("水", &q).is_empty() { m.measure("水", &q) / size } else { 1.0 };
+        starfish_style::FontUnits { ch: m.measure("0", &q) / size, ex: lm.x_height / size, cap, ic, line, ..Default::default() }
     }));
 }
 

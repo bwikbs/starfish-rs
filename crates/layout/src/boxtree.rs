@@ -257,6 +257,11 @@ pub struct LayoutBox {
     /// E116-M3: past a line's `text-overflow` ellipsis: laid out, not painted
     /// (nor hit or selected).
     pub ellipsis_hidden: bool,
+    /// E218-M2: `line-clamp` shows a box only down to there (minus infinity: not at all,
+    /// and it is not scrolled to).
+    pub seen_to: Option<f32>,
+    /// E218-M2: which of its lines a box keeps.
+    pub(crate) clamp: Option<Box<crate::clamp::Clamp>>,
     /// E140-M2: on a `TextRun`: a fullwidth mark that `text-spacing-trim` sets
     /// half width (`ComputedStyle::run_features`).
     pub half: bool,
@@ -411,6 +416,8 @@ impl LayoutBox {
             static_align: None, // E132-M1
             grid_area: None,    // E141-M4
             ellipsis_hidden: false,
+            seen_to: None,
+            clamp: None,
             half: false,
             space: None,
             source: None,

@@ -146,10 +146,8 @@ impl Term {
 /// list (callers fall back to this after px/em/rem/v*/cq*): the absolute units
 /// (1in = 96px = 2.54cm = 25.4mm = 101.6Q = 72pt = 6pc), `ex` / `ch` / `ic`,
 /// the logical `vi` / `vb` and the small / large / dynamic viewport units.
-// shortcut: ic = 1em, use the advance of "水" when a font has another.
 // shortcut: vi / vb are vw / vh (horizontal writing mode) and sv* / lv* / dv*
-// equal v* (no collapsing browser UI); `lh` / `rlh` stay unsupported (they need
-// the element's line-height at every length site).
+// equal v* (no collapsing browser UI).
 pub(crate) fn extra_unit_px(unit: &str, em: f32, vp: Viewport) -> Option<f32> {
     let (w, h) = (vp.width / 100.0, vp.height / 100.0);
     Some(match unit.to_ascii_lowercase().as_str() {
@@ -161,7 +159,14 @@ pub(crate) fn extra_unit_px(unit: &str, em: f32, vp: Viewport) -> Option<f32> {
         "pc" => 16.0,
         "ex" => em * vp.font.ex, // E108-M4
         "ch" => em * vp.font.ch,
-        "ic" => em,
+        "ic" => em * vp.font.ic,
+        "cap" => em * vp.font.cap, // E218-M4
+        "lh" => vp.font.lh,
+        "rex" => vp.font.root.ex,
+        "rch" => vp.font.root.ch,
+        "rcap" => vp.font.root.cap,
+        "ric" => vp.font.root.ic,
+        "rlh" => vp.font.root.lh,
         "vi" | "svw" | "lvw" | "dvw" | "svi" | "lvi" | "dvi" => w,
         "vb" | "svh" | "lvh" | "dvh" | "svb" | "lvb" | "dvb" => h,
         "svmin" | "lvmin" | "dvmin" => w.min(h),
@@ -872,8 +877,7 @@ mod tests {
 
     #[test]
     fn bad_unit() {
-        // `lh` is still unmodelled (vh/vw became valid in E13-M3, ch in E107-M5).
-        assert_eq!(ev("10lh + 5px"), None);
+        assert_eq!(ev("10lx + 5px"), None);
     }
 
     #[test]

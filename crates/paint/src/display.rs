@@ -1461,6 +1461,13 @@ fn clip_path_of(b: &LayoutBox, styled: &StyledTree) -> Option<(ClipShape, Rect)>
 // shortcut: such a box is a stacking context; give it a clip of its own in
 // `order.rs` if the `z-index` of what is in one matters.
 pub(crate) fn clip_rect_of(b: &LayoutBox, styled: &StyledTree) -> Option<Rect> {
+    // E218-M2: a float that `line-clamp` cuts off.
+    // shortcut: its own `clip` is not looked at then, as no float has one (§11.1.2).
+    if let Some(y) = b.seen_to.filter(|y| y.is_finite()) {
+        let d = b.dimensions().border_box();
+        let top = d.y - 100_000.0;
+        return Some(Rect { x: d.x - 100_000.0, y: top, width: d.width + 200_000.0, height: y - top });
+    }
     let s = b.own_style(styled)?;
     let [top, right, bottom, left] = *s.clip.as_deref()?;
     if !matches!(s.position, Position::Absolute | Position::Fixed) {

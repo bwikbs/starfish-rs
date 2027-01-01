@@ -108,6 +108,11 @@ pub(crate) struct LayoutCache<'a> {
     pub(crate) at_min: std::cell::Cell<bool>,
     /// E151-M17: the layout is one for a max-content width.
     pub(crate) at_max: std::cell::Cell<bool>,
+    /// E218-M2: how many boxes that clamp are being laid out; whether their lines are not to
+    /// be balanced yet, and whether some would be.
+    pub(crate) clamps: std::cell::Cell<u32>,
+    pub(crate) greedy: std::cell::Cell<bool>,
+    pub(crate) balances: std::cell::Cell<bool>,
 }
 
 /// E103-M4: what partial layout knows about the frame before
@@ -151,6 +156,7 @@ impl Reuse {
         let stays = !crate::boxtree::is_out_of_flow(style)
             && !matches!(style.display, Display::Table | Display::InlineTable)
             && style.align_content == starfish_style::JustifyContent::Normal
+            && style.clamps().is_none() // E218-M2
             && (style.position != Position::Relative
                 || [&style.top, &style.right, &style.bottom, &style.left].into_iter().all(auto));
         let same = |(a, p): &(&crate::LayoutBox, &crate::LayoutBox)| {

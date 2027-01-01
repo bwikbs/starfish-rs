@@ -19,6 +19,7 @@ mod hints;
 mod images; // E215-M7
 mod interpolate;
 mod kept;
+pub mod clamp; // E218-M1
 pub mod text_lines; // E216-M2 // E200-M1
 mod matching;
 mod validity;
@@ -131,6 +132,10 @@ pub struct Viewport {
     pub prefs: MediaPrefs,
     /// E108-M4: of the font the value at hand is for.
     pub font: FontUnits,
+    /// E218-M4: the `line-height` the element will have, where it does not yet, and what the
+    /// units of the font of the root element are; `None`: the values at hand are for that.
+    pub line: Option<LineHeight>,
+    pub root: Option<RootUnits>,
 }
 
 /// E108-M4: the lengths a font gives, for a size of 1.
@@ -140,11 +145,36 @@ pub struct FontUnits {
     pub ch: f32,
     /// The height of "x".
     pub ex: f32,
+    /// E218-M4: the height of a capital letter, the advance of "水", and a line of
+    /// `line-height: normal`.
+    pub cap: f32,
+    pub ic: f32,
+    pub line: f32,
+    /// What `lh` is, in px.
+    pub lh: f32,
+    pub root: RootUnits,
+}
+
+/// E218-M4: the units of the font of the root element, in px.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RootUnits {
+    pub ch: f32,
+    pub ex: f32,
+    pub cap: f32,
+    pub ic: f32,
+    pub lh: f32,
+}
+
+impl RootUnits {
+    pub(crate) fn of(u: FontUnits, size: f32, lh: f32) -> RootUnits {
+        RootUnits { ch: u.ch * size, ex: u.ex * size, cap: u.cap * size, ic: u.ic * size, lh }
+    }
 }
 
 impl Default for FontUnits {
     fn default() -> Self {
-        FontUnits { ch: 0.5, ex: 0.5 }
+        let root = RootUnits { ch: 8.0, ex: 8.0, cap: 11.2, ic: 16.0, lh: 19.2 };
+        FontUnits { ch: 0.5, ex: 0.5, cap: 0.7, ic: 1.0, line: 1.2, lh: 19.2, root }
     }
 }
 
@@ -164,34 +194,38 @@ pub(crate) fn font_units(style: &ComputedStyle) -> FontUnits {
     FONT_MEASURE.with_borrow(|f| f.as_ref().map(|f| f(style))).unwrap_or_default()
 }
 
+/// E218-M4: how high a line of `style` is: 1lh.
+pub(crate) fn line_px(style: &ComputedStyle, line: LineHeight) -> f32 {
+    match line {
+        LineHeight::Normal => font_units(style).line * style.font_size,
+        LineHeight::Number(n) => n * style.font_size,
+        LineHeight::Px(p) => p,
+    }
+}
+
+/// `vp` for what is in the document that the root element `html` is of.
+pub(crate) fn in_root(vp: Viewport, html: Option<&Rc<ComputedStyle>>) -> Viewport {
+    let of = |s: &Rc<ComputedStyle>| RootUnits::of(font_units(s), s.font_size, line_px(s, s.line_height));
+    Viewport { root: html.map(of).or(vp.root), ..vp }
+}
+
 /// E117-M2: one `unit` in px for an element of style `style` (the root's
 /// `root`), as a length attribute of SVG uses it; `None` for no length unit.
-// shortcut: `cap` is 0.7em and `lh` / `rlh` take `normal` as 1.2; read the
-// font's cap height and the used line height when a page relies on them.
 pub fn unit_px(
     style: &ComputedStyle,
     root: &ComputedStyle,
     vp: Viewport,
     unit: &str,
 ) -> Option<f32> {
-    let lh = |s: &ComputedStyle| match s.line_height {
-        LineHeight::Normal => 1.2 * s.font_size,
-        LineHeight::Number(n) => n * s.font_size,
-        LineHeight::Px(p) => p,
-    };
+    let lh = |s: &ComputedStyle| line_px(s, s.line_height);
     let (fs, rfs) = (style.font_size, root.font_size);
-    let vp = Viewport { font: font_units(style), ..vp };
+    let own = font_units(style);
+    let of_root = RootUnits::of(font_units(root), rfs, lh(root));
+    let vp = Viewport { font: FontUnits { lh: lh(style), root: of_root, ..own }, ..vp };
     Some(match unit.to_ascii_lowercase().as_str() {
         "" | "px" => 1.0,
         "em" => fs,
         "rem" => rfs,
-        "rex" => rfs * font_units(root).ex,
-        "rch" => rfs * font_units(root).ch,
-        "cap" => 0.7 * fs,
-        "rcap" => 0.7 * rfs,
-        "ric" => rfs,
-        "lh" => lh(style),
-        "rlh" => lh(root),
         "vw" => vp.width / 100.0,
         "vh" => vp.height / 100.0,
         "vmin" => vp.width.min(vp.height) / 100.0,
@@ -260,6 +294,8 @@ impl Viewport {
             container_vertical: false,
             prefs: MediaPrefs::default(),
             font: FontUnits::default(),
+            line: None,
+            root: None,
         }
     }
 
@@ -592,11 +628,9 @@ impl StyledTree {
             }
             let fl = self.first_line[&host].0.clone();
             self.first_line_of.insert(host, Box::new((fl.clone(), String::new())));
-            let root_font_size = doc
-                .children(doc.root())
-                .into_iter()
-                .find_map(|n| self.styles.get(&n))
-                .map_or(16.0, |s| s.font_size);
+            let root = doc.children(doc.root()).into_iter().find_map(|n| self.styles.get(&n));
+            let root_font_size = root.map_or(16.0, |s| s.font_size);
+            let vp = in_root(vp, root);
             let mut stack = vec![(host, Rc::new(fl))];
             while let Some((x, x_fl)) = stack.pop() {
                 let mut before = false; // in-flow content before this child
@@ -1184,6 +1218,7 @@ impl Restyle<'_> {
         if !forced && !self.dirty.contains(&node) {
             let old_raw = old_raw.ok_or(())?;
             let rfs = if tag == "html" {
+                self.vp = in_root(self.vp, Some(old_raw));
                 old_raw.font_size
             } else {
                 rfs
@@ -1238,7 +1273,7 @@ impl Restyle<'_> {
         if restyled
             && (ops(&style) != old_raw.map(|o| ops(o)).unwrap_or_default()
                 || tag == "html"
-                    && style.font_size != font_size
+                    && (style.font_size != font_size || old_raw.is_some_and(|o| in_root(self.vp, Some(&style)).root != in_root(self.vp, Some(o)).root))
                     && self.cache.animated.is_empty())
         {
             return Err(());
@@ -1303,6 +1338,9 @@ impl Restyle<'_> {
             pseudos.push(p);
         }
         let rfs = if tag == "html" { style.font_size } else { rfs };
+        if tag == "html" {
+            self.vp = in_root(self.vp, Some(&style)); // (before its children)
+        }
         // E164-M1: only the children that this is about.
         let children = doc.composed_children(node);
         let same = restyled && !forced && !children.is_empty() && old_raw.is_some_and(|o| style.passes_on_as(o));
@@ -1776,6 +1814,7 @@ fn style_node(
     if doc.tag_name(node) == Some("html") {
         *root_font_size = style.font_size;
     }
+    let vp = if doc.tag_name(node) == Some("html") { in_root(vp, Some(&style)) } else { vp };
 
     // E204-M2: what is in it may ask about it.
     tree.styles.insert(node, style.clone());
@@ -1911,6 +1950,7 @@ pub fn apply_animations(
 
     let no_counter_styles = HashMap::new();
     let root_font_size = animate::root_font_size(doc, tree);
+    let vp = in_root(vp, animate::root_style(doc, tree));
     let ctx = |parent: &ComputedStyle| EmContext {
         parent_font_size: parent.font_size,
         root_font_size,
@@ -2239,6 +2279,20 @@ mod tests {
     }
 
     // --- §9.1 selector matching (exercised end-to-end via the cascade) ---
+
+    #[test]
+    fn lh_is_the_line_height_of_the_element_and_in_that_of_the_parent() {
+        // E218-M4
+        let css = "html{font-size:10px;line-height:3;margin-top:2rlh} body{font-size:20px;line-height:50px} \
+                   p{width:2lh;height:calc(1rlh + 1px);line-height:2lh;max-height:1LH} \
+                   i{width:1lh;line-height:2em;font-size:30px} b{width:1lh;font:10px/2 serif;height:var(--h);--h:2lh}";
+        let (doc, t) = style("<html><body><p>x</p><i>x</i><b>x</b></body></html>", css);
+        let of = |n| t.computed(find(&doc, n));
+        let p = of("p");
+        assert_eq!((p.line_height, &p.width, &p.height), (LineHeight::Px(100.0), &Length::Px(200.0), &Length::Px(31.0)));
+        assert_eq!((&p.max_height, &of("html").margin_top), (&Length::Px(100.0), &Length::Px(60.0)));
+        assert_eq!((&of("i").width, &of("b").width, &of("b").height), (&Length::Px(60.0), &Length::Px(20.0), &Length::Px(40.0)));
+    }
 
     #[test]
     fn var_cycles_names_empty_nested_and_keywords() {
@@ -5312,19 +5366,23 @@ mod tests {
     #[test]
     fn line_clamp_values() {
         let (doc, t) = style("<p>x</p>", "p { -webkit-line-clamp: 3 }");
-        assert_eq!(t.computed(find(&doc, "p")).line_clamp, Some(3));
-        let (doc, t) = style("<p>x</p>", "p { -webkit-line-clamp: none }");
-        assert_eq!(t.computed(find(&doc, "p")).line_clamp, None);
-        // initial is None
-        let (doc, t) = style("<p>x</p>", "");
-        assert_eq!(t.computed(find(&doc, "p")).line_clamp, None);
+        assert_eq!(t.computed(find(&doc, "p")).line_clamp.lines, Some(3));
+        // Not for other boxes.
+        assert!(t.computed(find(&doc, "p")).clamps().is_none());
+        let (doc, t) = style("<p>x</p>", "p { line-clamp: 2 auto; line-clamp: 0 }");
+        let s = t.computed(find(&doc, "p"));
+        let clamp = s.clamps().unwrap();
+        assert_eq!((clamp.lines, clamp.by_height, clamp.ending()), (Some(2), true, "\u{2026}"));
+        assert_eq!(computed_text(s, "line-clamp").unwrap(), "2 auto");
+        let (doc, t) = style("<p>x</p>", "p { -webkit-line-clamp: 3; -webkit-line-clamp: none }");
+        assert!(t.computed(find(&doc, "p")).clamps().is_none());
     }
 
     #[test]
     fn line_clamp_not_inherited() {
         let (doc, t) = style("<p>a<span>b</span></p>", "p { -webkit-line-clamp: 2 }");
         // The child does not inherit line-clamp → stays at the initial None.
-        assert_eq!(t.computed(find(&doc, "span")).line_clamp, None);
+        assert_eq!(t.computed(find(&doc, "span")).line_clamp.lines, None);
     }
 
     // --- E2-M3: flex ---

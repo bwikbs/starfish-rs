@@ -10,9 +10,9 @@ http://web-platform.test:8000/css/css-images/conic-gradient-angle.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-images/conic-gradient-calc-angle-percentage.html
 http://web-platform.test:8000/css/css-images/conic-gradient-center.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-images/conic-gradient-color-with-sibling-index.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-images/conic-gradient-line-height-relative-units-001.html
+http://web-platform.test:8000/css/css-images/conic-gradient-line-height-relative-units-001.html
 http://web-platform.test:8000/css/css-images/conic-gradient-line-height-relative-units-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-images/conic-gradient-line-height-relative-units-003.html
+http://web-platform.test:8000/css/css-images/conic-gradient-line-height-relative-units-003.html
 http://web-platform.test:8000/css/css-images/conic-gradient-line-height-relative-units-004.html
 http://web-platform.test:8000/css/css-images/cross-fade-basic.html
 http://web-platform.test:8000/css/css-images/cross-fade-cross-origin-orientation.sub.html
@@ -446,9 +446,9 @@ http://web-platform.test:8000/css/css-images/radial-gradient-container-relative-
 http://web-platform.test:8000/css/css-images/radial-gradient-container-relative-units-002.html
 http://web-platform.test:8000/css/css-images/radial-gradient-container-relative-units-003.html
 http://web-platform.test:8000/css/css-images/radial-gradient-container-relative-units-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-images/radial-gradient-line-height-relative-units-001.html
+http://web-platform.test:8000/css/css-images/radial-gradient-line-height-relative-units-001.html
 http://web-platform.test:8000/css/css-images/radial-gradient-line-height-relative-units-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-images/radial-gradient-line-height-relative-units-003.html
+http://web-platform.test:8000/css/css-images/radial-gradient-line-height-relative-units-003.html
 http://web-platform.test:8000/css/css-images/radial-gradient-line-height-relative-units-004.html
 http://web-platform.test:8000/css/css-images/repeating-conic-gradient.html
 http://web-platform.test:8000/css/css-images/svg-images-are-ignored.html

@@ -27,15 +27,15 @@ http://web-platform.test:8000/css/css-overflow/overflow-replaced-element-001.htm
 http://web-platform.test:8000/css/css-overflow/overflow-rtl-scroll-left.html
 http://web-platform.test:8000/css/css-overflow/overflow-shorthand-001.html
 http://web-platform.test:8000/css/css-overflow/overflow-shorthand-002.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-overflow/parsing/block-ellipsis-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/block-ellipsis-valid.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-overflow/parsing/continue-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/continue-valid.html
+http://web-platform.test:8000/css/css-overflow/parsing/block-ellipsis-invalid.html
+http://web-platform.test:8000/css/css-overflow/parsing/block-ellipsis-valid.html
+http://web-platform.test:8000/css/css-overflow/parsing/continue-invalid.html
+http://web-platform.test:8000/css/css-overflow/parsing/continue-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/getComputedStyle-scroll-button.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-overflow/parsing/line-clamp-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/line-clamp-valid.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-overflow/parsing/max-lines-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/max-lines-valid.html
+http://web-platform.test:8000/css/css-overflow/parsing/line-clamp-invalid.html
+http://web-platform.test:8000/css/css-overflow/parsing/line-clamp-valid.html
+http://web-platform.test:8000/css/css-overflow/parsing/max-lines-invalid.html
+http://web-platform.test:8000/css/css-overflow/parsing/max-lines-valid.html
 http://web-platform.test:8000/css/css-overflow/parsing/overflow-clip-margin-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/overflow-clip-margin.html
 http://web-platform.test:8000/css/css-overflow/parsing/overflow-computed.html
@@ -60,7 +60,7 @@ http://web-platform.test:8000/css/css-overflow/parsing/text-overflow-computed.ht
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-overflow/parsing/text-overflow-invalid.html
 http://web-platform.test:8000/css/css-overflow/parsing/text-overflow-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/webkit-box-computed.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/webkit-line-clamp-invalid.html
+http://web-platform.test:8000/css/css-overflow/parsing/webkit-line-clamp-invalid.html
 http://web-platform.test:8000/css/css-overflow/parsing/webkit-line-clamp-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/resizer-no-size-change.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/resizer-transform.tentative.html

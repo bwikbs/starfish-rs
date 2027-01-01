@@ -78,6 +78,11 @@ pub(crate) enum PlacedItem {
 }
 
 impl PlacedItem {
+    fn width(&self) -> f32 {
+        let (PlacedItem::Word { width, .. } | PlacedItem::Atomic { width, .. }) = self;
+        *width
+    }
+
     pub fn right_edge(&self) -> f32 {
         match self {
             PlacedItem::Word { x, width, .. } | PlacedItem::Atomic { x, width, .. } => x + width,
@@ -99,6 +104,8 @@ struct Line {
     forced: bool,
     /// The top of each decorated inline box's content area from the line's top.
     deco_ys: Vec<f32>,
+    /// E218-M3: which of the collected items each of `items` is from.
+    from: Vec<usize>,
 }
 
 /// A measurable inline item collected from the flattened inline subtree.
@@ -2218,6 +2225,7 @@ pub(crate) fn layout_inline(
      -> (Vec<Line>, f32) {
         first_end.set(None);
         let soft = std::cell::Cell::new(false); // E140-M2: the line starts after a soft wrap
+        let from = std::cell::RefCell::new(Vec::new());
         // Greedy line breaking, float-aware. The available band `(start, avail)` is
         // recomputed from `floats` at each line's y. `start`/`cursor_x` are relative
         // to `origin.x`.
@@ -2254,6 +2262,7 @@ pub(crate) fn layout_inline(
                 first_end.set(Some(at.get()));
             }
             let mut items = std::mem::take(cur);
+            let mut from = from.take();
             // E108-M7: the space at the end of the line hangs also in a box that
             // ends there.
             let is_end = |i: &PlacedItem| {
@@ -2280,8 +2289,10 @@ pub(crate) fn layout_inline(
                 }
             }
             let (height, baseline, deco_ys) = aligner.line(&mut items, atomics, &decos, forced_end, list_item);
+            from.resize(items.len(), at.get());
             lines.push(Line {
                 items,
+                from,
                 start: *line_start,
                 avail: *line_avail,
                 y: *line_y,
@@ -2305,6 +2316,7 @@ pub(crate) fn layout_inline(
         let mut ends_soft = false; // E140-M5: a soft hyphen is before this item
         let mut before: Option<(char, BoxStyleRef)> = None; // E158-M3: the last item, a word
         for (item_i, item) in items.into_iter().enumerate() {
+        from.borrow_mut().resize(cur.len(), at.get());
         at.set(item_i);
         if first_only.get() && first_end.get().is_some() {
             break;
@@ -2901,6 +2913,7 @@ pub(crate) fn layout_inline(
             CollectedItem::ForcedBreak | CollectedItem::Tab { .. } => unreachable!(),
         }
     }
+        from.borrow_mut().resize(cur.len(), at.get());
         at.set(count);
         // (E108-M7: a marker makes a line, too.)
         if !cur.is_empty() || items_empty && marker.is_some() {
@@ -3020,6 +3033,123 @@ pub(crate) fn layout_inline(
     };
     let (mut lines, mut line_y) = fit_lines(floats, &atomics, &items);
 
+    // E218-M3: the lines `line-clamp` keeps, the last one with its `block-ellipsis` in place
+    // of what does not fit before that.
+    let clamp = b.clamp.clone();
+    let keep = clamp.as_ref().map_or(usize::MAX, |c| c.lines);
+    let end_of_clamp = clamp.as_ref().filter(|c| !at_min && !cache.at_max.get() && !c.ending.is_empty());
+    let end_font = font_query(&container_style, &block_feats);
+    let out_of_flow = |i: &PlacedItem| matches!(i, PlacedItem::Atomic { atom, .. } if atomics[*atom].oof_on_line);
+    let cut = |mut lines: Vec<Line>, end: f32| -> (Vec<Line>, f32) {
+        let drops = lines.len() > keep;
+        if !drops && !clamp.as_ref().is_some_and(|c| c.more) || lines.is_empty() {
+            return (lines, end);
+        }
+        let mut boxes: Vec<(PlacedItem, usize)> = Vec::new();
+        for l in lines.drain(keep.min(lines.len())..) {
+            boxes.extend(l.items.into_iter().zip(l.from).filter(|i| out_of_flow(&i.0)));
+        }
+        let Some(l) = lines.last_mut() else {
+            // Nothing is left but what is not on the line.
+            if !boxes.is_empty() {
+                let (items, from) = boxes.into_iter().unzip();
+                let (baseline, deco_ys) = (0.0, vec![0.0; decos.len()]);
+                lines.push(Line { items, from, start: 0.0, avail, y: 0.0, height: 0.0, baseline, forced: false, deco_ys });
+            }
+            return (lines, 0.0);
+        };
+        if let Some(c) = end_of_clamp {
+            let width = m.measure(&c.ending, &end_font);
+            let most = l.start + l.avail + FITS - width;
+            // What hangs at the end of the line does not do so before the ellipsis.
+            let hung = |i: &PlacedItem| match i {
+                PlacedItem::Word { text, style_ref, .. } => hangs(text, lookup_style(style_ref, styled, &container_style).white_space),
+                PlacedItem::Atomic { .. } => false,
+            };
+            let mut n = l.items.len();
+            let right = |l: &Line, n: usize| l.items[..n].iter().rfind(|i| !out_of_flow(i)).map_or(l.start, PlacedItem::right_edge);
+            loop {
+                while n > 0 && hung(&l.items[n - 1]) {
+                    n -= 1;
+                }
+                if n == 0 || right(l, n) <= most {
+                    break;
+                }
+                let breaks = |i: &usize| (l.from[i - 1]..l.from[*i]).any(|k| may_break[k]);
+                let next = (1..n).rev().find(breaks).unwrap_or(0);
+                // A word may break in itself at a soft hyphen.
+                let x = right(l, next);
+                let gap = l.items.get(next).map_or(0.0, |i| i.right_edge() - i.width() - x);
+                let room = most - x - gap;
+                let first = l.items[next..n].iter().position(|i| matches!(i, PlacedItem::Word { text, .. } if !text.is_empty()));
+                let at = first.map_or(next, |i| i + next);
+                let alone = !l.items[next..at.min(n)].iter().any(|i| i.width() > 0.0);
+                if let (Some(PlacedItem::Word { text, style_ref, width, half, .. }), true) = (l.items.get_mut(at), alone) {
+                    let style = lookup_style(style_ref, styled, &container_style);
+                    let feats = style.run_features(*half);
+                    let q = font_query(style, &feats);
+                    let whole = match &items[l.from[at]] {
+                        CollectedItem::Word { text: whole, .. } if whole.contains('\u{ad}') && style.white_space.wraps() => whole.as_str(),
+                        _ => "",
+                    };
+                    let (mut start, mut found) = (String::new(), None);
+                    for (piece, soft) in word_pieces(whole, style.hyphens != Hyphens::None) {
+                        start.push_str(&piece);
+                        // (Not the end of a word that goes on from the line before.)
+                        if !text.starts_with(&start) {
+                            break;
+                        }
+                        let shown = if soft { start.clone() + hyphen_of(m, style, &q) } else { start.clone() };
+                        let w = m.measure(&shown, &q);
+                        found = (w <= room && !start.is_empty() && start != *text).then_some((shown, w)).or(found);
+                    }
+                    if let Some(f) = found {
+                        (*text, *width) = f;
+                        n = at + 1;
+                        break;
+                    }
+                }
+                n = next;
+                if n == 0 && clamp.as_ref().is_some_and(|c| c.legacy) {
+                    // A box that starts the line stays, as in browsers.
+                    let first = l.items.iter().position(|i| !out_of_flow(i) && i.width() > 0.0);
+                    n = first.filter(|&i| matches!(l.items[i], PlacedItem::Atomic { .. })).map_or(0, |i| i + 1);
+                    break;
+                }
+            }
+            let rest = l.items.split_off(n).into_iter().zip(l.from.split_off(n));
+            let rest: Vec<_> = rest.filter(|i| out_of_flow(&i.0)).collect();
+            boxes.splice(0..0, rest);
+            let x = right(l, n);
+            l.from.push(l.from.last().copied().unwrap_or(0));
+            l.items.push(PlacedItem::Word {
+                text: c.ending.to_string(),
+                style_ref: b.style.clone(),
+                y: 0.0,
+                x,
+                width,
+                spaces_before: 0,
+                space_w: 0.0,
+                half: false,
+                space_from: None,
+            });
+            (l.height, l.baseline, l.deco_ys) = aligner.line(&mut l.items, &atomics, &decos, false, list_item);
+        }
+        for (i, n) in boxes {
+            l.items.push(i);
+            l.from.push(n);
+        }
+        l.forced &= !drops;
+        let end = l.y + l.height;
+        (lines, end)
+    };
+    // How many of the items show.
+    let end_of_lines = |lines: &[Line]| {
+        lines.iter().take(keep).flat_map(|l| l.items.iter().zip(&l.from)).filter(|i| !out_of_flow(i.0)).map(|i| *i.1 + 1).max().unwrap_or(0)
+    };
+    let all_lines = lines.len();
+    let before_point = lines.iter().take(keep).flat_map(|l| &l.from).max().map_or(0, |i| i + 1);
+
     // E67-M1/M2 text-wrap: balance & pretty share the same machinery: re-break a
     // small multi-line block by finding the smallest effective wrap width that
     // still yields the SAME number of lines as greedy. Both fall back to the
@@ -3027,7 +3157,7 @@ pub(crate) fn layout_inline(
     // a width of its own.
     const BALANCE_LINE_CAP: usize = 10;
     let l = lines.len();
-    let guards_ok = wraps && (2..=BALANCE_LINE_CAP).contains(&l);
+    let guards_ok = wraps && l >= 2 && l.min(keep) <= BALANCE_LINE_CAP;
     let mut paragraphs = vec![0];
     for l in &lines {
         *paragraphs.last_mut().unwrap() += 1;
@@ -3043,11 +3173,25 @@ pub(crate) fn layout_inline(
     let search_min_width = |l: usize| -> Option<(Vec<Line>, f32)> {
         // The narrowest the block can wrap to is the widest single unbreakable
         // item; below that, words overflow and the line count can only grow.
-        let w_lo = widest_item_width(&items, m, styled, &container_style);
+        // (E218-M3: but that may be after the clamp point.)
+        let w_lo = if clamp.is_some() { 0.0 } else { widest_item_width(&items, m, styled, &container_style) };
         // Binary search the smallest width keeping exactly `l` lines. Line count
         // is monotonic non-increasing in width, so widths in `[lo, hi]` that yield
         // `l` lines form a prefix from `hi` downward; we shrink `hi` toward the
         // threshold. ~8 iterations / 0.5px precision is ample.
+        let shows = |lines: Vec<Line>| -> usize {
+            let n = lines.len();
+            if clamp.is_none() { n } else { end_of_lines(&cut(lines, 0.0).0) }
+        };
+        let most = match clamp.is_some() {
+            true => shows(break_lines(floats, &atomics, &[avail], items.clone()).0),
+            false => l,
+        };
+        // As many lines at most, or all that showed still does.
+        let fits = |lines: Vec<Line>| {
+            let few = lines.len() <= l || l > keep;
+            few && (clamp.is_none() || shows(lines) >= most)
+        };
         let mut widths = vec![avail; paragraphs.len()];
         for p in (0..paragraphs.len()).filter(|&p| paragraphs[p] > 1) {
             let (mut lo, mut hi) = (w_lo.min(avail), avail);
@@ -3057,7 +3201,7 @@ pub(crate) fn layout_inline(
                 }
                 widths[p] = 0.5 * (lo + hi);
                 let (cand, _) = break_lines(floats, &atomics, &widths, items.clone());
-                if cand.len() <= l {
+                if fits(cand) {
                     hi = widths[p];
                 } else {
                     lo = widths[p];
@@ -3065,7 +3209,9 @@ pub(crate) fn layout_inline(
             }
             widths[p] = hi;
         }
-        let (mut cand_lines, cand_y) = break_lines(floats, &atomics, &widths, items.clone());
+        let (cand_lines, cand_y) = break_lines(floats, &atomics, &widths, items.clone());
+        let same = cand_lines.len() == l || l > keep;
+        let (mut cand_lines, cand_y) = cut(cand_lines, cand_y);
         // E134-M6: the lines are aligned in the whole width.
         let forced: Vec<bool> = cand_lines.iter().map(|l| l.forced).collect();
         for (i, line) in cand_lines.iter_mut().enumerate() {
@@ -3074,7 +3220,7 @@ pub(crate) fn layout_inline(
             let indent = if rtl { indent_of(i, i > 0 && forced[i - 1]) } else { 0.0 };
             line.avail = (avail - line.start - right - indent).max(0.0);
         }
-        (cand_lines.len() == l).then_some((cand_lines, cand_y))
+        same.then_some((cand_lines, cand_y))
     };
 
     // Count word-bearing items on a line (non-empty Word fragments + Atomics),
@@ -3095,11 +3241,15 @@ pub(crate) fn layout_inline(
             && !line.iter().any(|it| matches!(it, PlacedItem::Atomic { .. }))
     };
 
+    if guards_ok && container_style.text_wrap == TextWrap::Balance {
+        cache.balances.set(true); // E218-M2
+    }
+    let mut balanced = false;
     match container_style.text_wrap {
         // Balance always re-breaks multi-line blocks (when guards hold).
-        // E108-M4: but for those `line-clamp` cuts, where just the first ones count.
-        TextWrap::Balance if guards_ok && container_style.clamp_lines().is_none_or(|n| l <= n as usize) => {
+        TextWrap::Balance if guards_ok && !cache.greedy.get() => {
             if let Some((cand_lines, cand_y)) = search_min_width(l) {
+                balanced = true;
                 lines = cand_lines;
                 line_y = cand_y;
             }
@@ -3109,7 +3259,7 @@ pub(crate) fn layout_inline(
         // the re-broken result only if it still has `l` lines AND the orphan is
         // actually fixed (last line now carries >= 2 word items); otherwise it
         // keeps greedy so it never regresses.
-        TextWrap::Pretty if guards_ok && paragraphs.len() == 1 && lines.last().is_some_and(|l| is_orphan_last(&l.items)) => {
+        TextWrap::Pretty if guards_ok && clamp.is_none() && paragraphs.len() == 1 && lines.last().is_some_and(|l| is_orphan_last(&l.items)) => {
             if let Some((cand_lines, cand_y)) = search_min_width(l) {
                 let fixed = cand_lines
                     .last()
@@ -3122,28 +3272,42 @@ pub(crate) fn layout_inline(
         }
         _ => {}
     }
-    drop(items);
-
-    // E22-M3 -webkit-line-clamp: keep at most `n` lines; the rest are dropped and
-    // the returned block height shrinks to the bottom of the nth kept line. The
-    // nth line gets a trailing ellipsis applied after geometry is built (below).
-    // No-op when line_clamp is None.
-    let clamp_idx = match container_style.clamp_lines() {
-        Some(n) if n >= 1 && lines.len() > n as usize => {
-            let keep = n as usize;
-            // E125-M2: an out-of-flow box on a line dropped stays (on the last).
-            let oof = |i: &PlacedItem| {
-                matches!(i, PlacedItem::Atomic { atom, .. } if atomics[*atom].oof_on_line)
+    if !balanced {
+        (lines, line_y) = cut(lines, line_y);
+    }
+    let cut_off = all_lines > keep;
+    // A float after the clamp point is not seen, nor is another box whose containing block is
+    // an inline box after it.
+    if cut_off || clamp.as_ref().is_some_and(|c| c.more) {
+        let inside = |n: NodeId, of: NodeId| std::iter::successors(Some(n), |&n| doc.parent(n)).any(|n| n == of);
+        let shown = end_of_lines(&lines);
+        for (i, item) in items.iter().enumerate().skip(shown) {
+            let CollectedItem::Atomic { atom, .. } = item else { continue };
+            let sub = &atomics[*atom];
+            if !sub.oof_on_line {
+                continue;
+            }
+            let style = style_of(styled, sub);
+            let mut up = std::iter::successors(doc.parent(sub.style.node()), |&n| doc.parent(n)).take_while(|&n| n != b.style.node());
+            let holder = up.find(|&n| styled.get(n).is_some_and(|s| s.position != Position::Static));
+            let begins = |of: NodeId| items[..shown].iter().any(|k| match k {
+                CollectedItem::Word { style_ref, .. } => inside(style_ref.node(), of),
+                CollectedItem::Atomic { atom, .. } => inside(atomics[*atom].style.node(), of),
+                _ => false,
+            });
+            let after = match style.float {
+                starfish_style::Float::None => style.position == Position::Absolute && holder.is_some_and(|h| !begins(h)),
+                _ => i >= before_point,
             };
-            let kept: Vec<PlacedItem> =
-                lines.drain(keep..).flat_map(|l| l.items).filter(oof).collect();
-            lines[keep - 1].items.extend(kept);
-            // Recompute the block height: top of the nth line + its own height.
-            line_y = lines[keep - 1].y + lines[keep - 1].height;
-            Some(keep - 1)
+            if after {
+                crate::clamp::hide(&mut atomics[*atom], (true, true), styled);
+            }
         }
-        _ => None,
-    };
+    }
+    drop(items);
+    if let Some(c) = &mut b.clamp {
+        c.cut |= cut_off;
+    }
 
     // Build LineBox children with absolute geometry.
     let mut line_boxes: Vec<LayoutBox> = Vec::new();
@@ -3196,8 +3360,7 @@ pub(crate) fn layout_inline(
         };
         // E211-M5: how much of what ends the line hangs, and how many items that is.
         // (The line that `line-clamp` cuts the rest off after is not the last one.)
-        let clamped = clamp_idx == Some(idx);
-        let last = idx + 1 == n_lines && !clamped || forced_end;
+        let last = idx + 1 == n_lines && !cut_off || forced_end;
         let right = |l: &[PlacedItem]| l.last().map_or(l_start, |i| i.right_edge());
         let trails = |i: &&PlacedItem| match i {
             PlacedItem::Word { text, style_ref, .. } => {
@@ -3239,8 +3402,7 @@ pub(crate) fn layout_inline(
         // (What hangs is at the left in a line from right to left.)
         let rtl = dir == Direction::Rtl && turns;
         if align == TextAlign::Justify && text_justify != TextJustify::None {
-            let ellipsis = if clamped { m.measure("…", &block_font) } else { 0.0 };
-            let slack = (l_avail - used(&line) - ellipsis).max(0.0);
+            let slack = (l_avail - used(&line)).max(0.0);
             let (spaces, words) = match (hang > 0.0, rtl) {
                 (false, _) => (0..0, 0..line.len()),
                 (_, true) => (0..0, n_hang..line.len()),
@@ -3500,15 +3662,6 @@ pub(crate) fn layout_inline(
         }
     }
 
-    // E22-M3 -webkit-line-clamp ellipsis: the nth kept line ends with `…`. This is
-    // independent of text-overflow/overflow/nowrap (line-clamp itself triggers it).
-    if let Some(ci) = clamp_idx {
-        if let Some(lb) = line_boxes.get_mut(ci) {
-            let ell = (b.style.clone(), styled);
-            clamp_line_ellipsis(lb, origin.x + avail, &container_style, ell, m);
-        }
-    }
-
     // E94-M2: a text decoration spans the space between two adjacent runs of
     // the same decorating box (CSS Text Decoration §2) — not the line's
     // trailing space nor across an atomic inline (only `TextRun` neighbours).
@@ -3630,181 +3783,6 @@ pub(crate) fn layout_inline(
 
     b.source = Some(std::mem::replace(&mut b.children, line_boxes));
     line_y
-}
-
-/// E22-M3, E125-M2: the `…` that ends the last line a clamp keeps, in the style
-/// `cs` of the box whose line it is, before that box's content edge `x_end`.
-fn clamp_line_ellipsis(
-    lb: &mut LayoutBox,
-    x_end: f32,
-    cs: &ComputedStyle,
-    ell: (BoxStyleRef, &StyledTree),
-    m: &dyn TextMeasurer,
-) {
-    let feats = cs.effective_font_features(); // E46-M2
-    let q = font_query(cs, &feats);
-    let ell_w = m.measure("\u{2026}", &q);
-    // E125-M2: after an inline box, or on an empty line, a `…` of its own on
-    // the baseline of the line's last text (or in the middle of the line).
-    let flow = || lb.children.iter().filter(|c| !c.oof_on_line);
-    let ends_in_text = flow()
-        .next_back()
-        .is_some_and(|c| c.kind == BoxKind::TextRun && c.text.is_some());
-    let right = flow()
-        .map(|c| c.dimensions.margin_box())
-        .map(|r| r.x + r.width)
-        .fold(f32::NEG_INFINITY, f32::max);
-    if !ends_in_text && right <= x_end - ell_w {
-        fn last_text(boxes: &[LayoutBox]) -> Option<&LayoutBox> {
-            let text = |c: &&LayoutBox| c.kind == BoxKind::TextRun && c.text.is_some();
-            boxes
-                .iter()
-                .rev()
-                .find_map(|c| {
-                    // (E216-M1: not that of an annotation.)
-                    let of = c.ruby_base.map_or(&c.children[..], |i| &c.children[i..=i]);
-                    last_text(of).or(Some(c).filter(text))
-                })
-        }
-        let lm = m.line_metrics(&q);
-        let line = lb.dimensions.content;
-        let y = match last_text(&lb.children) {
-            Some(t) => {
-                let ts = style_of(ell.1, t);
-                let tf = ts.effective_font_features();
-                t.dimensions.content.y + m.line_metrics(&font_query(&ts, &tf)).ascent - lm.ascent
-            }
-            None => line.y + (line.height - lm.ascent - lm.descent) / 2.0,
-        };
-        let mut e = LayoutBox::new(BoxKind::TextRun, ell.0);
-        e.text = Some("\u{2026}".to_string());
-        let x = if right.is_finite() { right } else { line.x };
-        e.dimensions.content = Rect {
-            x,
-            y,
-            width: ell_w,
-            height: lm.ascent + lm.descent,
-        };
-        lb.children.push(e);
-        return;
-    }
-    clamp_ellipsize(&mut lb.children, x_end - ell_w, &q, m, ell);
-}
-
-/// E125-M2: `line-clamp` on a box whose lines are in its block descendants
-/// (CSS Overflow 4 §4.2): the nth line of its block flow takes the `…`, the
-/// lines and boxes after it are not painted, and the boxes around it end
-/// below it. The box's content height then, or `None` with no more lines.
-// shortcut: lines in a nested flex / grid / table / flow-root box are not
-// counted, and padding below the line in the boxes around it is dropped;
-// upgrade when a page clamps through those.
-pub(crate) fn clamp_block_lines(
-    b: &mut LayoutBox,
-    n: u32,
-    styled: &StyledTree,
-    m: &dyn TextMeasurer,
-) -> Option<f32> {
-    fn flow(c: &LayoutBox, styled: &StyledTree) -> bool {
-        matches!(
-            c.kind,
-            BoxKind::BlockContainer | BoxKind::AnonymousBlock | BoxKind::LineBox
-        ) && !c.oof_on_line
-            && (c.kind != BoxKind::BlockContainer || {
-                let s = style_of(styled, c);
-                s.display == Display::Block
-                    && s.float == starfish_style::Float::None
-                    && !is_out_of_flow(&s)
-            })
-    }
-    fn count(b: &LayoutBox, styled: &StyledTree) -> usize {
-        let kids = b.children.iter().filter(|c| flow(c, styled));
-        kids.map(|c| {
-            if c.kind == BoxKind::LineBox {
-                1
-            } else {
-                count(c, styled)
-            }
-        })
-        .sum()
-    }
-    fn hide(b: &mut LayoutBox) {
-        // (An out-of-flow box is not after the clamp point.)
-        if !b.oof_on_line {
-            b.ellipsis_hidden = true;
-            b.children.iter_mut().for_each(hide);
-        }
-    }
-    // The bottom of the nth line from here on, once it is found.
-    fn clamp(
-        b: &mut LayoutBox,
-        left: &mut usize,
-        styled: &StyledTree,
-        m: &dyn TextMeasurer,
-    ) -> Option<f32> {
-        let mut bottom = None;
-        for i in 0..b.children.len() {
-            let c = &mut b.children[i];
-            if bottom.is_some() {
-                hide(c);
-            } else if c.kind == BoxKind::LineBox && !c.oof_on_line {
-                *left -= 1;
-                if *left == 0 {
-                    let cs = style_of(styled, b);
-                    let x_end = b.dimensions.content.x + b.dimensions.content.width;
-                    let lb = &mut b.children[i];
-                    clamp_line_ellipsis(lb, x_end, &cs, (b.style.clone(), styled), m);
-                    bottom = Some(lb.dimensions.content.y + lb.dimensions.content.height);
-                }
-            } else if flow(c, styled) {
-                bottom = clamp(c, left, styled, m);
-                if let Some(y) = bottom {
-                    let d = &mut c.dimensions.content;
-                    d.height = d.height.min(y - d.y).max(0.0);
-                }
-            }
-        }
-        bottom
-    }
-    let mut left = n as usize;
-    (count(b, styled) > left)
-        .then(|| clamp(b, &mut left, styled, m))
-        .flatten()
-        .map(|y| y - b.dimensions.content.y)
-}
-
-/// Append a `…` to the nth clamped line (E22-M3). If the line's rightmost TextRun
-/// overflows `limit_x`, reuse `apply_ellipsis` (truncate the crossing fragment and
-/// append `…`). Otherwise the line fits — append `…` to the last text fragment and
-/// grow its width so the ellipsis still signals "more".
-fn clamp_ellipsize(
-    line: &mut Vec<LayoutBox>,
-    limit_x: f32,
-    q: &FontQuery,
-    m: &dyn TextMeasurer,
-    (ell_style, styled): (BoxStyleRef, &StyledTree),
-) {
-    let max_right = line
-        .iter()
-        .filter(|c| c.kind == BoxKind::TextRun)
-        .map(|c| c.dimensions.content.x + c.dimensions.content.width)
-        .fold(f32::NEG_INFINITY, f32::max);
-    if max_right > limit_x + 0.01 {
-        let limit = limit_x + m.measure("\u{2026}", q);
-        apply_ellipsis(line, limit, ell_style, styled, m);
-        return;
-    }
-    // Line fits: append `…` to the last text fragment in place.
-    if let Some(frag) = line
-        .iter_mut()
-        .rev()
-        .find(|c| c.kind == BoxKind::TextRun && c.text.is_some())
-    {
-        let mut t = frag.text.take().unwrap();
-        t.push('\u{2026}');
-        frag.half = false;
-        frag.dimensions.content.width = m.measure(&t, q);
-        frag.text = Some(t);
-    }
 }
 
 /// Truncate a line's TextRun fragments so the line ends with `…` (in
@@ -4402,8 +4380,9 @@ fn line_baseline(b: &LayoutBox, last: bool, i: usize, doc: &Document, styled: &S
         // (That of a row is the same as its first and as its last.)
         _ => line_baseline(child, last && style_of(styled, child).display != Display::TableRow, i, doc, styled, m),
     };
-    // E142-M5: layout containment: it has none (CSS Contain 2 §3.2).
-    if b.contained(styled).0 {
+    // E142-M5: layout containment: it has none (CSS Contain 2 §3.2). E218-M2: nor has what
+    // `line-clamp` cuts off.
+    if b.contained(styled).0 || b.seen_to == Some(f32::NEG_INFINITY) {
         return None;
     }
     let style = style_of(styled, b);

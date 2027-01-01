@@ -88,9 +88,9 @@ http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-flex
 http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-grid-001.html
 http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-grid-002.html
 http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-grid-003.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-line-clamp-001.tentative.html
+http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-line-clamp-001.tentative.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-line-clamp-002.tentative.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-line-clamp-003.tentative.html
+http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-line-clamp-003.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-multicol-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-multicol-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-multicol-003.html

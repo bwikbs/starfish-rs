@@ -1245,12 +1245,12 @@ http://web-platform.test:8000/css/css-text/white-space/text-wrap-balance-float-0
 http://web-platform.test:8000/css/css-text/white-space/text-wrap-balance-float-005.html
 http://web-platform.test:8000/css/css-text/white-space/text-wrap-balance-float-006.html
 http://web-platform.test:8000/css/css-text/white-space/text-wrap-balance-line-clamp-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/white-space/text-wrap-balance-line-clamp-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/white-space/text-wrap-balance-line-clamp-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/white-space/text-wrap-balance-line-clamp-004.html
+http://web-platform.test:8000/css/css-text/white-space/text-wrap-balance-line-clamp-002.html
+http://web-platform.test:8000/css/css-text/white-space/text-wrap-balance-line-clamp-003.html
+http://web-platform.test:8000/css/css-text/white-space/text-wrap-balance-line-clamp-004.html
 http://web-platform.test:8000/css/css-text/white-space/text-wrap-balance-line-clamp-005.html
 http://web-platform.test:8000/css/css-text/white-space/text-wrap-balance-line-clamp-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/white-space/text-wrap-balance-line-clamp-007.html
+http://web-platform.test:8000/css/css-text/white-space/text-wrap-balance-line-clamp-007.html
 http://web-platform.test:8000/css/css-text/white-space/text-wrap-balance-overflow-001.html
 http://web-platform.test:8000/css/css-text/white-space/text-wrap-balance-overflow-002.html
 http://web-platform.test:8000/css/css-text/white-space/text-wrap-balance-text-indent-001.html

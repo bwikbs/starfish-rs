@@ -7,6 +7,7 @@
 
 mod block;
 mod boxtree;
+mod clamp; // E218-M2
 mod cache;
 mod deco; // E216-M3
 mod dimensions;
@@ -203,7 +204,7 @@ impl LayoutBox {
     /// Grow `to` to the end of `c`, which flows in the box, with its margin and the padding
     /// of the box after that; from where it was before `position: relative` (E207-M4).
     fn flows_to(&self, c: &LayoutBox, styled: &StyledTree, far: [bool; 2], to: &mut (f32, f32)) {
-        let Some(s) = c.style(styled) else { return };
+        let Some(s) = c.style(styled).filter(|_| c.seen_to.is_none()) else { return };
         let float = s.float != starfish_style::Float::None;
         if matches!(s.position, starfish_style::Position::Absolute | starfish_style::Position::Fixed) {
             return;
@@ -327,7 +328,11 @@ impl LayoutBox {
             let at = at.of(c, styled, None);
             let m = at.map();
             let seen_at = |r: Rect| m.map_or(r, |m| m.rect(r));
-            let b = seen_at(c.dimensions.border_box());
+            let mut b = seen_at(c.dimensions.border_box());
+            if let Some(y) = c.seen_to {
+                b.height = b.height.min(y - b.y);
+                if b.height < 0.0 { (b.width, b.height) = (0.0, 0.0); } // E218-M2
+            }
             // An empty box overflows nothing, nor does one that cannot be scrolled to
             // (E207-M4: on either axis).
             let end = ends(b, far);
@@ -337,7 +342,8 @@ impl LayoutBox {
             }
             let overflow = if own { c.overflow(styled) } else { Overflows::VISIBLE };
             // E142-M1: what overflows a box with layout containment is only seen.
-            if !overflow.scrolls() && !c.contained(styled).0 {
+            let whole = c.seen_to.is_none_or(|y| y == f32::NEG_INFINITY);
+            if !overflow.scrolls() && !c.contained(styled).0 && whole {
                 let holds = c.holds(styled);
                 let mut inner = (to.0 + sx, to.1 + sy);
                 let held = (held.0 || holds.0, held.1 || holds.1);
@@ -7252,10 +7258,44 @@ mod tests {
         let mut out = Vec::new();
         runs(c, &mut out);
         let shown: Vec<&str> = out.iter().filter(|r| !r.1).map(|r| r.0.as_str()).collect();
-        assert_eq!(shown, ["aaa", "bbb", "ccc\u{2026}"]);
+        assert_eq!(shown, ["aaa", "bbb", "ccc", "\u{2026}"]);
         assert_eq!(c.dimensions.content.height, 60.0);
         assert!(!box_for(&root, find_id(&doc, "a")).unwrap().ellipsis_hidden);
         assert_eq!(line_boxes_of(&root, &doc, "p").len(), 2);
+    }
+
+    #[test]
+    fn line_clamp_cuts_where_the_height_ends() {
+        // E218-M2: what fits with all that is below the line in the boxes around it.
+        let clamped = |css: &str, html: &str| {
+            let (doc, t) = build(
+                &format!("<html><body><div id='c'>{html}</div></body></html>"),
+                &format!("body{{margin:0}} div,p{{margin:0;font-size:10px;line-height:20px;white-space:pre}} #c{{{css}}} .p{{padding-bottom:5px}} .b{{height:30px}}"),
+            );
+            let root = layout(&doc, &t, 800.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+            let c = box_for(&root, find_id(&doc, "c")).unwrap();
+            let mut text = String::new();
+            c.walk(&mut |b| {
+                if let Some(t) = b.text().filter(|_| !b.ellipsis_hidden) {
+                    text.push_str(t);
+                }
+            });
+            (c.dimensions.content.height, text, c.scroll_extent(&t).1)
+        };
+        let two = "<div>a\nb\nc</div>";
+        assert_eq!(clamped("line-clamp:auto;max-height:60px", two), (60.0, "abc".into(), 60.0));
+        assert_eq!(clamped("line-clamp:auto;max-height:59px", two), (40.0, "ab\u{2026}".into(), 40.0));
+        assert_eq!(clamped("line-clamp:no-ellipsis;max-height:59px", two).1, "ab");
+        assert_eq!(clamped("line-clamp:1 auto;max-height:59px", two), (20.0, "a\u{2026}".into(), 20.0));
+        let padded = "<div class='p'>a\nb\nc</div>";
+        assert_eq!(clamped("line-clamp:auto;max-height:64px", padded), (45.0, "ab\u{2026}".into(), 45.0));
+        assert_eq!(clamped("line-clamp:auto;height:44px", padded), (44.0, "a\u{2026}".into(), 44.0));
+        // Not after a box without a line.
+        let boxes = "<div>a</div><div class='b'></div><div>b</div>";
+        assert_eq!(clamped("line-clamp:auto;max-height:60px", boxes), (50.0, "a".into(), 50.0));
+        // The ellipsis takes the place of words, not of parts of one.
+        assert_eq!(clamped("line-clamp:1;width:60px", "<p style='white-space:normal'>aa bbb cc</p>").1, "aa\u{2026}");
+        assert_eq!(clamped("line-clamp:1;width:60px;white-space:normal", "aaaaaa bb").1, "\u{2026}");
     }
 
     #[test]
