@@ -92,7 +92,7 @@ impl Snapper {
         let (bottom, left) = (side(2, port.height), side(3, port.width));
         let size = [(port.width - left - right).max(0.0), (port.height - top - bottom).max(0.0)];
         let holds = if window.is_some() { (true, false) } else { b.holds(styled) };
-        let mut walk = Walk { styled, container: lines, from: (port.x + left, port.y + top), size, areas: Vec::new() };
+        let mut walk = Walk { styled, container: lines, from: (port.x + left, port.y + top), size, areas: Vec::new(), known: Default::default() };
         let holds = [true, holds.0, holds.1];
         b.children.iter().for_each(|c| walk.see(c, holds, &Map::Flat([1.0, 0.0, 0.0, 1.0, 0.0, 0.0])));
         let mandatory = kind.split_whitespace().nth(1) == Some("mandatory");
@@ -243,6 +243,8 @@ struct Walk<'a> {
     from: (f32, f32),
     size: [f32; 2],
     areas: Vec<Area>,
+    /// The area of each.
+    known: std::collections::HashMap<SnapTarget, usize>,
 }
 
 impl Walk<'_> {
@@ -277,8 +279,9 @@ impl Walk<'_> {
         let (x, y) = (r.x - self.from.0, r.y - self.from.1);
         let side = [(x - m[3], x + r.width + m[1]), (y - m[0], y + r.height + m[2])];
         let of = target(&b.style);
-        if let Some(a) = self.areas.iter_mut().find(|a| a.of == of) {
+        if let Some(&i) = self.known.get(&of) {
             // Another part of it, on another line or in another column.
+            let a = &mut self.areas[i];
             a.side = [0, 1].map(|i| (a.side[i].0.min(side[i].0), a.side[i].1.max(side[i].1)));
             return;
         }
@@ -297,6 +300,7 @@ impl Walk<'_> {
         let (block, inline) = (of_word(block, by.writing_mode.from_right()), of_word(inline, by.starts_far()));
         let align = if by.writing_mode.is_vertical() { [block, inline] } else { [inline, block] };
         let always = s.scroll_snap.as_ref().is_some_and(|s| s.always);
+        self.known.insert(of, self.areas.len());
         self.areas.push(Area { of, side, align, always });
     }
 }
