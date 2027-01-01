@@ -70,8 +70,20 @@
   // Chrome's pseudo-elements: the ones matches() does not take are left out
   // of the check (a rule with one is kept, even when nothing draws it).
   const PSEUDO_ELEMENTS = /::(before|after|marker|placeholder|selection|first-line|first-letter|backdrop|file-selector-button|cue|grammar-error|spelling-error|target-text|details-content|scroll-marker|scroll-marker-group|scroll-button|column|checkmark|picker-icon|search-text|-webkit-[\w-]+|view-transition[\w-]*|highlight|part|slotted|picker)(\([^)]*\))?/gi;
+  // E222-M2: the pseudo-elements of highlights are at the end, and only `::highlight()` has a name.
+  const HIGHLIGHTS = /::(selection|target-text|spelling-error|grammar-error|highlight)(?![\w-])(\([^)]*\))?/gi;
+  const NAMED = /^\(\s*(--|-?([a-z_]|[^\0-\x7f]|\\.))([\w-]|[^\0-\x7f]|\\.)*\s*\)$/i;
+  function highlightsRight(text) {
+    for (const m of text.matchAll(HIGHLIGHTS)) {
+      const named = m[1].toLowerCase() === 'highlight';
+      if (named ? !NAMED.test(m[2] || '') : m[2]) return false;
+      if (!/^(:window-inactive)?\s*(,|$)/i.test(text.slice(m.index + m[0].length))) return false;
+      if (/::(before|after|marker|placeholder)$/i.test(text.slice(0, m.index))) return false;
+    }
+    return true;
+  }
   function validSelector(text) {
-    if (!text) return false;
+    if (!text || !highlightsRight(text)) return false;
     const plain = text.replace(PSEUDO_ELEMENTS, '').replace(/(^|[\s,>+~(])(?=$|[\s,>+~)])/g, '$1*');
     try { probe().matches(plain); return true; } catch (e) { return !(e instanceof DOMException) && e.name !== 'SyntaxError'; }
   }

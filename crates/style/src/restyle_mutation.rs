@@ -370,6 +370,7 @@ impl Reach {
                 | PseudoElement::FirstLetter
                 | PseudoElement::FirstLine
                 | PseudoElement::Selection
+                | PseudoElement::Highlight(_)
                 | PseudoElement::Unshown,
             )
             | None => {}

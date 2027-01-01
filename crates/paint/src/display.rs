@@ -5792,7 +5792,9 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
         ascent: lm.ascent,
         descent: lm.descent,
         vertical,
+        own: None,
     };
+    let highlighted = !vertical && crate::selection::backgrounds(&run, out); // E222-M3
     let has_lines = b.kind() == BoxKind::TextRun && !style.decoration_boxes().as_slice().is_empty();
     // text-shadow (E16-M3): paint the same shaped run, offset + in the shadow
     // color, just BEHIND the glyph run. A None shadow / fully transparent color
@@ -5814,22 +5816,7 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
                     out.push(PaintCmd::PopLayer);
                 }
             }
-            out.push(PaintCmd::GlyphShadow {
-                origin: (c.x + s.offset_x, c.y + s.offset_y),
-                text: text.to_string(),
-                font_size: style.font_size,
-                weight: style.font_weight,
-                style: style.font_style,
-                family: style.font_family.clone(),
-                color: s.color,
-                ascent: lm.ascent,
-                letter_spacing: style.letter_spacing,
-                word_spacing: style.word_spacing,
-                features: style.run_features(b.half), // E46-M2
-                kerning: style.font_kerning,
-                variations: style.font_variations().to_vec(), // E46-M3
-                blur: s.blur.max(0.0),
-            });
+            out.push(run.shadow(text.to_string(), (c.x + s.offset_x, c.y + s.offset_y), s.color, s.blur.max(0.0)));
             if !vertical {
                 emit_emphasis_marks(b, style, text, fonts, &q, Some(s), out);
             }
@@ -5853,26 +5840,16 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
         lines(&decoration::OVER_TEXT, out);
         return;
     }
+    if highlighted {
+        crate::selection::text(&run, has_lines, out);
+        emit_emphasis_marks(b, style, text, fonts, &q, None, out);
+        return;
+    }
     if has_lines {
         run.draw(&decoration::UNDER_TEXT, None, out);
     }
 
-    out.push(PaintCmd::GlyphRun {
-        origin: (c.x, c.y),
-        text: text.to_string(),
-        font_size: style.font_size,
-        weight: style.font_weight,
-        style: style.font_style,
-        family: style.font_family.clone(),
-        color: style.color,
-        ascent: lm.ascent,
-        letter_spacing: style.letter_spacing,
-        word_spacing: style.word_spacing,
-        features: style.run_features(b.half), // E46-M2
-        kerning: style.font_kerning,
-        variations: style.font_variations().to_vec(), // E46-M3
-    });
-    crate::selection::paint(b, style, lm.ascent, out); // E101-M2: its selected part
+    out.push(run.glyphs(text.to_string(), c.x, style.color));
 
     emit_emphasis_marks(b, style, text, fonts, &q, None, out);
 

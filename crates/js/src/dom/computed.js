@@ -24,7 +24,7 @@
     const known = native.pseudo(pseudo);
     // E182-M2: none while the element is in no page.
     const names = () => (known && native.shown(element) ? NAMES : []);
-    const get = (name) => (known ? native.value(element, pseudo, name) : undefined);
+    const get = (name) => (known ? native.value(element, pseudo, name) : NAMES.includes(name) ? '' : undefined);
     const methods = {
       getPropertyValue(name) {
         const v = get(String(name));

@@ -41,6 +41,7 @@ pub(crate) mod formdata; // E58-M2
 pub(crate) mod geometry;
 pub(crate) mod handler; // E108-M2
 pub(crate) mod report;
+pub(crate) mod highlight; // E222-M1
 pub(crate) mod html;
 pub(crate) mod interfaces; // E107-M4
 pub(crate) mod message; // E99-M4
@@ -263,9 +264,6 @@ pub(crate) struct DomState {
     /// rooted across the run-to-quiescence loop.
     pub walkers: boa_gc::GcRefCell<traversal::WalkerRegistry>,
 
-    /// All live `Range`s (E57-M3). Plain boundary data; traced for registry
-    /// uniformity (no GC objects are actually held).
-    pub ranges: boa_gc::GcRefCell<range::RangeRegistry>, // E57-M3
     /// E101-M2: the script side of the document's selection.
     pub selection: boa_gc::GcRefCell<selection::SelectionState>,
 
@@ -672,7 +670,6 @@ pub(crate) fn install(
         child_lists: Default::default(),
         list_maker: Default::default(), // E146-M8
         walkers: boa_gc::GcRefCell::new(traversal::WalkerRegistry::default()), // E52-M2
-        ranges: boa_gc::GcRefCell::new(range::RangeRegistry::default()), // E57-M3
         selection: Default::default(), // E101-M2
         custom_validity: RefCell::new(HashMap::new()), // E58-M3
         event_errors: RefCell::new(Vec::new()),

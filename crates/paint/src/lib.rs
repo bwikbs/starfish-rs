@@ -3830,7 +3830,7 @@ impl<'a> Page<'a> {
         lap(&mut clock, "frames + hit lists");
         // E101-M2: the selection's caret and highlight (nothing without one).
         let canvas_size = (width as f32 + self.left.get(), height as f32);
-        let mut selected = selection::Painted::of(doc, &root, &styled, author, fonts);
+        let mut selected = selection::Painted::of(doc, &root, &styled, author, vp, fonts);
         info.caret = info.caret.or(selected.caret).map(|r| Rect { x: r.x - self.left.get(), ..r });
         // E108-M8: on a page shown whole, an image fixed to the window covers it.
         let view = Rect { height: view.height.min(canvas_size.1), ..view };
