@@ -399,7 +399,7 @@ mod tests {
             "#s {{ width: 100px; height: 100px; overflow: hidden; position: relative; scroll-snap-type: {kind} }}
              i {{ position: absolute; display: block; width: 40px; scroll-snap-align: start none }}"
         );
-        let end = "<i style='top:1900px;height:100px;scroll-snap-align:none'></i>";
+        let end = "<i style='top:1900px;left:1900px;height:100px;scroll-snap-align:none'></i>";
         let (doc, styled) = build(&format!("<html><body><div id=s>{inside}{end}</div></body></html>"), &css);
         let root = layout(&doc, &styled, 400.0, &FixedMeasurer { per: 10.0 }, &NoImages);
         let s = Snapper::of(box_for(&root, find_id(&doc, "s")).unwrap(), &styled, None).unwrap();
