@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -54,7 +54,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 412,
     "outcome": "pass",
     "subtests": [
       {
@@ -182,7 +182,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -200,7 +200,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 356,
     "outcome": "pass",
     "subtests": [
       {
@@ -213,7 +213,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -236,7 +236,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 565,
+    "ms": 396,
     "outcome": "fail",
     "subtests": [
       {
@@ -1144,7 +1144,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 356,
+    "ms": 361,
     "outcome": "fail",
     "subtests": [
       {
@@ -2267,7 +2267,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 234,
+    "ms": 336,
     "outcome": "fail",
     "subtests": [
       {
@@ -2280,7 +2280,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -2298,7 +2298,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 234,
+    "ms": 331,
     "outcome": "pass",
     "subtests": [
       {
@@ -2311,7 +2311,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -2329,7 +2329,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 242,
     "outcome": "pass",
     "subtests": [
       {
@@ -2347,7 +2347,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 346,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -2385,7 +2385,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -2408,7 +2408,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 286,
+    "ms": 351,
     "outcome": "pass",
     "subtests": [
       {
@@ -2436,7 +2436,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [
       {
@@ -2524,7 +2524,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 397,
     "outcome": "error",
     "subtests": [
       {
@@ -2537,7 +2537,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -2585,7 +2585,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 474,
+    "ms": 525,
     "outcome": "fail",
     "subtests": [
       {
@@ -2604,14 +2604,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(bold, false, bold) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(bold, false, bold) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2629,14 +2629,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(italic, false, null) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(italic, false, null) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2654,14 +2654,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(underline, false, null) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(underline, false, null) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2679,14 +2679,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(strikethrough, false, null) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(strikethrough, false, null) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2704,14 +2704,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(subscript, false, null) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(subscript, false, null) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2729,14 +2729,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(superscript, false, null) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(superscript, false, null) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2754,14 +2754,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(delete, false, null) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(delete, false, null) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2779,14 +2779,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(forwarddelete, false, null) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(forwarddelete, false, null) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2804,9 +2804,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(selectall, false, null) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2854,14 +2854,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(createlink, false, foo.html) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(createlink, false, foo.html) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2879,14 +2879,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(insertimage, false, no-image.png) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(insertimage, false, no-image.png) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2904,14 +2904,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(inserthtml, false, <b>inserted</b>) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(inserthtml, false, <b>inserted</b>) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2929,14 +2929,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(inserttext, false, **inserted**) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(inserttext, false, **inserted**) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2954,14 +2954,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"<a href=\\\"foo.html\\\">a[b]c</a>\" but got \"<a href=\\\"foo.html\\\">a[]bc</a>\"",
+        "message": null,
         "name": "ChildDocument.execCommand(unlink, false, null) with <a href=\"foo.html\">a[b]c</a>: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"<a href=\\\"foo.html\\\">a[b]c</a>\" but got \"<a href=\\\"foo.html\\\">a[]bc</a>\"",
+        "message": null,
         "name": "ChildDocument.execCommand(unlink, false, null) with <a href=\"foo.html\">a[b]c</a>: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2979,14 +2979,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(insertparagraph, false, null) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(insertparagraph, false, null) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3004,14 +3004,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(insertlinebreak, false, null) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ChildDocument.execCommand(insertlinebreak, false, null) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3029,14 +3029,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(bold, false, bold) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(bold, false, bold) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3054,14 +3054,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(italic, false, null) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(italic, false, null) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3079,14 +3079,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(underline, false, null) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(underline, false, null) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3104,14 +3104,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(strikethrough, false, null) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(strikethrough, false, null) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3129,14 +3129,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(subscript, false, null) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(subscript, false, null) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3154,14 +3154,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(superscript, false, null) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(superscript, false, null) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3179,14 +3179,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(delete, false, null) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(delete, false, null) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3204,14 +3204,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(forwarddelete, false, null) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(forwarddelete, false, null) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3229,9 +3229,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(selectall, false, null) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
         "message": "assert_equals: expected \"abc\" but got \"Test that execCommand without editable elementvar testsJsLibraryOnly = true\\\"use strict\\\";setup({explicit_done: true});// This test calls execCommand() without editable element in the document,// but its parent or child document has editable element and it has focus.// In most cases, execCommand() should do nothing and return false. However,// \\\"cut\\\", \\\"copy\\\", \\\"paste\\\" and \\\"selectall\\\" commands should work without DOM tree// modification for making web ",
@@ -3279,14 +3279,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(createlink, false, foo.html) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(createlink, false, foo.html) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3304,14 +3304,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(insertimage, false, no-image.png) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(insertimage, false, no-image.png) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3329,14 +3329,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(inserthtml, false, <b>inserted</b>) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(inserthtml, false, <b>inserted</b>) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3354,14 +3354,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(inserttext, false, **inserted**) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(inserttext, false, **inserted**) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3379,14 +3379,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"<a href=\\\"foo.html\\\">a[b]c</a>\" but got \"<a href=\\\"foo.html\\\">a[]bc</a>\"",
+        "message": null,
         "name": "ParentDocument.execCommand(unlink, false, null) with <a href=\"foo.html\">a[b]c</a>: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"<a href=\\\"foo.html\\\">a[b]c</a>\" but got \"<a href=\\\"foo.html\\\">a[]bc</a>\"",
+        "message": null,
         "name": "ParentDocument.execCommand(unlink, false, null) with <a href=\"foo.html\">a[b]c</a>: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3404,14 +3404,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(insertparagraph, false, null) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(insertparagraph, false, null) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3429,21 +3429,21 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(insertlinebreak, false, null) with a[b]c: checking result content in focused document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "message": null,
         "name": "ParentDocument.execCommand(insertlinebreak, false, null) with a[b]c: checking result content in executed document",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/editing/other/exec-command-without-editable-element.tentative.html"
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -3461,7 +3461,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -3484,7 +3484,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 306,
+    "ms": 296,
     "outcome": "fail",
     "subtests": [
       {
