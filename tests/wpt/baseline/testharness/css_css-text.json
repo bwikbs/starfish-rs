@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 5975,
+    "ms": 433,
     "outcome": "pass",
     "subtests": [
       {
@@ -489,7 +489,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 5515,
+    "ms": 468,
     "outcome": "pass",
     "subtests": [
       {
@@ -1127,7 +1127,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2966,
+    "ms": 337,
     "outcome": "pass",
     "subtests": [
       {
@@ -1285,7 +1285,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 9003,
+    "ms": 646,
     "outcome": "pass",
     "subtests": [
       {
@@ -2013,7 +2013,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 5853,
+    "ms": 346,
     "outcome": "pass",
     "subtests": [
       {
@@ -2231,7 +2231,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 9380,
+    "ms": 798,
     "outcome": "pass",
     "subtests": [
       {
@@ -3289,7 +3289,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3751,
+    "ms": 362,
     "outcome": "pass",
     "subtests": [
       {
@@ -3607,7 +3607,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 12933,
+    "ms": 795,
     "outcome": "pass",
     "subtests": [
       {
@@ -4875,7 +4875,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3691,
+    "ms": 325,
     "outcome": "pass",
     "subtests": [
       {
@@ -5033,7 +5033,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 5616,
+    "ms": 607,
     "outcome": "pass",
     "subtests": [
       {
@@ -5761,7 +5761,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2370,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -5789,7 +5789,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4035,
+    "ms": 377,
     "outcome": "pass",
     "subtests": [
       {
@@ -5817,7 +5817,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2098,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -5845,7 +5845,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2843,
+    "ms": 392,
     "outcome": "pass",
     "subtests": [
       {
@@ -5873,7 +5873,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2590,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -5901,7 +5901,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2152,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -5929,7 +5929,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3882,
+    "ms": 423,
     "outcome": "pass",
     "subtests": [
       {
@@ -5957,7 +5957,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2001,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -5985,7 +5985,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3397,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -6013,7 +6013,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2905,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -6041,7 +6041,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2061,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -6069,7 +6069,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1959,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -6097,7 +6097,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3526,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -6125,7 +6125,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3138,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -6153,7 +6153,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1962,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -6181,7 +6181,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2091,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -6209,7 +6209,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2005,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -6237,7 +6237,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2521,
+    "ms": 402,
     "outcome": "pass",
     "subtests": [
       {
@@ -6265,7 +6265,35 @@
   },
   {
     "kind": "testharness",
-    "ms": 2467,
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-020.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -6293,7 +6321,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2725,
+    "ms": 261,
     "outcome": "pass",
     "subtests": [
       {
@@ -6321,7 +6349,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4037,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -6349,7 +6377,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3824,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -6377,7 +6405,735 @@
   },
   {
     "kind": "testharness",
-    "ms": 3684,
+    "ms": 316,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-025.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 447,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-030.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 402,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-031.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-032.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-033.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-034.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 357,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-035.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-036.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-037.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-038.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 310,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-039.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-040.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-041.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-042.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-043.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-044.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 357,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-045.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-046.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-047.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-048.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-049.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 269,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-050.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-051.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 305,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-052.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 296,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-060.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 239,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-061.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 366,
     "outcome": "pass",
     "subtests": [
       {
@@ -6405,7 +7161,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2468,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -6433,7 +7189,119 @@
   },
   {
     "kind": "testharness",
-    "ms": 2159,
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-064.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 281,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-065.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 295,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-066.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 261,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-067.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -6461,7 +7329,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2567,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -6489,7 +7357,1239 @@
   },
   {
     "kind": "testharness",
-    "ms": 2245,
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-070.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 331,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-071.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-072.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 245,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-073.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-074.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 264,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-075.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-076.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-077.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-078.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-080.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-081.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-082.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-083.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-084.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-085.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 315,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-086.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-090.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-091.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-092.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-093.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 316,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-095.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-096.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-097.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 245,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-098.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-099.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 266,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-100.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 291,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-101.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 245,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-102.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-103.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-104.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-105.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 301,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-106.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 245,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-107.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 240,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-108.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-109.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-110.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 341,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-111.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-112.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-113.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-114.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 301,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-115.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-116.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-117.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-118.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -6517,7 +8617,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2809,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -6545,7 +8645,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3081,
+    "ms": 239,
     "outcome": "pass",
     "subtests": [
       {
@@ -6573,7 +8673,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3656,
+    "ms": 332,
     "outcome": "pass",
     "subtests": [
       {
@@ -6601,7 +8701,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2110,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -6629,7 +8729,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3933,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -6657,7 +8757,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2185,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -6685,7 +8785,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1984,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -6713,7 +8813,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2052,
+    "ms": 336,
     "outcome": "pass",
     "subtests": [
       {
@@ -6741,7 +8841,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2645,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [
       {
@@ -6769,7 +8869,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1980,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -6797,7 +8897,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3603,
+    "ms": 397,
     "outcome": "pass",
     "subtests": [
       {
@@ -7060,7 +9160,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 6154,
+    "ms": 367,
     "outcome": "pass",
     "subtests": [
       {
@@ -7323,7 +9423,270 @@
   },
   {
     "kind": "testharness",
-    "ms": 2648,
+    "ms": 432,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "3041 HIRAGANA LETTER SMALL A may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3043 HIRAGANA LETTER SMALL I may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3045 HIRAGANA LETTER SMALL U may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3047 HIRAGANA LETTER SMALL E may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3049 HIRAGANA LETTER SMALL O may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3063 HIRAGANA LETTER SMALL TU may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3083 HIRAGANA LETTER SMALL YA may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3085 HIRAGANA LETTER SMALL YU may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3087 HIRAGANA LETTER SMALL YO may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "308E HIRAGANA LETTER SMALL WA may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3095 HIRAGANA LETTER SMALL KA may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3096 HIRAGANA LETTER SMALL KE may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30A1 KATAKANA LETTER SMALL A may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30A3 KATAKANA LETTER SMALL I may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30A5 KATAKANA LETTER SMALL U may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30A7 KATAKANA LETTER SMALL E may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30A9 KATAKANA LETTER SMALL O may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30C3 KATAKANA LETTER SMALL TU may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30E3 KATAKANA LETTER SMALL YA may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30E5 KATAKANA LETTER SMALL YU may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30E7 KATAKANA LETTER SMALL YO may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30EE KATAKANA LETTER SMALL WA may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30F5 KATAKANA LETTER SMALL KA may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30F6 KATAKANA LETTER SMALL KE may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30FC KATAKANA-HIRAGANA PROLONGED SOUND MARK may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F0 KATAKANA LETTER SMALL KU may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F1 KATAKANA LETTER SMALL SI may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F2 KATAKANA LETTER SMALL SU may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F3 KATAKANA LETTER SMALL TO may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F4 KATAKANA LETTER SMALL NU may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F5 KATAKANA LETTER SMALL HA may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F6 KATAKANA LETTER SMALL HI may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F7 KATAKANA LETTER SMALL HU may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F8 KATAKANA LETTER SMALL HE may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F9 KATAKANA LETTER SMALL HO may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31FA KATAKANA LETTER SMALL MU may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31FB KATAKANA LETTER SMALL RA may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31FC KATAKANA LETTER SMALL RI may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31FD KATAKANA LETTER SMALL RU may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31FE KATAKANA LETTER SMALL RE may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31FF KATAKANA LETTER SMALL RO may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF67 HALFWIDTH KATAKANA LETTER SMALL A may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF68 HALFWIDTH KATAKANA LETTER SMALL I may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF69 HALFWIDTH KATAKANA LETTER SMALL U may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF6A HALFWIDTH KATAKANA LETTER SMALL E may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF6B HALFWIDTH KATAKANA LETTER SMALL O may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF6C HALFWIDTH KATAKANA LETTER SMALL YA may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF6D HALFWIDTH KATAKANA LETTER SMALL YU may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF6E HALFWIDTH KATAKANA LETTER SMALL YO may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF6F HALFWIDTH KATAKANA LETTER SMALL TU may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF70 HALFWIDTH KATAKANA-HIRAGANA PROLONGED SOUND MARK may NOT appear at line start if ja and strict",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-cj-strict.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -7381,7 +9744,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2105,
+    "ms": 331,
     "outcome": "pass",
     "subtests": [
       {
@@ -7439,7 +9802,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4183,
+    "ms": 347,
     "outcome": "pass",
     "subtests": [
       {
@@ -7497,7 +9860,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2430,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -7515,7 +9878,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2036,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -7533,7 +9896,58 @@
   },
   {
     "kind": "testharness",
-    "ms": 2299,
+    "ms": 422,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "301C WAVE DASH may NOT appear at line start if ja and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30A0 KATAKANA-HIRAGANA DOUBLE HYPHEN may NOT appear at line start if ja and strict",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-hyphens-strict.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 321,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "2024 ONE DOT LEADER may appear at line start if ja and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2025 TWO DOT LEADER may appear at line start if ja and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2026 HORIZONTAL ELLIPSIS may appear at line start if ja and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "22EF MIDLINE HORIZONTAL ELLIPSIS may appear at line start if ja and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FE19 PRESENTATION FORM FOR VERTICAL HORIZONTAL ELLIPSIS may appear at line start if ja and loose",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-in-loose.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -7566,7 +9980,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2547,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -7599,7 +10013,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3148,
+    "ms": 291,
     "outcome": "pass",
     "subtests": [
       {
@@ -7637,7 +10051,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2390,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -7675,7 +10089,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2585,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [
       {
@@ -7713,7 +10127,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2277,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -7771,7 +10185,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2303,
+    "ms": 269,
     "outcome": "pass",
     "subtests": [
       {
@@ -7829,7 +10243,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3917,
+    "ms": 336,
     "outcome": "pass",
     "subtests": [
       {
@@ -7887,7 +10301,55 @@
   },
   {
     "kind": "testharness",
-    "ms": 6266,
+    "ms": 352,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "00B1 PLUS-MINUS SIGN may appear at line start if ja and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "20AC EURO SIGN may appear at line start if ja and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2116 NUMERO SIGN may appear at line start if ja and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FE69 SMALL DOLLAR SIGN may appear at line start if ja and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF04 FULLWIDTH DOLLAR SIGN may appear at line start if ja and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FFE1 FULLWIDTH POUND SIGN may appear at line start if ja and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FFE5 FULLWIDTH YEN SIGN may appear at line start if ja and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FFE6 FULLWIDTH WON SIGN may appear at line start if ja and loose",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-pr-loose.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 372,
     "outcome": "pass",
     "subtests": [
       {
@@ -8150,7 +10612,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3905,
+    "ms": 367,
     "outcome": "pass",
     "subtests": [
       {
@@ -8413,7 +10875,328 @@
   },
   {
     "kind": "testharness",
-    "ms": 3767,
+    "ms": 382,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "3041 HIRAGANA LETTER SMALL A may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3043 HIRAGANA LETTER SMALL I may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3045 HIRAGANA LETTER SMALL U may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3047 HIRAGANA LETTER SMALL E may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3049 HIRAGANA LETTER SMALL O may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3063 HIRAGANA LETTER SMALL TU may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3083 HIRAGANA LETTER SMALL YA may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3085 HIRAGANA LETTER SMALL YU may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3087 HIRAGANA LETTER SMALL YO may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "308E HIRAGANA LETTER SMALL WA may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3095 HIRAGANA LETTER SMALL KA may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3096 HIRAGANA LETTER SMALL KE may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30A1 KATAKANA LETTER SMALL A may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30A3 KATAKANA LETTER SMALL I may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30A5 KATAKANA LETTER SMALL U may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30A7 KATAKANA LETTER SMALL E may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30A9 KATAKANA LETTER SMALL O may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30C3 KATAKANA LETTER SMALL TU may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30E3 KATAKANA LETTER SMALL YA may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30E5 KATAKANA LETTER SMALL YU may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30E7 KATAKANA LETTER SMALL YO may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30EE KATAKANA LETTER SMALL WA may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30F5 KATAKANA LETTER SMALL KA may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30F6 KATAKANA LETTER SMALL KE may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30FC KATAKANA-HIRAGANA PROLONGED SOUND MARK may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F0 KATAKANA LETTER SMALL KU may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F1 KATAKANA LETTER SMALL SI may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F2 KATAKANA LETTER SMALL SU may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F3 KATAKANA LETTER SMALL TO may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F4 KATAKANA LETTER SMALL NU may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F5 KATAKANA LETTER SMALL HA may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F6 KATAKANA LETTER SMALL HI may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F7 KATAKANA LETTER SMALL HU may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F8 KATAKANA LETTER SMALL HE may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F9 KATAKANA LETTER SMALL HO may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31FA KATAKANA LETTER SMALL MU may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31FB KATAKANA LETTER SMALL RA may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31FC KATAKANA LETTER SMALL RI may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31FD KATAKANA LETTER SMALL RU may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31FE KATAKANA LETTER SMALL RE may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31FF KATAKANA LETTER SMALL RO may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF67 HALFWIDTH KATAKANA LETTER SMALL A may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF68 HALFWIDTH KATAKANA LETTER SMALL I may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF69 HALFWIDTH KATAKANA LETTER SMALL U may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF6A HALFWIDTH KATAKANA LETTER SMALL E may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF6B HALFWIDTH KATAKANA LETTER SMALL O may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF6C HALFWIDTH KATAKANA LETTER SMALL YA may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF6D HALFWIDTH KATAKANA LETTER SMALL YU may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF6E HALFWIDTH KATAKANA LETTER SMALL YO may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF6F HALFWIDTH KATAKANA LETTER SMALL TU may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF70 HALFWIDTH KATAKANA-HIRAGANA PROLONGED SOUND MARK may NOT appear at line start if de and strict",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-cj-strict.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "30FB KATAKANA MIDDLE DOT may NOT appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF1A FULLWIDTH COLON may NOT appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF1B FULLWIDTH SEMICOLON may NOT appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF65 HALFWIDTH KATAKANA MIDDLE DOT may NOT appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "203C DOUBLE EXCLAMATION MARK may NOT appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2047 DOUBLE QUESTION MARK may NOT appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2048 QUESTION EXCLAMATION MARK may NOT appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2049 EXCLAMATION QUESTION MARK may NOT appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF01 FULLWIDTH EXCLAMATION MARK may NOT appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF1F FULLWIDTH QUESTION MARK may NOT appear at line start if de and loose",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-cpm-loose.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -8471,7 +11254,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2211,
+    "ms": 276,
     "outcome": "pass",
     "subtests": [
       {
@@ -8529,25 +11312,94 @@
   },
   {
     "kind": "testharness",
-    "ms": 2649,
-    "outcome": "fail",
+    "ms": 260,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_approx_equals: expected 99 +/- 1 but got 69",
-        "name": "301C WAVE DASH may NOT appear at line start if de and normal",
-        "pass": false
+        "message": null,
+        "name": "301C WAVE DASH may NOT appear at line start if de and loose",
+        "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 84 +/- 1 but got 54",
+        "message": null,
+        "name": "30A0 KATAKANA-HIRAGANA DOUBLE HYPHEN may NOT appear at line start if de and loose",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-hyphens-loose.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "301C WAVE DASH may NOT appear at line start if de and normal",
+        "pass": true
+      },
+      {
+        "message": null,
         "name": "30A0 KATAKANA-HIRAGANA DOUBLE HYPHEN may NOT appear at line start if de and normal",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-hyphens-normal.html"
   },
   {
     "kind": "testharness",
-    "ms": 2175,
+    "ms": 291,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "301C WAVE DASH may NOT appear at line start if de and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30A0 KATAKANA-HIRAGANA DOUBLE HYPHEN may NOT appear at line start if de and strict",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-hyphens-strict.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "2024 ONE DOT LEADER may appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2025 TWO DOT LEADER may appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2026 HORIZONTAL ELLIPSIS may appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "22EF MIDLINE HORIZONTAL ELLIPSIS may appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FE19 PRESENTATION FORM FOR VERTICAL HORIZONTAL ELLIPSIS may appear at line start if de and loose",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-in-loose.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -8580,7 +11432,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2083,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -8613,7 +11465,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4018,
+    "ms": 402,
     "outcome": "pass",
     "subtests": [
       {
@@ -8651,7 +11503,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2164,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -8689,7 +11541,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2107,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -8727,7 +11579,65 @@
   },
   {
     "kind": "testharness",
-    "ms": 2876,
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "00B0 DEGREE SIGN may NOT appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2030 PER MILLE SIGN may NOT appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2032 PRIME may NOT appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2033 DOUBLE PRIME may NOT appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2035 REVERSED PRIME may NOT appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2103 DEGREE CELSIUS may NOT appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2109 DEGREE FAHRENHEIT may NOT appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FE6A SMALL PERCENT SIGN may NOT appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF05 FULLWIDTH PERCENT SIGN may NOT appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FFE0 FULLWIDTH CENT SIGN may NOT appear at line start if de and loose",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-po-loose.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -8785,7 +11695,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2521,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -8843,7 +11753,55 @@
   },
   {
     "kind": "testharness",
-    "ms": 2475,
+    "ms": 311,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "00B1 PLUS-MINUS SIGN may appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "20AC EURO SIGN may appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2116 NUMERO SIGN may appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FE69 SMALL DOLLAR SIGN may appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF04 FULLWIDTH DOLLAR SIGN may appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FFE1 FULLWIDTH POUND SIGN may appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FFE5 FULLWIDTH YEN SIGN may appear at line start if de and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FFE6 FULLWIDTH WON SIGN may appear at line start if de and loose",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-pr-loose.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 276,
     "outcome": "pass",
     "subtests": [
       {
@@ -8891,7 +11849,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3686,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -8939,7 +11897,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3585,
+    "ms": 376,
     "outcome": "pass",
     "subtests": [
       {
@@ -9202,7 +12160,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 5552,
+    "ms": 361,
     "outcome": "pass",
     "subtests": [
       {
@@ -9465,7 +12423,328 @@
   },
   {
     "kind": "testharness",
-    "ms": 2562,
+    "ms": 438,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "3041 HIRAGANA LETTER SMALL A may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3043 HIRAGANA LETTER SMALL I may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3045 HIRAGANA LETTER SMALL U may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3047 HIRAGANA LETTER SMALL E may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3049 HIRAGANA LETTER SMALL O may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3063 HIRAGANA LETTER SMALL TU may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3083 HIRAGANA LETTER SMALL YA may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3085 HIRAGANA LETTER SMALL YU may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3087 HIRAGANA LETTER SMALL YO may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "308E HIRAGANA LETTER SMALL WA may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3095 HIRAGANA LETTER SMALL KA may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3096 HIRAGANA LETTER SMALL KE may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30A1 KATAKANA LETTER SMALL A may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30A3 KATAKANA LETTER SMALL I may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30A5 KATAKANA LETTER SMALL U may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30A7 KATAKANA LETTER SMALL E may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30A9 KATAKANA LETTER SMALL O may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30C3 KATAKANA LETTER SMALL TU may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30E3 KATAKANA LETTER SMALL YA may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30E5 KATAKANA LETTER SMALL YU may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30E7 KATAKANA LETTER SMALL YO may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30EE KATAKANA LETTER SMALL WA may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30F5 KATAKANA LETTER SMALL KA may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30F6 KATAKANA LETTER SMALL KE may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30FC KATAKANA-HIRAGANA PROLONGED SOUND MARK may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F0 KATAKANA LETTER SMALL KU may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F1 KATAKANA LETTER SMALL SI may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F2 KATAKANA LETTER SMALL SU may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F3 KATAKANA LETTER SMALL TO may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F4 KATAKANA LETTER SMALL NU may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F5 KATAKANA LETTER SMALL HA may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F6 KATAKANA LETTER SMALL HI may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F7 KATAKANA LETTER SMALL HU may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F8 KATAKANA LETTER SMALL HE may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F9 KATAKANA LETTER SMALL HO may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31FA KATAKANA LETTER SMALL MU may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31FB KATAKANA LETTER SMALL RA may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31FC KATAKANA LETTER SMALL RI may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31FD KATAKANA LETTER SMALL RU may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31FE KATAKANA LETTER SMALL RE may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31FF KATAKANA LETTER SMALL RO may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF67 HALFWIDTH KATAKANA LETTER SMALL A may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF68 HALFWIDTH KATAKANA LETTER SMALL I may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF69 HALFWIDTH KATAKANA LETTER SMALL U may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF6A HALFWIDTH KATAKANA LETTER SMALL E may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF6B HALFWIDTH KATAKANA LETTER SMALL O may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF6C HALFWIDTH KATAKANA LETTER SMALL YA may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF6D HALFWIDTH KATAKANA LETTER SMALL YU may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF6E HALFWIDTH KATAKANA LETTER SMALL YO may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF6F HALFWIDTH KATAKANA LETTER SMALL TU may NOT appear at line start if strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF70 HALFWIDTH KATAKANA-HIRAGANA PROLONGED SOUND MARK may NOT appear at line start if strict",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-cj-strict.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "30FB KATAKANA MIDDLE DOT may NOT appear at line start if lang unknown and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF1A FULLWIDTH COLON may NOT appear at line start if lang unknown and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF1B FULLWIDTH SEMICOLON may NOT appear at line start if lang unknown and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF65 HALFWIDTH KATAKANA MIDDLE DOT may NOT appear at line start if lang unknown and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "203C DOUBLE EXCLAMATION MARK may NOT appear at line start if lang unknown and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2047 DOUBLE QUESTION MARK may NOT appear at line start if lang unknown and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2048 QUESTION EXCLAMATION MARK may NOT appear at line start if lang unknown and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2049 EXCLAMATION QUESTION MARK may NOT appear at line start if lang unknown and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF01 FULLWIDTH EXCLAMATION MARK may NOT appear at line start if lang unknown and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF1F FULLWIDTH QUESTION MARK may NOT appear at line start if lang unknown and loose",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-cpm-loose.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -9523,7 +12802,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2974,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -9581,25 +12860,94 @@
   },
   {
     "kind": "testharness",
-    "ms": 2129,
-    "outcome": "fail",
+    "ms": 326,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_approx_equals: expected 99 +/- 1 but got 69",
-        "name": "301C WAVE DASH may NOT appear at line start if lang unknown and normal",
-        "pass": false
+        "message": null,
+        "name": "301C WAVE DASH may NOT appear at line start if lang unknown and loose",
+        "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 84 +/- 1 but got 54",
+        "message": null,
+        "name": "30A0 KATAKANA-HIRAGANA DOUBLE HYPHEN may NOT appear at line start if lang unknown and loose",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-hyphens-loose.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "301C WAVE DASH may NOT appear at line start if lang unknown and normal",
+        "pass": true
+      },
+      {
+        "message": null,
         "name": "30A0 KATAKANA-HIRAGANA DOUBLE HYPHEN may NOT appear at line start if lang unknown and normal",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-hyphens-normal.html"
   },
   {
     "kind": "testharness",
-    "ms": 2114,
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "301C WAVE DASH may NOT appear at line start if lang unknown and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30A0 KATAKANA-HIRAGANA DOUBLE HYPHEN may NOT appear at line start if lang unknown and strict",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-hyphens-strict.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 286,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "2024 ONE DOT LEADER may appear at line start if loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2025 TWO DOT LEADER may appear at line start if loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2026 HORIZONTAL ELLIPSIS may appear at line start if loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "22EF MIDLINE HORIZONTAL ELLIPSIS may appear at line start if loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FE19 PRESENTATION FORM FOR VERTICAL HORIZONTAL ELLIPSIS may appear at line start if loose",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-in-loose.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -9632,7 +12980,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2276,
+    "ms": 418,
     "outcome": "pass",
     "subtests": [
       {
@@ -9665,7 +13013,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4068,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -9703,7 +13051,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2274,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -9741,7 +13089,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4254,
+    "ms": 341,
     "outcome": "pass",
     "subtests": [
       {
@@ -9779,7 +13127,65 @@
   },
   {
     "kind": "testharness",
-    "ms": 2205,
+    "ms": 276,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "00B0 DEGREE SIGN may NOT appear at line start if loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2030 PER MILLE SIGN may NOT appear at line start if loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2032 PRIME may NOT appear at line start if loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2033 DOUBLE PRIME may NOT appear at line start if loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2035 REVERSED PRIME may NOT appear at line start if loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2103 DEGREE CELSIUS may NOT appear at line start if loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2109 DEGREE FAHRENHEIT may NOT appear at line start if loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FE6A SMALL PERCENT SIGN may NOT appear at line start if loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF05 FULLWIDTH PERCENT SIGN may NOT appear at line start if loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FFE0 FULLWIDTH CENT SIGN may NOT appear at line start if loose",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-po-loose.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 296,
     "outcome": "pass",
     "subtests": [
       {
@@ -9837,7 +13243,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3463,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -9895,7 +13301,55 @@
   },
   {
     "kind": "testharness",
-    "ms": 2206,
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "00B1 PLUS-MINUS SIGN may appear at line start if loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "20AC EURO SIGN may appear at line start if loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2116 NUMERO SIGN may appear at line start if loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FE69 SMALL DOLLAR SIGN may appear at line start if loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF04 FULLWIDTH DOLLAR SIGN may appear at line start if loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FFE1 FULLWIDTH POUND SIGN may appear at line start if loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FFE5 FULLWIDTH YEN SIGN may appear at line start if loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FFE6 FULLWIDTH WON SIGN may appear at line start if loose",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-pr-loose.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 336,
     "outcome": "pass",
     "subtests": [
       {
@@ -9943,7 +13397,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2395,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -9991,7 +13445,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3712,
+    "ms": 371,
     "outcome": "pass",
     "subtests": [
       {
@@ -10254,7 +13708,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3717,
+    "ms": 438,
     "outcome": "pass",
     "subtests": [
       {
@@ -10517,7 +13971,270 @@
   },
   {
     "kind": "testharness",
-    "ms": 2864,
+    "ms": 412,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "3041 HIRAGANA LETTER SMALL A may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3043 HIRAGANA LETTER SMALL I may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3045 HIRAGANA LETTER SMALL U may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3047 HIRAGANA LETTER SMALL E may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3049 HIRAGANA LETTER SMALL O may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3063 HIRAGANA LETTER SMALL TU may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3083 HIRAGANA LETTER SMALL YA may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3085 HIRAGANA LETTER SMALL YU may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3087 HIRAGANA LETTER SMALL YO may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "308E HIRAGANA LETTER SMALL WA may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3095 HIRAGANA LETTER SMALL KA may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3096 HIRAGANA LETTER SMALL KE may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30A1 KATAKANA LETTER SMALL A may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30A3 KATAKANA LETTER SMALL I may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30A5 KATAKANA LETTER SMALL U may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30A7 KATAKANA LETTER SMALL E may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30A9 KATAKANA LETTER SMALL O may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30C3 KATAKANA LETTER SMALL TU may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30E3 KATAKANA LETTER SMALL YA may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30E5 KATAKANA LETTER SMALL YU may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30E7 KATAKANA LETTER SMALL YO may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30EE KATAKANA LETTER SMALL WA may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30F5 KATAKANA LETTER SMALL KA may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30F6 KATAKANA LETTER SMALL KE may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30FC KATAKANA-HIRAGANA PROLONGED SOUND MARK may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F0 KATAKANA LETTER SMALL KU may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F1 KATAKANA LETTER SMALL SI may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F2 KATAKANA LETTER SMALL SU may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F3 KATAKANA LETTER SMALL TO may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F4 KATAKANA LETTER SMALL NU may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F5 KATAKANA LETTER SMALL HA may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F6 KATAKANA LETTER SMALL HI may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F7 KATAKANA LETTER SMALL HU may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F8 KATAKANA LETTER SMALL HE may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31F9 KATAKANA LETTER SMALL HO may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31FA KATAKANA LETTER SMALL MU may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31FB KATAKANA LETTER SMALL RA may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31FC KATAKANA LETTER SMALL RI may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31FD KATAKANA LETTER SMALL RU may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31FE KATAKANA LETTER SMALL RE may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "31FF KATAKANA LETTER SMALL RO may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF67 HALFWIDTH KATAKANA LETTER SMALL A may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF68 HALFWIDTH KATAKANA LETTER SMALL I may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF69 HALFWIDTH KATAKANA LETTER SMALL U may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF6A HALFWIDTH KATAKANA LETTER SMALL E may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF6B HALFWIDTH KATAKANA LETTER SMALL O may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF6C HALFWIDTH KATAKANA LETTER SMALL YA may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF6D HALFWIDTH KATAKANA LETTER SMALL YU may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF6E HALFWIDTH KATAKANA LETTER SMALL YO may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF6F HALFWIDTH KATAKANA LETTER SMALL TU may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF70 HALFWIDTH KATAKANA-HIRAGANA PROLONGED SOUND MARK may NOT appear at line start if zh and strict",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-cj-strict.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 311,
     "outcome": "pass",
     "subtests": [
       {
@@ -10575,7 +14292,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2145,
+    "ms": 357,
     "outcome": "pass",
     "subtests": [
       {
@@ -10633,7 +14350,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3401,
+    "ms": 443,
     "outcome": "pass",
     "subtests": [
       {
@@ -10691,7 +14408,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2062,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -10709,7 +14426,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3051,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -10727,7 +14444,58 @@
   },
   {
     "kind": "testharness",
-    "ms": 4043,
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "301C WAVE DASH may NOT appear at line start if zh and strict",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "30A0 KATAKANA-HIRAGANA DOUBLE HYPHEN may NOT appear at line start if zh and strict",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-hyphens-strict.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 274,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "2024 ONE DOT LEADER may appear at line start if zh and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2025 TWO DOT LEADER may appear at line start if zh and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2026 HORIZONTAL ELLIPSIS may appear at line start if zh and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "22EF MIDLINE HORIZONTAL ELLIPSIS may appear at line start if zh and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FE19 PRESENTATION FORM FOR VERTICAL HORIZONTAL ELLIPSIS may appear at line start if zh and loose",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-in-loose.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 291,
     "outcome": "pass",
     "subtests": [
       {
@@ -10760,7 +14528,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2076,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -10793,7 +14561,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2278,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -10831,7 +14599,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3939,
+    "ms": 274,
     "outcome": "pass",
     "subtests": [
       {
@@ -10869,7 +14637,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2556,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [
       {
@@ -10907,7 +14675,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2556,
+    "ms": 287,
     "outcome": "pass",
     "subtests": [
       {
@@ -10965,7 +14733,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4451,
+    "ms": 382,
     "outcome": "pass",
     "subtests": [
       {
@@ -11023,7 +14791,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2507,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -11081,7 +14849,55 @@
   },
   {
     "kind": "testharness",
-    "ms": 2215,
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "00B1 PLUS-MINUS SIGN may appear at line start if zh and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "20AC EURO SIGN may appear at line start if zh and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "2116 NUMERO SIGN may appear at line start if zh and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FE69 SMALL DOLLAR SIGN may appear at line start if zh and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FF04 FULLWIDTH DOLLAR SIGN may appear at line start if zh and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FFE1 FULLWIDTH POUND SIGN may appear at line start if zh and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FFE5 FULLWIDTH YEN SIGN may appear at line start if zh and loose",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FFE6 FULLWIDTH WON SIGN may appear at line start if zh and loose",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-pr-loose.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 239,
     "outcome": "pass",
     "subtests": [
       {
@@ -11099,7 +14915,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2181,
+    "ms": 239,
     "outcome": "pass",
     "subtests": [
       {
@@ -11112,7 +14928,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2796,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -11125,7 +14941,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2446,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -11153,7 +14969,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4062,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -11181,7 +14997,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2636,
+    "ms": 326,
     "outcome": "pass",
     "subtests": [
       {
@@ -11209,7 +15025,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3239,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -11222,7 +15038,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2692,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -11240,7 +15056,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2277,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -11253,7 +15069,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2252,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -11266,7 +15082,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2029,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -11284,7 +15100,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3740,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -11382,7 +15198,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2244,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -11415,7 +15231,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3372,
+    "ms": 374,
     "outcome": "pass",
     "subtests": [
       {
@@ -11438,7 +15254,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2554,
+    "ms": 234,
     "outcome": "pass",
     "subtests": [
       {
@@ -11461,7 +15277,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2185,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -11489,7 +15305,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2068,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -11542,7 +15358,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1961,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -11575,7 +15391,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3674,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [
       {
@@ -11608,7 +15424,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3197,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -11631,7 +15447,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2175,
+    "ms": 342,
     "outcome": "pass",
     "subtests": [
       {
@@ -11654,7 +15470,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2038,
+    "ms": 341,
     "outcome": "pass",
     "subtests": [
       {
@@ -11677,7 +15493,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2161,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -11735,7 +15551,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3176,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -11768,7 +15584,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1984,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -11811,7 +15627,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3457,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -11859,7 +15675,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2042,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -11907,7 +15723,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3943,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -11955,7 +15771,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2026,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -12013,7 +15829,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2518,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -12041,7 +15857,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1988,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -12084,7 +15900,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2573,
+    "ms": 365,
     "outcome": "pass",
     "subtests": [
       {
@@ -12127,7 +15943,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2189,
+    "ms": 315,
     "outcome": "fail",
     "subtests": [
       {
@@ -12220,7 +16036,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2133,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -12268,7 +16084,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3041,
+    "ms": 378,
     "outcome": "pass",
     "subtests": [
       {
@@ -12286,7 +16102,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2252,
+    "ms": 276,
     "outcome": "pass",
     "subtests": [
       {
@@ -12384,7 +16200,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1951,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -12427,7 +16243,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2909,
+    "ms": 265,
     "outcome": "fail",
     "subtests": [
       {
@@ -12505,7 +16321,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2882,
+    "ms": 300,
     "outcome": "fail",
     "subtests": [
       {
@@ -12528,7 +16344,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2249,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -12596,7 +16412,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3451,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -12644,7 +16460,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2464,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -12762,7 +16578,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1971,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -12790,7 +16606,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2777,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -12828,7 +16644,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1995,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -12881,7 +16697,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1988,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -12919,7 +16735,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2821,
+    "ms": 397,
     "outcome": "pass",
     "subtests": [
       {
@@ -12957,7 +16773,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3904,
+    "ms": 260,
     "outcome": "fail",
     "subtests": [
       {
@@ -12995,7 +16811,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1940,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [
       {
@@ -13033,7 +16849,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1968,
+    "ms": 332,
     "outcome": "pass",
     "subtests": [
       {
@@ -13056,7 +16872,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2022,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -13109,7 +16925,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2920,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -13132,7 +16948,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3930,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -13155,7 +16971,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1946,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -13178,7 +16994,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2118,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [
       {
@@ -13241,7 +17057,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2024,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -13254,7 +17070,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2054,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -13267,7 +17083,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 11633,
+    "ms": 519,
     "outcome": "pass",
     "subtests": [
       {
@@ -14115,7 +17931,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1982,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -14128,7 +17944,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2577,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -14141,7 +17957,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 9420,
+    "ms": 631,
     "outcome": "pass",
     "subtests": [
       {
@@ -15199,7 +19015,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 5055,
+    "ms": 519,
     "outcome": "pass",
     "subtests": [
       {
@@ -16187,7 +20003,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3110,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [
       {
@@ -16475,7 +20291,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3874,
+    "ms": 362,
     "outcome": "pass",
     "subtests": [
       {
@@ -17183,7 +20999,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2459,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -17391,7 +21207,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4588,
+    "ms": 372,
     "outcome": "pass",
     "subtests": [
       {
@@ -17899,7 +21715,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4566,
+    "ms": 488,
     "outcome": "pass",
     "subtests": [
       {
@@ -18887,7 +22703,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3130,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -19105,7 +22921,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3962,
+    "ms": 413,
     "outcome": "pass",
     "subtests": [
       {
@@ -19813,7 +23629,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3882,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -19971,7 +23787,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4150,
+    "ms": 351,
     "outcome": "pass",
     "subtests": [
       {
@@ -20479,7 +24295,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2464,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -20637,7 +24453,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2561,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -20675,7 +24491,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2119,
+    "ms": 281,
     "outcome": "pass",
     "subtests": [
       {
@@ -20713,7 +24529,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2646,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -20751,7 +24567,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2178,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -20789,7 +24605,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2957,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [
       {
@@ -20857,7 +24673,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2090,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -20895,7 +24711,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2062,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -20933,7 +24749,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3554,
+    "ms": 351,
     "outcome": "pass",
     "subtests": [
       {
@@ -20971,7 +24787,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3921,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -21009,7 +24825,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3157,
+    "ms": 251,
     "outcome": "pass",
     "subtests": [
       {
@@ -21047,7 +24863,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2234,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -21085,7 +24901,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2274,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -21123,7 +24939,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2056,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -21161,7 +24977,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1988,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -21199,7 +25015,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2620,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -21267,7 +25083,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2078,
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {
@@ -21335,7 +25151,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2126,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -21403,7 +25219,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3260,
+    "ms": 377,
     "outcome": "pass",
     "subtests": [
       {
@@ -21451,7 +25267,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2244,
+    "ms": 240,
     "outcome": "pass",
     "subtests": [
       {
@@ -21474,7 +25290,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2250,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -21507,7 +25323,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2475,
+    "ms": 326,
     "outcome": "pass",
     "subtests": [
       {
@@ -21535,7 +25351,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3216,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -21583,7 +25399,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4069,
+    "ms": 362,
     "outcome": "pass",
     "subtests": [
       {
@@ -22551,7 +26367,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1924,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -22564,7 +26380,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2136,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {

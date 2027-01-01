@@ -93,42 +93,42 @@ http://web-platform.test:8000/css/css-text/hyphens/hyphens-vs-float-clearance-00
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hyphens/i18n/hyphens-i18n-manual-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hyphens/lang-tag-case-insensitive.html
 http://web-platform.test:8000/css/css-text/hyphens/shy-styling-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-009.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-010.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-011.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-012.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-014.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-015.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-016.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-017.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-018.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-019.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-020.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-021.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-022.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-023.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-024.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-025.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-026.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-027.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-028.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-029.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-030.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-031.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-032.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-033.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-034.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-035.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-036.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-037.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-001.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-002.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-003.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-004.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-005.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-006.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-007.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-008.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-009.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-010.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-011.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-012.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-014.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-015.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-016.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-017.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-018.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-019.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-020.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-021.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-022.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-023.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-024.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-025.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-026.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-027.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-028.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-029.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-030.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-031.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-032.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-033.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-034.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-035.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-036.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-037.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-038.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-039.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-040.html
@@ -137,33 +137,33 @@ http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-042.
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-043.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-044.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-045.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-046.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-047.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-049.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-050.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-051.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-052.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-053.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-054.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-055.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-056.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-057.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-058.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-059.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-060.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-046.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-047.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-049.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-050.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-051.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-052.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-053.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-054.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-055.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-056.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-057.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-058.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-059.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-060.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-061.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-062.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-063.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-064.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-065.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-064.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-065.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-100.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-101.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-102.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-103.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-104.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-105.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-106.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-107.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-106.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-107.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-108.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-109.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-110.html
@@ -206,26 +206,26 @@ http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-147.
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-148.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-149.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-150.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-151.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-152.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-153.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-155.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-156.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-157.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-158.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-159.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-160.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-161.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-162.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-163.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-151.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-152.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-153.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-155.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-156.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-157.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-158.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-159.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-160.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-161.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-162.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-163.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-164.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-165.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-166.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-167.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-168.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-169.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-170.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-171.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-170.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-171.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-200.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-201.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-202.html
@@ -233,14 +233,14 @@ http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-203.
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-204.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-205.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-206.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-207.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-208.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-207.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-208.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-209.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-210.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-211.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-212.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-213.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-214.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-214.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-215.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-217.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-218.html
@@ -249,8 +249,8 @@ http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-220.
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-221.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-222.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-223.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-225.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-226.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-225.html
+http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-226.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-200.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-201.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-202.html

@@ -17,6 +17,7 @@ use crate::block::{
     clamp_size, content_from_specified, layout_inline_block, place_float, relative_offset, resolve, resolve_or_zero,
 };
 use crate::boxtree::{is_normal_flow, is_out_of_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
+use crate::breaks::{self, Rules};
 use crate::cache::LayoutCache;
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::FloatContext;
@@ -709,12 +710,12 @@ pub(crate) fn slack(room: f32) -> f32 {
 /// around an atomic inline and between CJK characters, whatever inline boxes
 /// start or end there; their edges stay with what is in them.
 // shortcut: also before and after a soft hyphen's word.
-fn break_opportunities(
+fn break_opportunities<'a>(
     items: &[CollectedItem],
     atomics: &[LayoutBox],
     anywhere: &dyn Fn(&CollectedItem) -> bool,
     // E118-M5: a word's own `word-break` and `line-break`.
-    text: &dyn Fn(&CollectedItem) -> (WordBreak, LineBreak),
+    text: &dyn Fn(&CollectedItem) -> Rules<'a>,
     // E120-M3: whether the `white-space` of a run (the block's for `None`)
     // lets a line wrap there.
     wraps: &dyn Fn(Option<&BoxStyleRef>) -> bool,
@@ -743,33 +744,29 @@ fn break_opportunities(
     let between = |a: &CollectedItem, b: &CollectedItem| match (a, b) {
         _ if (ruby(a) || ruby(b)) && base(a, true).is_some() && base(b, false).is_some() => {
             let (p, c) = (base(a, true).unwrap(), base(b, false).unwrap());
-            p.is_whitespace() || cjk_break(p, c, LineBreak::Normal) || word_break(None, p, c)
+            p.is_whitespace() || breaks::between(&p.to_string(), &c.to_string(), &Rules { line_break: LineBreak::Normal, ..text(a) })
         }
         // `line-break: anywhere`. (E140-M2: not beside a mark that is a word only because it
         // is half width.)
         _ if (anywhere(a) || anywhere(b)) && !half(a) && !half(b) => true,
         (CollectedItem::Word { text: ta, .. }, CollectedItem::Word { text: tb, .. }) => {
             let (Some(p), Some(c)) = (ta.chars().next_back(), tb.chars().next()) else { return true };
-            let ((wa, la), (wb, lb)) = (text(a), text(b));
-            let keep_all = wa == WordBreak::KeepAll || wb == WordBreak::KeepAll;
-            let line_break = match (la, lb) {
+            let (ra, rb) = (text(a), text(b));
+            let line_break = match (ra.line_break, rb.line_break) {
                 (LineBreak::Strict, _) | (_, LineBreak::Strict) => LineBreak::Strict,
                 (LineBreak::Loose, _) | (_, LineBreak::Loose) => LineBreak::Loose,
                 _ => LineBreak::Normal,
             };
+            let rules = Rules { line_break, all: ra.all || rb.all, keep: ra.keep || rb.keep, ..if rb.line_break == line_break { rb } else { ra } };
             // E211-M5: after such a space, not before it.
             if other_space(p) {
-                return !glues(p) && !glues(c) && (other_space(c) || c == ' ' || break_all_between(p, c, line_break));
+                let after = other_space(c) || c == ' ' || breaks::between(ta, tb, &Rules { all: true, ..rules });
+                return !glues(p) && !glues(c) && after;
             }
             if other_space(c) && p != ' ' {
                 return false;
             }
-            cjk_break(p, c, line_break) && !(keep_all && letters(p, c))
-                // E140-M5: as within a word.
-                || p == '\u{ad}'
-                || word_break(ta.chars().rev().nth(1), p, c)
-                // E118-M4: where `break-all` may split a word.
-                || (wa == WordBreak::BreakAll || wb == WordBreak::BreakAll) && break_all_between(p, c, line_break)
+            p == '\u{ad}' || breaks::between(ta, tb, &rules)
         }
         // E211-M3: beside an atomic inline all but U+00A0 of these keep the line (CSS Text 3 §5.1).
         (CollectedItem::Word { text, .. }, _) => !text.ends_with(glues),
@@ -985,7 +982,7 @@ fn collect_segment(
     // can wrap between them (zero-width: only the first unit carries spaces).
     let mk_word = |c: &mut Collector, text: String, mut spaces: u16, from: Option<BoxStyleRef>| {
         let mut from = from.filter(|f| *f != child.style);
-        let units = cjk_units(text, style.word_break, style.line_break);
+        let units = cjk_units(text, &rules_of(style, c.doc, child.style.node()));
         for unit in units.into_iter().flat_map(|u| space_units(u, ws)) {
             c.out.push(CollectedItem::Word {
                 text: unit,
@@ -1098,27 +1095,19 @@ fn collect_segment(
 // these units; add inter-character gaps when justified CJK text is needed.
 // E118-M3: `line-break: anywhere` splits every character, combining marks,
 // joiners and variation selectors kept with the one before.
-fn cjk_units(word: String, word_break: WordBreak, line_break: LineBreak) -> Vec<String> {
-    let loose = line_break == LineBreak::Loose;
-    let anywhere = line_break == LineBreak::Anywhere;
-    let keep_all = word_break == WordBreak::KeepAll;
-    let split_cjk = keep_all || matches!(word_break, WordBreak::Normal | WordBreak::BreakWord);
-    let breakable = |c: char| is_cjk(c) || loose && matches!(c, '‥' | '…');
-    if word.is_empty() || !(anywhere || split_cjk && word.chars().any(breakable)) {
-        return vec![word];
-    }
-    if anywhere {
+fn cjk_units(word: String, rules: &Rules) -> Vec<String> {
+    let breakable = |c: char| is_cjk(c) || rules.line_break == LineBreak::Loose && breaks::inseparable(c);
+    if rules.line_break == LineBreak::Anywhere && !word.is_empty() {
         return clusters(&word);
     }
+    if rules.all || !word.chars().any(breakable) {
+        return vec![word];
+    }
     let mut units = Vec::new();
-    let mut start = 0;
-    let mut prev: Option<char> = None;
+    let (mut start, mut prev) = (0, None);
     for (i, ch) in word.char_indices() {
-        let split = match prev {
-            Some(p) => cjk_break(p, ch, line_break) && !(keep_all && letters(p, ch)),
-            None => false,
-        };
-        if prev.is_some() && split {
+        // (Elsewhere `word_pieces` breaks it, if it must.)
+        if prev.is_some_and(|p| breakable(p) || breakable(ch)) && breaks::between(&word[start..i], &word[i..], rules) {
             units.push(word[start..i].to_string());
             start = i;
         }
@@ -1126,6 +1115,12 @@ fn cjk_units(word: String, word_break: WordBreak, line_break: LineBreak) -> Vec<
     }
     units.push(word[start..].to_string());
     units
+}
+
+/// E224-M1: how the text of `of`, styled `style`, breaks.
+fn rules_of<'a>(style: &ComputedStyle, doc: &'a Document, of: NodeId) -> Rules<'a> {
+    let (all, keep) = (style.word_break == WordBreak::BreakAll, style.word_break == WordBreak::KeepAll);
+    Rules { line_break: style.line_break, all, keep, of: (doc, of) }
 }
 
 /// E211-M8: what is one letter for the reader (UAX #29): marks, emoji sequences and
@@ -1185,56 +1180,6 @@ fn space_units(unit: String, ws: WhiteSpace) -> Vec<String> {
     out
 }
 
-/// E151-M11: `word-break: keep-all` keeps letters together, not what is around
-/// punctuation and U+3000 (CSS Text 3 §5.2).
-fn letters(p: char, c: char) -> bool {
-    p.is_alphanumeric() && c.is_alphanumeric()
-}
-
-/// E88-M2: a line may break between `p` and `c` — two CJK characters, or a CJK
-/// character next to a letter / digit (UAX #14 ID) — unless kinsoku forbids
-/// it. Other punctuation next to CJK text glues to it.
-fn cjk_break(p: char, c: char, line_break: LineBreak) -> bool {
-    let loose = line_break == LineBreak::Loose;
-    let strict = line_break == LineBreak::Strict;
-    let (starts, ends) = (loose && loose_starter(c), loose && loose_ender(p));
-    // (E118-M5: `loose` breaks between inseparables, UAX #14 IN, too.)
-    let inseparable = loose && matches!(c, '‥' | '…');
-    (is_cjk(p) || is_cjk(c) || inseparable)
-        && (is_cjk(p) || p.is_alphanumeric() || starts || ends)
-        && (is_cjk(c) || c.is_alphanumeric() || starts || ends
-            // E140-M5: a prefix (UAX #14 PR).
-            || matches!(c, '±' | '€' | '№' | '$' | '£' | '¥'))
-        && (!cjk_no_break_before(c, strict) || starts)
-        && (!cjk_no_break_after(p) || ends)
-}
-
-/// E118-M5: what `line-break: loose` lets end a line next to CJK text: the
-/// prefixes (UAX #14 PR) `€`, `№`, `＄`, `￡`, `￥`.
-// shortcut: for any content language, not only ja / zh (CSS Text 3 §5.3).
-fn loose_ender(p: char) -> bool {
-    matches!(p, '€' | '№' | '＄' | '￡' | '￥' | '$' | '£' | '¥')
-}
-
-/// E109-M4: what `line-break: loose` lets start a line (CSS Text 3 §5.3):
-/// small kana and the prolonged sound mark (UAX #14 CJ), iteration marks,
-/// and centered punctuation.
-// E118-M5: and the postfixes (UAX #14 PO) `℃`, `％`, `￠`, `°`, `‰`, `′`.
-// shortcut: for any content language, not only ja / zh (CSS Text 3 §5.3).
-fn loose_starter(c: char) -> bool {
-    matches!(
-        c,
-        'ぁ' | 'ぃ' | 'ぅ' | 'ぇ' | 'ぉ' | 'っ' | 'ゃ' | 'ゅ' | 'ょ' | 'ゎ' | 'ゕ' | 'ゖ'
-            | 'ァ' | 'ィ' | 'ゥ' | 'ェ' | 'ォ' | 'ッ' | 'ャ' | 'ュ' | 'ョ' | 'ヮ' | 'ヵ' | 'ヶ' | 'ー'
-            | '\u{31F0}'..='\u{31FF}' | '\u{FF67}'..='\u{FF70}'
-            | '々' | '〻' | 'ゝ' | 'ゞ' | 'ヽ' | 'ヾ'
-            | '・' | '：' | '；' | '･' | '‼' | '⁇' | '⁈' | '⁉' | '！' | '？'
-            | '℃' | '％' | '￠' | '°' | '‰' | '%' | '¢' | '′' | '″' | '‥' | '…'
-            | '\u{2035}' | '℉' | '\u{FE6A}' // E140-M5
-            | '\u{2010}' | '\u{2013}' // E211-M8
-    )
-}
-
 /// E88-M2: ideographs, kana, Hangul syllables, CJK symbols and fullwidth forms.
 /// Conjoining Hangul jamo (U+1100…) are left out so they stay with their syllable.
 pub(crate) fn is_cjk(c: char) -> bool {
@@ -1252,65 +1197,12 @@ pub(crate) fn is_cjk(c: char) -> bool {
     )
 }
 
-/// E88-M2 kinsoku: never starts a line — closing punctuation, small kana, the
-/// prolonged sound mark, iteration marks, voiced sound marks.
-// shortcut: a hand-picked subset of UAX #14 CL/CP/IS/EX/NS/CJ (halfwidth forms
-// left out); use the full class table if `line-break: strict/loose` is needed.
-// E118-M5: small kana, the prolonged sound mark, U+301C and U+30A0 (UAX #14
-// CJ / NS) only with `line-break: strict` (CSS Text 3 §5.3).
-fn cjk_no_break_before(c: char, strict: bool) -> bool {
-    let cj = matches!(
-        c,
-        'ー' | '〜' | '゠'
-            | 'ぁ' | 'ぃ' | 'ぅ' | 'ぇ' | 'ぉ' | 'っ' | 'ゃ' | 'ゅ' | 'ょ' | 'ゎ' | 'ゕ' | 'ゖ'
-            | 'ァ' | 'ィ' | 'ゥ' | 'ェ' | 'ォ' | 'ッ' | 'ャ' | 'ュ' | 'ョ' | 'ヮ' | 'ヵ' | 'ヶ'
-            | '\u{31F0}'..='\u{31FF}' // small katakana extensions
-    );
-    strict && cj
-        || matches!(
-            c,
-            '、' | '。' | '，' | '．' | '：' | '；' | '！' | '？'
-                | '」' | '』' | '）' | '〕' | '］' | '｝' | '】' | '》' | '〉' | '〗' | '〙'
-                | '々' | '〻' | 'ゝ' | 'ゞ' | 'ヽ' | 'ヾ' | '・' | '\u{3099}'..='\u{309C}'
-                | '\u{3000}' // E118-M3: the ideographic space (BA) breaks after only
-                | '･' | '％' | '￠' // E118-M5: halfwidth middle dot, fullwidth postfixes
-        )
-}
-
-/// E118-M4: `word-break: break-all` may split a word between `p` and `c`:
-/// not before closing punctuation, infix separators, `!` `?` and `/` (UAX #14
-/// CL / CP / IS / EX / SY), nor after opening punctuation and prefixes (OP /
-/// PR), on top of the CJK rules.
-// shortcut: a hand-picked ASCII subset of those classes; use the full class
-// table with the rest of UAX #14.
-fn break_all_between(p: char, c: char, line_break: LineBreak) -> bool {
-    let strict = line_break == LineBreak::Strict;
-    if line_break == LineBreak::Loose && loose_starter(c) {
-        return true; // E211-M8
-    }
-    !cjk_no_break_before(c, strict)
-        && !cjk_no_break_after(p)
-        && !matches!(c, ' ' | ')' | ']' | '}' | '!' | '?' | ',' | '.' | ':' | ';' | '/' | '\u{1361}' | '\u{2010}' | '\u{2013}')
-        && !matches!(p, '(' | '[' | '{' | '$' | '+' | '\\')
-        && ![p, c].iter().any(|&g| g == '\u{A0}' || glues(g))
-}
-
 /// E211-M3: no line breaks beside it (UAX #14 GL, WJ and ZWJ), U+00A0 left out.
 fn glues(c: char) -> bool {
     matches!(
         c,
         '\u{34F}' | '\u{F08}' | '\u{F0C}' | '\u{F12}' | '\u{180E}' | '\u{2007}' | '\u{200D}' | '\u{2011}'
             | '\u{202F}' | '\u{2060}' | '\u{FEFF}'
-    )
-}
-
-/// E88-M2 kinsoku: never ends a line — opening punctuation (UAX #14 OP subset)
-/// and (E118-M5) the fullwidth prefixes.
-fn cjk_no_break_after(c: char) -> bool {
-    matches!(
-        c,
-        '「' | '『' | '（' | '〔' | '［' | '｛' | '【' | '《' | '〈' | '〖' | '〘'
-            | '＄' | '￡' | '￥'
     )
 }
 
@@ -1515,47 +1407,13 @@ fn halve(line: &mut Vec<PlacedItem>, at: usize, last: bool, (full, to): (f32, f3
     line.insert(at + 1, next);
 }
 
-/// E140-M5: whether a line may break in a word between `p` and `c`: after a hyphen
-/// or dash and the like (UAX #14 HY, BA) before a letter, and between the
-/// characters of the scripts of South East Asia, which have no spaces.
-// shortcut: those break after any syllable, not only after words (CSS Text 3 §5.1
-// allows it); use a dictionary when a page in such a language needs it.
-fn word_break(before: Option<char>, p: char, c: char) -> bool {
-    // (Vowels, tones and signs that stay with the letter before; or go before one.)
-    let joins = |c: char| {
-        matches!(c, '\u{E2F}'..='\u{E3A}' | '\u{E45}'..='\u{E4E}' | '\u{E5A}' | '\u{E5B}'
-            | '\u{EAF}'..='\u{EBC}' | '\u{EC6}'..='\u{ECE}'
-            | '\u{102B}'..='\u{103E}' | '\u{104A}' | '\u{104B}' | '\u{1056}'..='\u{1059}'
-            | '\u{17B4}'..='\u{17DD}')
-    };
-    let leads = |c: char| {
-        matches!(c, '\u{E40}'..='\u{E44}' | '\u{EC0}'..='\u{EC4}' | '\u{1039}' | '\u{17D2}')
-    };
-    match p {
-        // E211-M8: the Tibetan and Ethiopic marks between syllables or words.
-        '\u{F0B}' | '\u{1361}' => c.is_alphabetic(),
-        // E211-M3: a zero width space is where a line may break (UAX #14 ZW), not before it.
-        // (E211-M4: a space in a word is one of `break-spaces`.)
-        _ if matches!(c, '\u{200B}' | ' ') && p != ' ' => false,
-        '\u{200B}' | ' ' => true,
-        '-' => before.is_some_and(char::is_alphanumeric) && c.is_alphabetic(),
-        '\u{2010}' | '\u{2012}'..='\u{2014}' | '\u{58A}' | '\u{1680}' | '\u{E5A}' | '\u{E5B}'
-        | '\u{17D4}' | '\u{17D5}' | '\u{17D8}' | '\u{17DA}' => c.is_alphanumeric(),
-        _ => complex(p) && complex(c) && !joins(c) && !leads(p),
-    }
-}
-
-/// E140-M5: Thai, Lao, Myanmar, Khmer (UAX #14 SA).
-fn complex(c: char) -> bool {
-    matches!(c, '\u{E00}'..='\u{EFF}' | '\u{1000}'..='\u{109F}' | '\u{1780}'..='\u{17FF}')
-}
-
 /// E140-M5: the pieces of `word` that lines may break between, without its soft
 /// hyphens; `true` where one ends in a soft hyphen (and `soft` ones count).
-fn word_pieces(word: &str, soft: bool) -> Vec<(String, bool)> {
+fn word_pieces(word: &str, soft: bool, rules: &Rules) -> Vec<(String, bool)> {
     let mut out = vec![(String::new(), false)];
-    let (mut before, mut prev) = (None, None);
-    for c in word.chars() {
+    // (`break-all` is for a word of which not even one piece fits.)
+    let rules = &Rules { all: false, ..*rules };
+    for (i, c) in word.char_indices() {
         if c == '\u{ad}' {
             if soft {
                 out.last_mut().unwrap().1 = true;
@@ -1563,11 +1421,12 @@ fn word_pieces(word: &str, soft: bool) -> Vec<(String, bool)> {
             }
             continue;
         }
-        if prev.is_some_and(|p| word_break(before, p, c)) && !out.last().unwrap().0.is_empty() {
+        // (`hyphens: none`: nothing ends at a soft hyphen.)
+        let done = &word[..i];
+        if !out.last().unwrap().0.is_empty() && !done.ends_with('\u{ad}') && breaks::between(done, &word[i..], rules) {
             out.push((String::new(), false));
         }
         out.last_mut().unwrap().0.push(c);
-        (before, prev) = (prev, Some(c));
     }
     out
 }
@@ -2173,7 +2032,6 @@ pub(crate) fn layout_inline(
         (height, baseline, deco_ys)
     };
     // E22-M1 line-breaking controls.
-    let word_break = container_style.word_break;
     let block_feats = container_style.effective_font_features();
     let block_font = font_query(&container_style, &block_feats);
     let half_ch = m.measure("0", &block_font) / 2.0;
@@ -2190,10 +2048,9 @@ pub(crate) fn layout_inline(
     };
     let text = |i: &CollectedItem| match i {
         CollectedItem::Word { style_ref, .. } => {
-            let s = lookup_style(style_ref, styled, &container_style);
-            (s.word_break, s.line_break)
+            rules_of(lookup_style(style_ref, styled, &container_style), doc, style_ref.node())
         }
-        _ => (word_break, container_style.line_break),
+        _ => rules_of(&container_style, doc, doc.root()),
     };
     let ws_wraps = |r: Option<&BoxStyleRef>| {
         lets_wrap(r.map_or(&container_style, |r| lookup_style(r, styled, &container_style)))
@@ -2517,12 +2374,12 @@ pub(crate) fn layout_inline(
                 // E211-M8: `keep-all` gives way when nothing else can (CSS Text 3 §5.5).
                 let mut gives = wraps && style.word_break == WordBreak::KeepAll && !at_min && width > line_avail + FITS;
                 let mut pieces = match soft || wraps {
-                    true => word_pieces(word, style.hyphens != Hyphens::None),
+                    true => word_pieces(word, style.hyphens != Hyphens::None, &rules_of(style, doc, style_ref.node())),
                     false => Vec::new(),
                 };
                 gives &= pieces.len() == 1;
                 if gives {
-                    let units = cjk_units(word.clone(), WordBreak::Normal, style.line_break);
+                    let units = cjk_units(word.clone(), &Rules { keep: false, ..rules_of(style, doc, style_ref.node()) });
                     pieces = units.into_iter().map(|u| (u, false)).collect();
                 }
                 let feats = style.run_features(*half);
@@ -2767,11 +2624,8 @@ pub(crate) fn layout_inline(
                         }
                         // E118-M3: not before what may not start a line (U+3000,
                         // closing punctuation, small kana) unless nothing else fits.
-                        let glued = |take: usize| idx + take < chars.len() && !break_all_between(
-                            chars[idx + take - 1].chars().next_back().unwrap(),
-                            chars[idx + take].chars().next().unwrap(),
-                            style.line_break,
-                        );
+                        let rules = Rules { all: true, keep: false, ..rules_of(style, doc, style_ref.node()) };
+                        let glued = |take: usize| idx + take < chars.len() && !breaks::between(&chars[idx + take - 1], &chars[idx + take], &rules);
                         while eager && take > 1 && glued(take) {
                             take -= 1;
                             piece.truncate(piece.len() - chars[idx + take].len());
@@ -3158,7 +3012,7 @@ pub(crate) fn layout_inline(
                         _ => "",
                     };
                     let (mut start, mut found) = (String::new(), None);
-                    for (piece, soft) in word_pieces(whole, style.hyphens != Hyphens::None) {
+                    for (piece, soft) in word_pieces(whole, style.hyphens != Hyphens::None, &rules_of(style, doc, style_ref.node())) {
                         start.push_str(&piece);
                         // (Not the end of a word that goes on from the line before.)
                         if !text.starts_with(&start) {

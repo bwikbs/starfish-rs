@@ -2357,6 +2357,7 @@ dependencies = [
 name = "starfish-layout"
 version = "0.0.0"
 dependencies = [
+ "icu_properties",
  "starfish-css",
  "starfish-dom",
  "starfish-html",
