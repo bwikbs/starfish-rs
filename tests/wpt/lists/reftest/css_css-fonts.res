@@ -299,12 +299,12 @@ http://web-platform.test:8000/css/css-fonts/palette-values-rule-add-2.html
 http://web-platform.test:8000/css/css-fonts/palette-values-rule-delete-2.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-fonts/palette-values-rule-delete.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/quoted-generic-ignored.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/rcap-in-monospace.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/rch-in-monospace.html
+http://web-platform.test:8000/css/css-fonts/rcap-in-monospace.html
+http://web-platform.test:8000/css/css-fonts/rch-in-monospace.html
 http://web-platform.test:8000/css/css-fonts/rem-in-monospace.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/rex-in-monospace.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/ric-in-monospace.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/rlh-in-monospace.html
+http://web-platform.test:8000/css/css-fonts/rex-in-monospace.html
+http://web-platform.test:8000/css/css-fonts/ric-in-monospace.html
+http://web-platform.test:8000/css/css-fonts/rlh-in-monospace.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/separators.html
 http://web-platform.test:8000/css/css-fonts/size-adjust-01.html
 http://web-platform.test:8000/css/css-fonts/size-adjust-02.html

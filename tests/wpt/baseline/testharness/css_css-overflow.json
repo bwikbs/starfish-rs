@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 412,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -14,7 +14,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -32,7 +32,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -45,7 +45,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 341,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -118,7 +118,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -136,7 +136,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 279,
+    "ms": 371,
     "outcome": "pass",
     "subtests": [
       {
@@ -149,7 +149,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 388,
     "outcome": "pass",
     "subtests": [
       {
@@ -162,7 +162,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 240,
     "outcome": "pass",
     "subtests": [
       {
@@ -175,7 +175,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -188,7 +188,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -206,7 +206,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -219,7 +219,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -247,7 +247,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 243,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -260,7 +260,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -273,7 +273,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -286,7 +286,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -299,7 +299,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 438,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -387,7 +387,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -405,7 +405,396 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 397,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['block-ellipsis'] = \"hidden\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['block-ellipsis'] = \"none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['block-ellipsis'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['block-ellipsis'] = \"none auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['block-ellipsis'] = \"no-ellipsis auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['block-ellipsis'] = \"ellipsis auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['block-ellipsis'] = \"auto \\\"string\\\"\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['block-ellipsis'] = \"ellipsis \\\"string\\\"\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['block-ellipsis'] = \"\\\"string\\\" none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['block-ellipsis'] = \"\\\"string\\\" no-ellipsis\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['block-ellipsis'] = \"\\\"first\\\" \\\"second\\\"\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/parsing/block-ellipsis-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['block-ellipsis'] = \"no-ellipsis\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['block-ellipsis'] = \"ellipsis\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['block-ellipsis'] = \"\\\" etc., etc. \\\"\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/parsing/block-ellipsis-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 316,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['continue'] = \"none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['continue'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['continue'] = \"auto discard\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['continue'] = \"auto collapse\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['continue'] = \"auto -webkit-legacy\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['continue'] = \"normal discard\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['continue'] = \"normal collapse\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['continue'] = \"normal -webkit-legacy\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['continue'] = \"collapse -webkit-legacy\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/parsing/continue-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['continue'] = \"normal\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['continue'] = \"discard\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['continue'] = \"collapse\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['continue'] = \"-webkit-legacy\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/parsing/continue-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['line-clamp'] = \"0\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-clamp'] = \"-5\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-clamp'] = \"none 2\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-clamp'] = \"none no-ellipsis\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-clamp'] = \"3 none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-clamp'] = \"-webkit-legacy\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-clamp'] = \"0 -webkit-legacy\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/parsing/line-clamp-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['line-clamp'] = \"none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-clamp'] = \"1\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-clamp'] = \"6\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-clamp'] = \"auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-clamp'] = \"ellipsis\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-clamp'] = \"\\\" etc., etc. \\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-clamp'] = \"7 no-ellipsis\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-clamp'] = \"8 auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-clamp'] = \"8 ellipsis\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-clamp'] = \"9 \\\" etc., etc. \\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-clamp'] = \"no-ellipsis 10\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-clamp'] = \"auto 11\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-clamp'] = \"ellipsis 11\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-clamp'] = \"\\\" etc., etc. \\\" 12\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-clamp'] = \"1 -webkit-legacy\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-clamp'] = \"auto -webkit-legacy\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-clamp'] = \"no-ellipsis -webkit-legacy\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-clamp'] = \"3 auto -webkit-legacy\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/parsing/line-clamp-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 240,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['max-lines'] = \"none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['max-lines'] = \"0\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['max-lines'] = \"-5\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['max-lines'] = \"none none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['max-lines'] = \"auto auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['max-lines'] = \"1 none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['max-lines'] = \"none 2\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['max-lines'] = \"3 4\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/parsing/max-lines-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 397,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['max-lines'] = \"auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['max-lines'] = \"1\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['max-lines'] = \"6\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['max-lines'] = \"7 auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['max-lines'] = \"auto 8\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/parsing/max-lines-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -513,7 +902,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 291,
     "outcome": "pass",
     "subtests": [
       {
@@ -691,7 +1080,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 238,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -729,7 +1118,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -827,7 +1216,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -860,7 +1249,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -908,7 +1297,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 356,
+    "ms": 255,
     "outcome": "fail",
     "subtests": [
       {
@@ -951,7 +1340,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 250,
     "outcome": "fail",
     "subtests": [
       {
@@ -984,7 +1373,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -1017,7 +1406,50 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 261,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['-webkit-line-clamp'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['-webkit-line-clamp'] = \"0\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['-webkit-line-clamp'] = \"-5\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['-webkit-line-clamp'] = \"none \\\"~\\\"\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['-webkit-line-clamp'] = \"1 no-ellipsis\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['-webkit-line-clamp'] = \"1 \\\"~\\\"\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['-webkit-line-clamp'] = \"1 -webkit-legacy\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/parsing/webkit-line-clamp-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -1040,7 +1472,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 362,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -1053,7 +1485,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -1091,7 +1523,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -1104,7 +1536,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -1117,7 +1549,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -1165,7 +1597,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 296,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -1213,7 +1645,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 383,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -1264,7 +1696,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 412,
+    "ms": 240,
     "outcome": "pass",
     "subtests": [
       {
@@ -1287,7 +1719,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 240,
     "outcome": "pass",
     "subtests": [
       {
@@ -1310,7 +1742,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -1333,7 +1765,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 362,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -1351,7 +1783,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 291,
     "outcome": "pass",
     "subtests": [
       {
@@ -1369,7 +1801,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -1387,7 +1819,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 336,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -1425,7 +1857,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 336,
     "outcome": "pass",
     "subtests": [
       {
@@ -1443,7 +1875,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -1466,7 +1898,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 407,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -1489,7 +1921,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -1535,7 +1967,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 336,
+    "ms": 458,
     "outcome": "pass",
     "subtests": [
       {
@@ -2143,7 +2575,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 240,
     "outcome": "pass",
     "subtests": [
       {
@@ -2191,7 +2623,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 326,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -2239,7 +2671,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -2252,7 +2684,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 418,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -2270,7 +2702,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -2283,7 +2715,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -2296,7 +2728,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 286,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -2309,7 +2741,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 276,
     "outcome": "pass",
     "subtests": [
       {
@@ -2347,7 +2779,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [
       {
@@ -2411,7 +2843,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -2424,7 +2856,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {

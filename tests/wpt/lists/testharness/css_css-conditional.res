@@ -72,8 +72,8 @@ http://web-platform.test:8000/css/css-conditional/container-queries/display-cont
 http://web-platform.test:8000/css/css-conditional/container-queries/display-contents.html
 http://web-platform.test:8000/css/css-conditional/container-queries/display-none.html
 http://web-platform.test:8000/css/css-conditional/container-queries/font-relative-calc-dynamic.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/font-relative-units-dynamic.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/font-relative-units.html
+http://web-platform.test:8000/css/css-conditional/container-queries/font-relative-units-dynamic.html
+http://web-platform.test:8000/css/css-conditional/container-queries/font-relative-units.html
 http://web-platform.test:8000/css/css-conditional/container-queries/fragmented-container-001.html
 http://web-platform.test:8000/css/css-conditional/container-queries/get-animations.html
 http://web-platform.test:8000/css/css-conditional/container-queries/grid-container.html

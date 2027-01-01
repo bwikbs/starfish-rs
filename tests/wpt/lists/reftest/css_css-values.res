@@ -93,7 +93,7 @@ http://web-platform.test:8000/css/css-values/calc-width-block-intrinsic-1.html
 http://web-platform.test:8000/css/css-values/calc-width-table-auto-1.html
 http://web-platform.test:8000/css/css-values/calc-width-table-fixed-1.html
 http://web-platform.test:8000/css/css-values/calc-zero-percent-height.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-values/cap-unit-001.html
+http://web-platform.test:8000/css/css-values/cap-unit-001.html
 http://web-platform.test:8000/css/css-values/ch-unit-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-values/ch-unit-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-values/ch-unit-003.html
@@ -122,14 +122,14 @@ http://web-platform.test:8000/css/css-values/ic-unit-009.html
 http://web-platform.test:8000/css/css-values/ic-unit-010.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-values/ic-unit-011.html
 http://web-platform.test:8000/css/css-values/ic-unit-012.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-values/ic-unit-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-values/ic-unit-014.html
+http://web-platform.test:8000/css/css-values/ic-unit-013.html
+http://web-platform.test:8000/css/css-values/ic-unit-014.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-values/ic-unit-015.html
 http://web-platform.test:8000/css/css-values/ic-unit-016.html
 http://web-platform.test:8000/css/css-values/inline-cache-base-uri-cssom.html
 http://web-platform.test:8000/css/css-values/inline-cache-base-uri.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-values/lh-unit-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-values/lh-unit-002.html
+http://web-platform.test:8000/css/css-values/lh-unit-001.html
+http://web-platform.test:8000/css/css-values/lh-unit-002.html
 http://web-platform.test:8000/css/css-values/lh-unit-same-element-font-size-dependency.html
 http://web-platform.test:8000/css/css-values/lh-unit-same-element-line-height-dependency.html
 http://web-platform.test:8000/css/css-values/max-20-arguments.html

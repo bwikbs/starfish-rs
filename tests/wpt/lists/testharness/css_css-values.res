@@ -83,7 +83,7 @@ http://web-platform.test:8000/css/css-values/calc-size/interpolate-size-computed
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/calc-size/interpolate-size-parsing.html
 http://web-platform.test:8000/css/css-values/calc-unit-analysis.html
 http://web-platform.test:8000/css/css-values/calc-z-index-fractions-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/cap-invalidation.html
+http://web-platform.test:8000/css/css-values/cap-invalidation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-values/ch-empty-pseudo-recalc-on-font-load.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-values/ch-pseudo-recalc-on-font-load.html
 http://web-platform.test:8000/css/css-values/ch-recalc-on-font-load.html
@@ -103,7 +103,7 @@ http://web-platform.test:8000/css/css-values/clamp-length-invalid.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-values/getComputedStyle-border-radius-002.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-values/getComputedStyle-border-radius-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/getComputedStyle-calc-mixed-units-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/getComputedStyle-calc-mixed-units-002.html
+http://web-platform.test:8000/css/css-values/getComputedStyle-calc-mixed-units-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/getComputedStyle-calc-mixed-units-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/hypot-pow-sqrt-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/hypot-pow-sqrt-invalid.html
@@ -125,11 +125,11 @@ http://web-platform.test:8000/css/css-values/integer_interpolation_round_half_00
 http://web-platform.test:8000/css/css-values/integer_interpolation_round_half_002.html
 http://web-platform.test:8000/css/css-values/integer_interpolation_round_half_towards_positive_infinity_order.html
 http://web-platform.test:8000/css/css-values/integer_interpolation_round_half_towards_positive_infinity_z_index.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/lh-rlh-on-root-001.html
+http://web-platform.test:8000/css/css-values/lh-rlh-on-root-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/lh-rlh-percentage-line-height-with-zoom.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/lh-unit-003.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/lh-unit-004.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/lh-unit-005.html
+http://web-platform.test:8000/css/css-values/lh-unit-003.html
+http://web-platform.test:8000/css/css-values/lh-unit-004.html
+http://web-platform.test:8000/css/css-values/lh-unit-005.html
 http://web-platform.test:8000/css/css-values/line-break-ch-unit.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/minmax-angle-computed.html
 http://web-platform.test:8000/css/css-values/minmax-angle-invalid.html
@@ -168,14 +168,14 @@ http://web-platform.test:8000/css/css-values/random-in-container-query.tentative
 http://web-platform.test:8000/css/css-values/random-in-media.tentative.html
 http://web-platform.test:8000/css/css-values/random-invalid.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/random-serialize.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/rcap-invalidation.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/rch-invalidation.html
+http://web-platform.test:8000/css/css-values/rcap-invalidation.html
+http://web-platform.test:8000/css/css-values/rch-invalidation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/rem-unit-root-element.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/rex-invalidation.html
+http://web-platform.test:8000/css/css-values/rex-invalidation.html
 http://web-platform.test:8000/css/css-values/rgba-011.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/ric-invalidation.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/rlh-invalidation.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/rlh-on-root-lengths.html
+http://web-platform.test:8000/css/css-values/ric-invalidation.html
+http://web-platform.test:8000/css/css-values/rlh-invalidation.html
+http://web-platform.test:8000/css/css-values/rlh-on-root-lengths.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/round-function.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/round-mod-rem-computed.html
 http://web-platform.test:8000/css/css-values/round-mod-rem-invalid.html
