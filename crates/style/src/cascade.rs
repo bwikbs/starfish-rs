@@ -813,6 +813,17 @@ fn apply_cascaded(
     }
 }
 
+/// E227-M4: `decl`, of a `@position-try`, on top of a finished style.
+// shortcut: `inherit` and `revert` are `unset`, and `revert-layer` leaves what is there; ask
+// the parent when a page has one.
+pub(crate) fn apply_over(style: &mut ComputedStyle, decl: &Declaration, ctx: EmContext<'_>) {
+    if matches!(&decl.value.components[..], [Component::Keyword(k)] if k.eq_ignore_ascii_case("revert-layer")) {
+        return;
+    }
+    let custom = style.custom_props.clone();
+    apply_cascaded(style, decl, ctx, &custom, &ComputedStyle::initial(), &mut [false; 4]);
+}
+
 /// E108-M7: whole pixels, at least one (CSS Values 4 §6.2, "snap as a border width").
 pub(crate) fn line_width(px: f32) -> f32 {
     if px > 0.0 { px.floor().max(1.0) } else { px }
@@ -1269,6 +1280,7 @@ fn apply_rules(
             parent,
             &mut border_color_set,
         );
+        crate::anchor::from_tree(style, &m.declaration.name, m.context, doc, element);
     }
     monospace_size(style, parent);
     let ctx = with_line(style, &matched, ctx, &custom, parent);
@@ -1300,6 +1312,7 @@ fn apply_rules(
             parent,
             &mut border_color_set,
         );
+        crate::anchor::from_tree(style, &decl.name, m.context, doc, element);
         if decl.name == "font" {
             let own = std::mem::replace(&mut style.font_size, font_size.0);
             style.font_size_absolute = font_size.1;
@@ -1309,6 +1322,9 @@ fn apply_rules(
         }
     }
 
+    crate::anchor::settle(style, ctx); // E227-M2
+    let wins = |m: &&MatchedDecl| m.declaration.important || matches!(m.origin, Origin::Animation | Origin::Transition);
+    matched.iter().filter(wins).for_each(|m| crate::anchor::hold(style, &m.declaration.name));
     finish_borders(style, border_color_set);
     finish_webkit_box(style);
     finish_writing_mode(style, parent);
@@ -1680,6 +1696,7 @@ pub(crate) fn cascade_pseudo(
             element_style,
             &mut border_color_set,
         );
+        crate::anchor::from_tree(&mut style, &m.declaration.name, m.context, doc, element);
     }
     monospace_size(&mut style, element_style);
     let pctx = with_line(&mut style, &matched, pctx, &custom, element_style);
@@ -1724,6 +1741,7 @@ pub(crate) fn cascade_pseudo(
                 element_style,
                 &mut border_color_set,
             );
+            crate::anchor::from_tree(&mut style, &decl.name, m.context, doc, element);
             if decl.name == "font" {
                 let own = std::mem::replace(&mut style.font_size, font_size.0);
                 style.font_size_absolute = font_size.1;
@@ -1733,6 +1751,7 @@ pub(crate) fn cascade_pseudo(
             }
         }
     }
+    crate::anchor::settle(&mut style, pctx); // E227-M2
     finish_borders(&mut style, border_color_set);
     finish_webkit_box(&mut style);
     finish_writing_mode(&mut style, element_style);

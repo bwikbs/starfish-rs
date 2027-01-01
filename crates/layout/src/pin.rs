@@ -77,14 +77,8 @@ impl Pin<'_> {
             Position::Fixed => at.scroller[2],
             _ => at.scroller[0],
         };
-        // E108-M6: a box placed against an anchor scrolls with the anchor.
-        // shortcut: as if every anchor scrolled with the page; follow a fixed
-        // anchor when a page has one.
-        let anchored = own.and_then(|s| s.anchor.as_ref()).is_some_and(|a| {
-            a.position_area.is_some() || a.sides.iter().any(Option::is_some)
-        });
         let by = match (position, own) {
-            (Position::Fixed, _) if !at.held && !anchored => {
+            (Position::Fixed, _) if !at.held => {
                 self.follows = true;
                 let moved = at.moved.unwrap_or_default();
                 (self.window.x - moved.0, self.window.y - moved.1)

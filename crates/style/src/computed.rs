@@ -373,6 +373,8 @@ pub enum AlignItems {
     /// E202-M3: those of a line of the container, in `justify-*` only.
     Left,
     Right,
+    /// E227-M2: `center` but for a box with an anchor.
+    AnchorCenter,
 }
 
 /// `align-self` (per-item override of `align-items`). Initial `Auto`.
@@ -394,6 +396,7 @@ pub enum AlignSelf {
     SelfEnd,
     Left,
     Right,
+    AnchorCenter,
 }
 
 impl AlignSelf {
@@ -414,6 +417,7 @@ impl AlignSelf {
             AlignSelf::LastBaseline => AlignItems::LastBaseline,
             AlignSelf::SelfStart => AlignItems::SelfStart,
             AlignSelf::SelfEnd => AlignItems::SelfEnd,
+            AlignSelf::AnchorCenter => AlignItems::AnchorCenter,
             AlignSelf::Left => AlignItems::Left,
             AlignSelf::Right => AlignItems::Right,
         }
@@ -1445,97 +1449,6 @@ impl Default for OffsetPath {
     }
 }
 
-/// CSS Anchor Positioning `anchor()` side keyword (E71-M1). Selects which edge
-/// (or point) of the anchor's border box the inset resolves to.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum AnchorSideKw {
-    Top,
-    Right,
-    Bottom,
-    Left,
-    Center,
-    Start,
-    End,
-    /// `<percentage>` along the relevant axis of the anchor box.
-    Percent(f32),
-}
-
-/// One `anchor()` inset value (E71-M1). `anchor` names the target element's
-/// `anchor-name`; `None` ⇒ use the box's `position-anchor` (default anchor).
-#[derive(Debug, Clone, PartialEq)]
-pub struct AnchorSide {
-    pub anchor: Option<String>,
-    pub side: AnchorSideKw,
-}
-
-/// One axis band of a `position-area` (E71-M2). `Start`=top/left,
-/// `Center`=center, `End`=bottom/right.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AreaBand {
-    Start,
-    Center,
-    End,
-}
-
-/// `position-area` (E71-M2). Selects one of the 9 regions of the implied 3×3
-/// grid centered on the anchor: `row` is the block (vertical) band, `col` the
-/// inline (horizontal) band.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct PositionArea {
-    pub row: AreaBand,
-    pub col: AreaBand,
-}
-
-/// `anchor-size()` dimension keyword (E71-M3). Selects which extent of the
-/// anchor box feeds the abs box's `width`/`height`. MVP: `Block`/`SelfBlock`
-/// map to the anchor's height, `Inline`/`SelfInline` to its width.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AnchorDim {
-    Width,
-    Height,
-    Block,
-    Inline,
-    SelfBlock,
-    SelfInline,
-}
-
-/// One `anchor-size(<name>? <dim>)` reference (E71-M3) for `width`/`height`.
-/// `anchor` names the target's `anchor-name` (WITH `--`); `None` ⇒ use the box's
-/// `position-anchor` default.
-#[derive(Debug, Clone, PartialEq)]
-pub struct AnchorSizeRef {
-    pub anchor: Option<String>,
-    pub dim: AnchorDim,
-}
-
-/// CSS Anchor Positioning state (E71-M1; E71-M3 adds `size_w`/`size_h`/`try_*`).
-/// Boxed on `ComputedStyle` so this rare
-/// feature only grows the (stack-bounded) style by one pointer. `None` ⇒ the box
-/// is neither an anchor nor anchor-positioned → byte-identical to today.
-#[derive(Debug, Clone, PartialEq, Default)]
-pub struct AnchorData {
-    /// `anchor-name` (this element IS an anchor target), stored WITH the leading
-    /// `--`. `None` = `none`.
-    pub name: Option<String>,
-    /// `position-anchor` — the default anchor reference, WITH the leading `--`.
-    pub default_anchor: Option<String>,
-    /// `anchor()` insets for `[top, right, bottom, left]`. `None` ⇒ that side
-    /// uses the normal `Length` inset.
-    pub sides: [Option<AnchorSide>; 4],
-    /// `position-area` (E71-M2). `None` ⇒ no region placement.
-    pub position_area: Option<PositionArea>,
-    /// `width: anchor-size(...)` (E71-M3). When set, the box's used width is the
-    /// referenced anchor's dimension; `s.width` stays `Auto`.
-    pub size_w: Option<AnchorSizeRef>,
-    /// `height: anchor-size(...)` (E71-M3).
-    pub size_h: Option<AnchorSizeRef>,
-    /// `position-try`/`position-try-fallbacks: flip-block` (E71-M3): on block-axis
-    /// overflow of the containing block, flip the placement to the opposite side.
-    pub try_flip_block: bool,
-    /// `flip-inline` — flip on inline-axis overflow.
-    pub try_flip_inline: bool,
-}
-
 impl Default for BorderImage {
     fn default() -> BorderImage {
         BorderImage {
@@ -2550,6 +2463,8 @@ pub struct ComputedStyle {
     pub container_type: ContainerType,
     /// E225-M1: `scroll-state` in it.
     pub container_scroll: bool,
+    /// E227-M6: `anchored` in it.
+    pub container_anchored: bool,
     pub container_name: Option<String>,
 
     /// clip-path (E32-M1) — NOT inherited.
@@ -2587,7 +2502,7 @@ pub struct ComputedStyle {
     /// `anchor()` insets. NOT inherited. Boxed so this rare feature only grows
     /// `ComputedStyle` by one pointer (recursive style/layout stack-depth
     /// limit). `None` = no anchor state → byte-identical to a box without it.
-    pub anchor: Option<Box<AnchorData>>,
+    pub anchor: Option<Box<crate::anchor::AnchorData>>,
     /// E137-M1: the SVG properties declared on it (see [`crate::svg`]).
     pub(crate) svg: crate::svg::SvgProps,
     /// E200-M1: what only `getComputedStyle` reads (see [`crate::kept`]).
@@ -2992,6 +2907,12 @@ pub const AS_STORED: &str = "#starfish-as-stored";
 pub const DENSITY: &str = "#starfish-density=";
 
 impl ComputedStyle {
+    /// E227-M2: whether a box with this style, if absolutely positioned, asks for an anchor.
+    pub fn asks_anchor(&self) -> bool {
+        let centered = self.align_self == AlignSelf::AnchorCenter || self.justify_self == AlignSelf::AnchorCenter;
+        centered || self.anchor.as_ref().is_some_and(|a| a.asks())
+    }
+
     /// Whether a block with this style is a multi-column container.
     pub fn is_multicol(&self) -> bool {
         self.column_count.is_some() || self.column_width.is_some() || self.column_height.is_some()
@@ -3325,6 +3246,13 @@ impl ComputedStyle {
             s.text_decoration_propagated.clone_from(&old.text_decoration_propagated);
         }
         if s == *old {
+            // E227-M5: what is anchored to a box goes by where that is shown.
+            // shortcut: also where no box is anchored to it; ask the layout when a page that has
+            // anchors animates much else.
+            let warps = |s: &ComputedStyle| (s.transform.clone(), s.individual_transform.clone(), s.transform_origin);
+            if crate::anchor::seen() && warps(self) != warps(old) {
+                return RestyleDamage::Reflow;
+            }
             return RestyleDamage::Repaint;
         }
         s.take(old, REFLOW_FIELDS);
@@ -3776,6 +3704,7 @@ impl ComputedStyle {
             quotes: None,           // E53-M3 (None = auto / UA-default pairs)
             container_type: ContainerType::Normal,
             container_scroll: false,
+            container_anchored: false,
             container_name: None,
             clip_path: None,
             clip: None,

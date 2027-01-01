@@ -1,11 +1,11 @@
 //! Block layout (§3): width, position, children, height. Margins: `margins.rs`.
 //! Extended for M2 with float placement, `clear`, and `position:relative`.
 
-use std::collections::HashMap;
+use crate::anchor::Anchors;
 
 use starfish_dom::Document;
 use starfish_style::{
-    AnchorSideKw, BorderCollapse, BoxSizing, Clear, ComputedStyle, ContentSize, ContentVisibility,
+    BorderCollapse, BoxSizing, Clear, ComputedStyle, ContentSize, ContentVisibility,
     Direction, Display, Length, Position, VerticalAlign,
 };
 
@@ -649,7 +649,7 @@ fn place_static_children(b: &mut LayoutBox, s: &ComputedStyle, styled: &StyledTr
         };
         match side {
             AlignItems::FlexEnd | AlignItems::LastBaseline => (1.0, false),
-            AlignItems::Center => (0.5, false),
+            AlignItems::Center | AlignItems::AnchorCenter => (0.5, false),
             AlignItems::SafeEnd => (1.0, true),
             AlignItems::SafeCenter => (0.5, true),
             _ => (0.0, false),
@@ -716,6 +716,8 @@ pub(crate) struct Align {
     far: bool,
     /// E203-M2: `stretch` of a box whose lines run across those of its container.
     fill: bool,
+    /// E227-M2: `anchor-center`.
+    anchor: bool,
 }
 
 impl Align {
@@ -725,12 +727,12 @@ impl Align {
             AlignItems::Normal | AlignItems::Stretch => return None,
             AlignItems::FlexEnd | AlignItems::LastBaseline => (1.0, safe),
             AlignItems::SafeEnd => (1.0, Some(true)),
-            AlignItems::Center => (0.5, safe),
+            AlignItems::Center | AlignItems::AnchorCenter => (0.5, safe),
             AlignItems::SafeCenter => (0.5, Some(true)),
             _ => (0.0, safe),
         };
-        let far = axes.far[i];
-        Some(Align { part: if far { 1.0 - part } else { part }, safe, far, fill: false })
+        let (far, anchor) = (axes.far[i], a == AlignItems::AnchorCenter);
+        Some(Align { part: if far { 1.0 - part } else { part }, safe, far, fill: false, anchor })
     }
 
     /// E203-M2: `justify-self` of the box `b` in the flow of the block container styled
@@ -755,7 +757,7 @@ impl Align {
         let axes = Axes::of(parent);
         let own = s.justify_self.or(items);
         if own == AlignItems::Stretch && s.writing_mode.is_vertical() != axes.vertical {
-            return Some(Align { part: 0.0, safe: None, far: false, fill: true });
+            return Some(Align { part: 0.0, safe: None, far: false, fill: true, anchor: false });
         }
         Align::of(crate::turn::on_page(own, i, cache), s.justify_self_safe, s, axes, i)
     }
@@ -770,8 +772,21 @@ impl Align {
     /// The start of an absolutely positioned box `size` long between the insets `area` in
     /// the containing block `cb`: one that is neither `safe` nor `unsafe` leaves the two
     /// together only at the end (CSS Align 3 §4.4.1).
-    fn place(self, area: (f32, f32), cb: (f32, f32), size: f32) -> f32 {
+    /// E227-M2: `anchor-center` puts it around `center`.
+    fn place(self, area: (f32, f32), cb: (f32, f32), size: f32, center: Option<f32>) -> f32 {
         let free = area.1 - area.0 - size;
+        if let Some(center) = center.filter(|_| self.anchor) {
+            let (from, to) = match self.safe {
+                None if free < 0.0 => (area.0.min(cb.0), area.1.max(cb.1)),
+                _ => area,
+            };
+            let at = center - size / 2.0;
+            return match self.safe {
+                Some(false) => at,
+                _ if self.far => at.max(from).min(to - size),
+                _ => at.min(to - size).max(from),
+            };
+        }
         let at = area.0 + self.shift(free);
         if free >= 0.0 || self.safe.is_some() {
             return at;
@@ -1868,85 +1883,189 @@ pub(crate) fn is_positionable_kind(b: &LayoutBox) -> bool {
         )
 }
 
-/// Phase 2 (§4.2): re-walk the tree positioning abs/fixed boxes against the
-/// nearest positioned ancestor's padding box (`abs_cb`) or, for `fixed`, the
-/// nearest transformed one's (`fixed_cb`) or the viewport.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn layout_absolutes(
-    b: &mut LayoutBox,
-    abs_cb: (Rect, Axes),
-    viewport: Rect,
-    fixed_cb: Option<(Rect, Axes)>,
-    styled: &StyledTree,
-    doc: &Document,
-    m: &dyn TextMeasurer,
-    images: &dyn ImageSource,
-    cache: &LayoutCache,
-    anchors: &HashMap<String, Rect>,
-) -> [bool; 3] {
-    // E103-M4: returns whether an abs box in this subtree is placed against
-    // `abs_cb`, a fixed one against `fixed_cb` (E108-M7), and whether a box in
-    // it names or reads an anchor. A box with none of these is `settled`: in a subtree taken from the frame before, every
-    // abs / fixed box is where this pass would put it.
-    if b.settled {
-        return [false; 3];
-    }
-    b.fill = b.fill.filter(|_| is_normal_flow(&style_of(styled, b))); // (That of the last layout.)
-    let style = style_of(styled, b);
-    // Only genuine element boxes carry positioning; line/anonymous/text boxes
-    // borrow the container's style ref and must be ignored here.
-    let positionable = is_positionable_kind(b);
-    let is_abs = positionable && style.position == Position::Absolute;
-    let is_fixed = positionable && style.position == Position::Fixed;
-    let mut reads = [false; 3];
+/// Phase 2 (§4.2): re-walks the tree positioning abs/fixed boxes against the nearest positioned
+/// ancestor's padding box or, for `fixed`, the nearest transformed one's or the viewport.
+/// E227-M2: those of a containing block in order, but after those of the ones in it, which is
+/// when an anchor there is where it belongs.
+pub(crate) struct Absolutes<'a> {
+    pub viewport: Rect,
+    pub styled: &'a StyledTree,
+    pub doc: &'a Document,
+    pub m: &'a dyn TextMeasurer,
+    pub images: &'a dyn ImageSource,
+    pub cache: &'a LayoutCache<'a>,
+    pub anchors: Anchors,
+}
 
-    let node = b.style.node();
-    if (is_abs || is_fixed) && matches!(b.style, BoxStyleRef::Node(_)) && (doc.is_popover_open(node) || doc.is_modal(node)) {
-        // E209-M10: its static position is the start of the initial containing block
-        // (CSS Position 4 §3.1).
-        let html = doc.children(doc.root()).iter().find_map(|&n| styled.get(n));
-        let (mb, axes) = (b.dimensions.margin_box(), html.map_or_else(Axes::default, Axes::of));
-        translate_box(b, viewport.x - mb.x, viewport.y - mb.y);
-        b.oof_on_line = true;
-        let far = axes.far.map(|far| (f32::from(u8::from(far)), None));
-        b.static_align = Some((viewport.width, viewport.height, far));
+/// An absolutely positioned box whose containing block is further out.
+struct Waiting {
+    path: Vec<usize>,
+    fixed: bool,
+    /// E227-M6: in the top layer, where only the page holds it (CSS Position 4 §3.1).
+    top: bool,
+}
+
+impl Absolutes<'_> {
+    /// Places those in `root`, in the containing block `cb` where there is no other.
+    pub(crate) fn run(&self, root: &mut LayoutBox, cb: (Rect, Axes)) {
+        let mut path = Vec::new();
+        let (waiting, _) = match self.is_out_of_flow(root) {
+            Some(fixed) => (vec![Waiting { path: path.clone(), fixed, top: false }], false),
+            None => self.walk(root, &mut path, false),
+        };
+        let held = |w: &Waiting| match w.fixed {
+            true => (self.viewport, Axes::default()),
+            false => cb,
+        };
+        self.place(root, 0, 0, waiting, &held, false);
     }
-    match style.position {
-        Position::Absolute if positionable => {
-            layout_abs_box(b, abs_cb, &style, styled, doc, m, images, cache, anchors)
+
+    /// Whether `b` is absolutely positioned, and then whether it is `fixed`.
+    fn is_out_of_flow(&self, b: &LayoutBox) -> Option<bool> {
+        // Only genuine element boxes carry positioning; line/anonymous/text boxes
+        // borrow the container's style ref and must be ignored here.
+        if !is_positionable_kind(b) {
+            return None;
         }
-        Position::Fixed if positionable => {
-            let cb = fixed_cb.unwrap_or((viewport, Axes::default()));
-            layout_abs_box(b, cb, &style, styled, doc, m, images, cache, anchors)
+        match style_of(self.styled, b).position {
+            Position::Absolute => Some(false),
+            Position::Fixed => Some(true),
+            _ => None,
         }
-        _ => {}
     }
 
-    if b.seen_to == Some(f32::NEG_INFINITY) {
-        b.children.iter_mut().for_each(|c| crate::clamp::hide(c, (true, true), styled)); // E218-M2
+    fn in_top_layer(&self, b: &LayoutBox) -> bool {
+        matches!(b.style, BoxStyleRef::Node(n) if self.doc.is_popover_open(n) || self.doc.is_modal(n))
     }
 
-    // The CB this box provides to its abs descendants: its own padding box iff
-    // it is positioned or transformed, else inherit the incoming one.
-    let (holds_abs, holds_fixed) = b.holds(styled);
-    let pad = b.dimensions.padding_box();
-    let own = (pad, Axes::of(&style)); // E133-M2
-    let child_abs_cb = if holds_abs { own } else { abs_cb };
-    let child_fixed_cb = if holds_fixed { Some(own) } else { fixed_cb };
-    for c in &mut b.children {
-        let cb = c.grid_area.map_or(child_abs_cb, |(a, frame)| {
-            (frame.rect_back(grid_area(frame.rect(child_abs_cb.0), a)), child_abs_cb.1)
-        });
-        let inner = layout_absolutes(
-            c, cb, viewport, child_fixed_cb, styled, doc, m, images, cache, anchors,
-        );
-        (0..3).for_each(|i| reads[i] |= inner[i]);
+    /// Places what the boxes in `b`, which is at `path`, hold, `b` too. Returns what is still to
+    /// be placed, and whether a box in it asks for an anchor. `held`: whether a box around it
+    /// holds the fixed ones.
+    fn walk(&self, b: &mut LayoutBox, path: &mut Vec<usize>, held: bool) -> (Vec<Waiting>, bool) {
+        // E103-M4: in a subtree taken from the frame before, every abs / fixed box is where
+        // this pass would put it.
+        if b.settled {
+            return (Vec::new(), false);
+        }
+        b.fill = b.fill.filter(|_| is_normal_flow(&style_of(self.styled, b))); // (That of the last layout.)
+        if b.seen_to == Some(f32::NEG_INFINITY) {
+            b.children.iter_mut().for_each(|c| crate::clamp::hide(c, (true, true), self.styled)); // E218-M2
+        }
+        // The CB this box provides to its abs descendants: its own padding box iff
+        // it is positioned or transformed.
+        let holds = b.holds(self.styled);
+        let (mut waiting, mut asks) = (Vec::new(), false);
+        for (i, c) in b.children.iter_mut().enumerate() {
+            path.push(i);
+            match self.is_out_of_flow(c) {
+                Some(fixed) => {
+                    asks |= crate::anchor::asks(&style_of(self.styled, c));
+                    waiting.push(Waiting { path: path.clone(), fixed, top: self.in_top_layer(c) });
+                }
+                None => {
+                    let (inner, asking) = self.walk(c, path, held || holds.1);
+                    waiting.extend(inner);
+                    asks |= asking;
+                }
+            }
+            path.pop();
+        }
+        let is_held = |w: &Waiting| !w.top && if w.fixed { holds.1 } else { holds.0 };
+        if waiting.iter().any(is_held) {
+            let (own, mut further): (Vec<_>, Vec<_>) = waiting.into_iter().partition(is_held);
+            let cb = (b.dimensions.padding_box(), Axes::of(&style_of(self.styled, b))); // E133-M2
+            let (left, asking) = self.place(b, path.len(), path.len() + 1, own, &|_| cb, held || holds.1);
+            further.extend(left);
+            further.sort_by(|a, b| a.path.cmp(&b.path));
+            (waiting, asks) = (further, asks | asking);
+        }
+        // (A fixed box in the viewport is always there.)
+        let reads = waiting.iter().any(|w| !w.fixed || w.top || held);
+        b.settled = !reads && !asks && self.is_out_of_flow(b).is_none_or(|fixed| fixed && !held);
+        (waiting, asks)
     }
-    reads[0] = is_abs || (reads[0] && !holds_abs);
-    reads[1] = (is_fixed && fixed_cb.is_some()) || (reads[1] && !holds_fixed);
-    reads[2] |= positionable && style.anchor.is_some();
-    b.settled = reads == [false; 3];
-    reads
+
+    /// Places `queue` in `b`, which is `deep` in the tree and holds them: `holder` is 0 for the
+    /// page, else `deep` and 1. Returns what of that in them is still to be placed, and whether
+    /// a box there asks for an anchor.
+    fn place(
+        &self,
+        b: &mut LayoutBox,
+        deep: usize,
+        holder: usize,
+        queue: Vec<Waiting>,
+        cb: &dyn Fn(&Waiting) -> (Rect, Axes),
+        held: bool,
+    ) -> (Vec<Waiting>, bool) {
+        let (mut queue, mut left, mut asks) = (std::collections::VecDeque::from(queue), Vec::new(), false);
+        // E227-M5: what a scroll container scrolls over (CSS Anchor Positioning 1 §2.3).
+        let scrolled = match holder {
+            _ if !self.anchors.asked() => None,
+            // shortcut: where the page goes on to the left or up, only what the window shows;
+            // do it when windows scroll there.
+            0 => (!Axes::of(&style_of(self.styled, b)).far.contains(&true)).then(|| {
+                let (width, height) = b.page_extent(self.styled, (self.viewport.width, self.viewport.height));
+                Rect { width, height, ..self.viewport }
+            }),
+            _ => b.overflow(self.styled).scrolls().then(|| {
+                let (r, [x, y]) = (b.dimensions.padding_box(), b.range(self.styled, true));
+                Rect { x: r.x + x.0, y: r.y + y.0, width: r.width + x.1 - x.0, height: r.height + y.1 - y.0 }
+            }),
+        };
+        while let Some(w) = queue.pop_front() {
+            let c = w.path[deep..].iter().fold(&mut *b, |b, &i| &mut b.children[i]);
+            let (whole, axes) = cb(&w);
+            let (rect, limit) = match c.grid_area {
+                Some((a, frame)) => (frame.rect_back(grid_area(frame.rect(whole), a)), Some(whole)),
+                None => (whole, None),
+            };
+            self.one(c, (rect, axes), limit, scrolled.filter(|_| holder > 0 || !w.fixed), &w, holder);
+            let (inner, asking) = self.walk(c, &mut w.path.clone(), held);
+            if c.anchored.as_ref().is_some_and(|a| a.hidden) {
+                crate::anchor::hide(c, self.styled); // E227-M5
+            }
+            asks |= asking;
+            // (What a box holds, it holds also in those it holds.)
+            let holds_fixed = b.holds(self.styled).1;
+            let (own, further): (Vec<_>, Vec<_>) = inner.into_iter().partition(|w| holder == 0 || holds_fixed && !w.top);
+            left.extend(further);
+            for w in own {
+                let at = queue.partition_point(|q| q.path < w.path);
+                queue.insert(at, w);
+            }
+        }
+        (left, asks)
+    }
+
+    /// Places one box in `cb`, which scrolls over `scrolled`. `limit`: see `Around`.
+    fn one(&self, b: &mut LayoutBox, cb: (Rect, Axes), limit: Option<Rect>, scrolled: Option<Rect>, w: &Waiting, holder: usize) {
+        let Absolutes { viewport, styled, doc, .. } = *self;
+        b.anchored = None;
+        b.fill = None;
+        if self.in_top_layer(b) {
+            // E209-M10: its static position is the start of the initial containing block
+            // (CSS Position 4 §3.1).
+            let html = doc.children(doc.root()).iter().find_map(|&n| styled.get(n));
+            let (mb, axes) = (b.dimensions.margin_box(), html.map_or_else(Axes::default, Axes::of));
+            translate_box(b, viewport.x - mb.x, viewport.y - mb.y);
+            b.oof_on_line = true;
+            let far = axes.far.map(|far| (f32::from(u8::from(far)), None));
+            b.static_align = Some((viewport.width, viewport.height, far));
+        }
+        let s = style_of(styled, b);
+        // E227-M2
+        if crate::anchor::asks(&s) {
+            let at = crate::anchor::Around { all: self, path: &w.path, holder, fixed: w.fixed, cb: cb.0, limit, scrolled, axes: cb.1, lines: cb.1.lines() };
+            crate::anchor::place(b, &s, &at, |b, to| {
+                let s = b.anchored.as_ref().expect("placed").style.clone();
+                let outer = (to.outer, cb.1);
+                layout_abs_box(b, to.cb, outer, to.center, &s, styled, doc, self.m, self.images, self.cache);
+            });
+        } else {
+            layout_abs_box(b, cb.0, cb, None, &s, styled, doc, self.m, self.images, self.cache);
+        }
+        self.anchors.placed(b, self, &w.path, holder, w.fixed);
+    }
 }
 
 /// E221-M4: what is around the size of a box styled `s` on each axis: its margins and, without
@@ -1962,49 +2081,67 @@ pub(crate) fn around(s: &ComputedStyle, cbw: f32) -> [f32; 2] {
     ]
 }
 
-/// Size + position one absolutely/fixed box against containing-block rect `cb`. E208-M2: one
-/// with vertical lines in a frame of its own.
+/// Size + position one absolutely/fixed box against the containing block `outer` with the axes
+/// `axes`, in the part `cb` of it. E208-M2: one with vertical lines in a frame of its own.
+/// `center`: of its anchor (E227-M2).
 #[allow(clippy::too_many_arguments)]
 fn layout_abs_box(
     b: &mut LayoutBox,
-    (cb, axes): (Rect, Axes),
+    cb: Rect,
+    (outer, axes): (Rect, Axes),
+    center: Option<Rect>,
     s: &ComputedStyle,
     styled: &StyledTree,
     doc: &Document,
     m: &dyn TextMeasurer,
     images: &dyn ImageSource,
     cache: &LayoutCache,
-    anchors: &HashMap<String, Rect>,
 ) {
-    // shortcut: anchors are where they are on the page, so is a box that asks for one, which
-    // does not shrink to what is between its insets; turn them too when a page needs it.
-    match crate::turn::other_frame(b, s, cache).filter(|_| s.anchor.is_none()) {
+    match crate::turn::other_frame(b, s, cache) {
         Some(to) => {
-            let cb = crate::turn::from_page(to, cb, axes);
+            let (cb, turned) = crate::turn::from_page(to, cb, axes);
+            let outer = (crate::turn::from_page(to, outer, axes).0, turned);
+            let center = center.map(|r| crate::turn::from_page(to, r, axes).0);
+            // E227-M2: its own style as the others are.
+            let page = b.anchored.as_mut().map(|a| {
+                let style = std::rc::Rc::new(crate::turn::turned_style(&a.style, to));
+                std::mem::replace(&mut a.style, style)
+            });
             crate::turn::within(b, to, doc, cache, |b, styled| {
-                let s = style_of(styled, b);
-                layout_abs_box_here(b, cb, &s, styled, doc, m, images, cache, anchors);
+                let s = style_of(styled, b).into_owned();
+                layout_abs_box_here(b, cb, outer, center, &s, styled, doc, m, images, cache);
                 b.static_align = None; // (It is there now.)
             });
+            if let (Some(a), Some(page)) = (&mut b.anchored, page) {
+                a.style = page;
+            }
         }
-        None => layout_abs_box_here(b, (cb, axes), s, styled, doc, m, images, cache, anchors),
+        None => layout_abs_box_here(b, cb, (outer, axes), center, s, styled, doc, m, images, cache),
     }
     if cache.frame.get() != crate::turn::Frame::Page {
         b.static_align = None;
     }
+    let mb = b.dimensions.margin_box();
+    b.insets = Some(Box::new([
+        resolve(&s.top, cb.height).unwrap_or(mb.y - cb.y),
+        resolve(&s.right, cb.width).unwrap_or(cb.x + cb.width - mb.x - mb.width),
+        resolve(&s.bottom, cb.height).unwrap_or(cb.y + cb.height - mb.y - mb.height),
+        resolve(&s.left, cb.width).unwrap_or(mb.x - cb.x),
+    ]));
 }
 
 #[allow(clippy::too_many_arguments)]
 fn layout_abs_box_here(
     b: &mut LayoutBox,
-    (cb, axes): (Rect, Axes),
+    cb: Rect,
+    (outer, axes): (Rect, Axes),
+    center: Option<Rect>,
     s: &ComputedStyle,
     styled: &StyledTree,
     doc: &Document,
     m: &dyn TextMeasurer,
     images: &dyn ImageSource,
     cache: &LayoutCache,
-    anchors: &HashMap<String, Rect>,
 ) {
     let cbw = cb.width;
     let cbh = cb.height;
@@ -2031,15 +2168,13 @@ fn layout_abs_box_here(
     };
     // E203-M1: `justify-self` and `align-self` between two insets, on the horizontal and
     // the vertical axis; `None` where the box fills what is between them.
-    // shortcut: not for a box with a `position-area`, whose insets stand for its area.
-    let areas = s.anchor.as_ref().is_some_and(|a| a.position_area.is_some());
     let aligned_on = |i: usize| {
         let (own, safe) = match i == usize::from(axes.vertical) {
             true => (s.justify_self, s.justify_self_safe),
             false => (s.align_self, s.align_self_safe),
         };
         let own = crate::turn::on_page(own.or(AlignItems::Normal), i, cache);
-        Align::of(own, safe, s, axes, i).filter(|_| !areas)
+        Align::of(own, safe, s, axes, i)
     };
     let own_align = [aligned_on(0), aligned_on(1)];
     // E91-M3: a box on a line or among blocks (E108-M4) sits at its static
@@ -2055,19 +2190,6 @@ fn layout_abs_box_here(
         Some(start) if free < 0.0 => free * start,
         _ => free * f,
     };
-
-    // E71-M1: per-side `anchor()` insets, resolved against the referenced
-    // anchor's border box (page space) and converted to insets relative to `cb`.
-    // `eff_*` = the anchor-derived inset when present, else the normal `Length`.
-    // When no `anchor()` is set anywhere, these are all `None` ⇒ the resolution
-    // below is byte-identical to the previous `resolve(&s.left, …)` path.
-    let (a_top, a_right, a_bottom, a_left) = anchor_insets(s, cb, anchors, s.anchor.as_ref().and_then(|a| a.position_area));
-
-    // E71-M3: `width`/`height: anchor-size(...)` overrides the used size with the
-    // referenced anchor's border-box dimension (MVP: used directly as the used
-    // CONTENT size, ignoring box-sizing nuance). `None` ⇒ normal resolution.
-    let anchor_size_w = anchor_size(s, anchors, false);
-    let anchor_size_h = anchor_size(s, anchors, true);
 
     // E92-M2 (E119-M3: known before the width, which a ratio may take from
     // the height).
@@ -2085,14 +2207,13 @@ fn layout_abs_box_here(
     // and an auto height with `top` and `bottom` set fills it (§10.6.4) and is
     // definite for the children.
     let inset_h = match (
-        a_top.or(resolve(&s.top, cbh)),
-        a_bottom.or(resolve(&s.bottom, cbh)),
+        resolve(&s.top, cbh),
+        resolve(&s.bottom, cbh),
     ) {
         (Some(t), Some(bo))
             if matches!(s.height, Length::Auto)
                 && !b.replaced_block
                 && !table
-                && anchor_size_h.is_none()
                 && own_align[1].is_none()
                 && (!ratio || own_align[0].is_some() && s.align_self == AlignSelf::Stretch) =>
         {
@@ -2122,14 +2243,12 @@ fn layout_abs_box_here(
     // --- width ---
     // The content width an auto `width` takes (a definite `width` goes through
     // the block width rules, box-sizing and min/max included, E13-M1).
-    let auto_w = if anchor_size_w.is_some() {
-        anchor_size_w
-    } else if resolve(&s.width, cbw).is_some() || ratio_w {
+    let auto_w = if resolve(&s.width, cbw).is_some() || ratio_w {
         None
     } else {
         match (
-            a_left.or(resolve(&s.left, cbw)),
-            a_right.or(resolve(&s.right, cbw)),
+            resolve(&s.left, cbw),
+            resolve(&s.right, cbw),
         ) {
             // E108-M4: only an auto width fills.
             (Some(l), Some(r)) if s.width != Length::Auto || own_align[0].is_some() || table => {
@@ -2183,8 +2302,8 @@ fn layout_abs_box_here(
         && s.width == Length::Auto
         && own_align[0].is_none()
         && !b.replaced_block
-        && a_left.or(resolve(&s.left, cbw)).is_some()
-        && a_right.or(resolve(&s.right, cbw)).is_some();
+        && resolve(&s.left, cbw).is_some()
+        && resolve(&s.right, cbw).is_some();
     layout_block_sized(
         b,
         containing,
@@ -2221,34 +2340,24 @@ fn layout_abs_box_here(
     if let Some(h) = inset_h {
         b.dimensions.content.height = h;
     }
-    // E71-M3: `height: anchor-size(...)` forces the content height.
-    if let Some(h) = anchor_size_h {
-        b.dimensions.content.height = h;
-    }
-
     // --- position (by the margin-box top-left) ---
-    // Place the box for a given set of `(top,right,bottom,left)` insets.
     let mb = b.dimensions.margin_box();
-    let place = |t: Option<f32>, r: Option<f32>, bo: Option<f32>, l: Option<f32>| -> (f32, f32) {
-        let x = match (l.or(resolve(&s.left, cbw)), r.or(resolve(&s.right, cbw))) {
-            (Some(l), _) => cb.x + l,
-            (None, Some(r)) => cb.x + cb.width - r - mb.width,
-            // E91-M3, E132-M1
-            (None, None) => {
-                static_pos.map_or(cb.x, |(sx, _)| sx + shift(area_w - mb.width, aligned[0]))
-            }
-        };
-        let y = match (t.or(resolve(&s.top, cbh)), bo.or(resolve(&s.bottom, cbh))) {
-            (Some(t), _) => cb.y + t,
-            (None, Some(b_off)) => cb.y + cb.height - b_off - mb.height,
-            // E91-M3, E132-M1
-            (None, None) => {
-                static_pos.map_or(cb.y, |(_, sy)| sy + shift(area_h - mb.height, aligned[1]))
-            }
-        };
-        (x, y)
+    let mut x = match (resolve(&s.left, cbw), resolve(&s.right, cbw)) {
+        (Some(l), _) => cb.x + l,
+        (None, Some(r)) => cb.x + cb.width - r - mb.width,
+        // E91-M3, E132-M1
+        (None, None) => {
+            static_pos.map_or(cb.x, |(sx, _)| sx + shift(area_w - mb.width, aligned[0]))
+        }
     };
-    let (mut x, mut y) = place(a_top, a_right, a_bottom, a_left);
+    let mut y = match (resolve(&s.top, cbh), resolve(&s.bottom, cbh)) {
+        (Some(t), _) => cb.y + t,
+        (None, Some(b_off)) => cb.y + cb.height - b_off - mb.height,
+        // E91-M3, E132-M1
+        (None, None) => {
+            static_pos.map_or(cb.y, |(_, sy)| sy + shift(area_h - mb.height, aligned[1]))
+        }
+    };
     // E108-M4: between two insets `auto` margins share what the box leaves
     // (§10.3.7, §10.6.4); it keeps its start edge when it is wider than that.
     // E133-M2: that is the right one in `direction: rtl`.
@@ -2261,8 +2370,8 @@ fn layout_abs_box_here(
             _ => 0.0,
         }
     };
-    let inset_x = (a_left.or(resolve(&s.left, cbw)), a_right.or(resolve(&s.right, cbw)));
-    let inset_y = (a_top.or(resolve(&s.top, cbh)), a_bottom.or(resolve(&s.bottom, cbh)));
+    let inset_x = (resolve(&s.left, cbw), resolve(&s.right, cbw));
+    let inset_y = (resolve(&s.top, cbh), resolve(&s.bottom, cbh));
     if let (Some(l), Some(r)) = inset_x {
         let free = cbw - mb.width - l - r;
         x += free * share_left(&s.margin_left, &s.margin_right, axes.far[0], free);
@@ -2282,171 +2391,24 @@ fn layout_abs_box_here(
         _ => None,
     };
     if let Some((a, l, r)) = between(0, inset_x, [&s.margin_left, &s.margin_right]) {
-        x = a.place((cb.x + l, cb.x + cbw - r), (cb.x, cb.x + cbw), mb.width);
+        x = a.place((cb.x + l, cb.x + cbw - r), (outer.x, outer.x + outer.width), mb.width, center.map(|c| c.x));
     }
     if let Some((a, t, bo)) = between(1, inset_y, [&s.margin_top, &s.margin_bottom]) {
-        y = a.place((cb.y + t, cb.y + cbh - bo), (cb.y, cb.y + cbh), mb.height);
-    }
-
-    // E71-M3: position-try flip-on-overflow (MVP). When flipping is enabled and
-    // the first placement overflows the containing block on an axis, recompute
-    // the `position-area` insets with that axis's band inverted (Start↔End) and
-    // adopt the new placement (a single, non-looping retry).
-    if let Some(ad) = s.anchor.as_ref() {
-        if (ad.try_flip_block || ad.try_flip_inline) && ad.position_area.is_some() {
-            let pa = ad.position_area.unwrap();
-            let mb = b.dimensions.margin_box();
-            let over_top = y < cb.y;
-            let over_bottom = y + mb.height > cb.y + cb.height;
-            let over_left = x < cb.x;
-            let over_right = x + mb.width > cb.x + cb.width;
-            let flip_block = ad.try_flip_block && (over_top || over_bottom);
-            let flip_inline = ad.try_flip_inline && (over_left || over_right);
-            if flip_block || flip_inline {
-                let flip = |bnd: starfish_style::AreaBand| match bnd {
-                    starfish_style::AreaBand::Start => starfish_style::AreaBand::End,
-                    starfish_style::AreaBand::End => starfish_style::AreaBand::Start,
-                    starfish_style::AreaBand::Center => starfish_style::AreaBand::Center,
-                };
-                let flipped = starfish_style::PositionArea {
-                    row: if flip_block { flip(pa.row) } else { pa.row },
-                    col: if flip_inline { flip(pa.col) } else { pa.col },
-                };
-                let (ft, fr, fb, fl) = anchor_insets(s, cb, anchors, Some(flipped));
-                let (nx, ny) = place(ft, fr, fb, fl);
-                x = nx;
-                y = ny;
-            }
-        }
+        y = a.place((cb.y + t, cb.y + cbh - bo), (outer.y, outer.y + outer.height), mb.height, center.map(|c| c.y));
     }
 
     let cur = b.dimensions.margin_box();
     translate_box(b, x - cur.x, y - cur.y);
-}
-
-/// E71-M3: resolve `width`/`height: anchor-size(...)` to the referenced anchor's
-/// border-box dimension (used directly as the used content size — MVP, no
-/// box-sizing adjustment). `is_height` selects `size_h` vs `size_w`. `None` when
-/// no `anchor-size()` is set or the referenced anchor isn't found.
-fn anchor_size(s: &ComputedStyle, anchors: &HashMap<String, Rect>, is_height: bool) -> Option<f32> {
-    use starfish_style::AnchorDim;
-    let a = s.anchor.as_ref()?;
-    let sref = if is_height {
-        a.size_h.as_ref()?
-    } else {
-        a.size_w.as_ref()?
-    };
-    let name = sref.anchor.as_ref().or(a.default_anchor.as_ref())?;
-    let r = anchors.get(name).copied()?;
-    let want_height = matches!(
-        sref.dim,
-        AnchorDim::Height | AnchorDim::Block | AnchorDim::SelfBlock
-    );
-    Some(if want_height { r.height } else { r.width })
-}
-
-/// E71-M1: resolve the `anchor()` insets for `[top, right, bottom, left]` of an
-/// abs box against the referenced anchor's border box `r` (page space). Each
-/// result is the USED inset relative to the containing block `cb`; `None` when
-/// no `anchor()` is set for that side (or its anchor name isn't found). With no
-/// anchor state this returns all-`None` and the caller falls back to the normal
-/// `Length` resolution — byte-identical to a box without anchoring.
-fn anchor_insets(
-    s: &ComputedStyle,
-    cb: Rect,
-    anchors: &HashMap<String, Rect>,
-    // E71-M3: the `position-area` to apply (lets the flip retry pass an inverted
-    // area). Normally `s.anchor.position_area`; `None` ⇒ no region placement.
-    position_area: Option<starfish_style::PositionArea>,
-) -> (Option<f32>, Option<f32>, Option<f32>, Option<f32>) {
-    let Some(a) = s.anchor.as_ref() else {
-        return (None, None, None, None);
-    };
-    // Look up the anchor rect for side `idx`: its own `anchor` name or the
-    // box's `position-anchor` default.
-    let rect_for = |idx: usize| -> Option<Rect> {
-        let side = a.sides[idx].as_ref()?;
-        let name = side.anchor.as_ref().or(a.default_anchor.as_ref())?;
-        anchors.get(name).copied()
-    };
-    // Absolute coordinate along the relevant axis for a side keyword.
-    // `lo`/`size` = the anchor box's start edge and extent on that axis.
-    let coord = |kw: AnchorSideKw, lo: f32, size: f32| -> f32 {
-        match kw {
-            AnchorSideKw::Top | AnchorSideKw::Left | AnchorSideKw::Start => lo,
-            AnchorSideKw::Bottom | AnchorSideKw::Right | AnchorSideKw::End => lo + size,
-            AnchorSideKw::Center => lo + size / 2.0,
-            AnchorSideKw::Percent(p) => lo + p / 100.0 * size,
-        }
-    };
-
-    // top (idx 0): vertical axis → used top inset = anchor_y_abs - cb.y.
-    let top = rect_for(0).map(|r| {
-        let kw = a.sides[0].as_ref().unwrap().side;
-        coord(kw, r.y, r.height) - cb.y
-    });
-    // right (idx 1): horizontal axis → box right edge at anchor_x → inset from cb's right.
-    let right = rect_for(1).map(|r| {
-        let kw = a.sides[1].as_ref().unwrap().side;
-        (cb.x + cb.width) - coord(kw, r.x, r.width)
-    });
-    // bottom (idx 2): vertical axis → box bottom edge at anchor_y → inset from cb's bottom.
-    let bottom = rect_for(2).map(|r| {
-        let kw = a.sides[2].as_ref().unwrap().side;
-        (cb.y + cb.height) - coord(kw, r.y, r.height)
-    });
-    // left (idx 3): horizontal axis → used left inset = anchor_x_abs - cb.x.
-    let left = rect_for(3).map(|r| {
-        let kw = a.sides[3].as_ref().unwrap().side;
-        coord(kw, r.x, r.width) - cb.x
-    });
-
-    // E71-M2: `position-area` drives the position when set. It references the
-    // `position-anchor` default; if that anchor's rect is found, it overrides
-    // the per-axis insets above (MVP: it sets the two relevant edges and leaves
-    // the others `None`). When unset, the `anchor()` insets pass through.
-    if let (Some(pa), Some(name)) = (position_area.as_ref(), a.default_anchor.as_ref()) {
-        if let Some(r) = anchors.get(name).copied() {
-            let (pt, pr, pb, pl) = position_area_insets(*pa, cb, r);
-            return (pt, pr, pb, pl);
+    // E227-M2: an `auto` margin between two insets is what it takes.
+    let set = [resolve(&s.top, cbh), resolve(&s.right, cbw), resolve(&s.bottom, cbh), resolve(&s.left, cbw)];
+    let now = [y - cb.y, cb.x + cbw - x - mb.width, cb.y + cbh - y - mb.height, x - cb.x];
+    let margin = &mut b.dimensions.margin;
+    let margins = [(&s.margin_top, &mut margin.top), (&s.margin_right, &mut margin.right), (&s.margin_bottom, &mut margin.bottom), (&s.margin_left, &mut margin.left)];
+    for (i, (style, used)) in margins.into_iter().enumerate() {
+        if let (Some(from), Some(_), true) = (set[i], set[(i + 2) % 4], auto(style)) {
+            *used = now[i] - from;
         }
     }
-    (top, right, bottom, left)
-}
-
-/// E71-M2: compute the used `(top, right, bottom, left)` insets that place an
-/// abs box in the `position-area` region around the anchor rect `r` (page
-/// space), relative to the containing block `cb`. Each axis is independent:
-/// - Block (row): `Start` ⇒ box ABOVE the anchor (bottom edge at `r.y`) → set
-///   the `bottom` inset; `End` ⇒ BELOW (top edge at `r.y+r.height`) → set the
-///   `top` inset; `Center` ⇒ align block-start to `r.y` → set the `top` inset.
-/// - Inline (col): `Start` ⇒ box to the LEFT (right edge at `r.x`) → set the
-///   `right` inset; `End` ⇒ to the RIGHT (left edge at `r.x+r.width`) → set the
-///   `left` inset; `Center` ⇒ align to `r.x` → set the `left` inset.
-fn position_area_insets(
-    pa: starfish_style::PositionArea,
-    cb: Rect,
-    r: Rect,
-) -> (Option<f32>, Option<f32>, Option<f32>, Option<f32>) {
-    use starfish_style::AreaBand;
-    let (mut top, mut right, mut bottom, mut left) = (None, None, None, None);
-    match pa.row {
-        // ABOVE: box bottom edge at anchor top (r.y) → bottom inset from cb.
-        AreaBand::Start => bottom = Some((cb.y + cb.height) - r.y),
-        // BELOW: box top edge at anchor bottom (r.y + r.height) → top inset.
-        AreaBand::End => top = Some((r.y + r.height) - cb.y),
-        // CENTER (MVP): align box top to anchor top (r.y) → top inset.
-        AreaBand::Center => top = Some(r.y - cb.y),
-    }
-    match pa.col {
-        // LEFT: box right edge at anchor left (r.x) → right inset from cb.
-        AreaBand::Start => right = Some((cb.x + cb.width) - r.x),
-        // RIGHT: box left edge at anchor right (r.x + r.width) → left inset.
-        AreaBand::End => left = Some((r.x + r.width) - cb.x),
-        // CENTER (MVP): align box left to anchor left (r.x) → left inset.
-        AreaBand::Center => left = Some(r.x - cb.x),
-    }
-    (top, right, bottom, left)
 }
 
 #[cfg(test)]
@@ -3144,8 +3106,8 @@ mod e203_tests {
     /// of them, then keeps its start.
     #[test]
     fn a_box_too_long_for_its_insets() {
-        let center = Align { part: 0.5, safe: None, far: false, fill: false };
-        let at = |a: Align, size| a.place((20.0, 90.0), (0.0, 100.0), size);
+        let center = Align { part: 0.5, safe: None, far: false, fill: false, anchor: false };
+        let at = |a: Align, size| a.place((20.0, 90.0), (0.0, 100.0), size, None);
         assert_eq!([20.0, 80.0, 95.0, 120.0].map(|s| at(center, s)), [45.0, 15.0, 5.0, 0.0]);
         assert_eq!(at(Align { far: true, ..center }, 120.0), -20.0);
         assert_eq!(at(Align { safe: Some(true), ..center }, 120.0), 20.0);

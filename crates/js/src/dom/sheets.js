@@ -305,6 +305,29 @@
     get initialValue() { return CSSCounterStyleRule.prototype._desc.call(this, 'initial-value') || null; }
     _css() { return '@property ' + this._name + ' {' + block(this) + '}'; }
   }
+  // E227-M4: as a declaration, but with the properties it takes alone.
+  // shortcut: no `CSSStyleDeclaration`, whose prototype has all of them here; let it be one
+  // when they move to `CSSStyleProperties`.
+  class CSSPositionTryDescriptors { constructor() { throw new TypeError('Illegal constructor'); } }
+  for (const n of ['cssText', 'length', 'item', 'getPropertyValue', 'getPropertyPriority', 'setProperty', 'removeProperty', ...native.positionTryNames()]) {
+    for (const k of new Set([n, n.replace(/-(.)/g, (_, c) => c.toUpperCase())])) {
+      const d = Object.getOwnPropertyDescriptor(g.CSSStyleDeclaration.prototype, k);
+      if (d) Object.defineProperty(CSSPositionTryDescriptors.prototype, k, d);
+    }
+  }
+  class CSSPositionTryRule extends CSSRule {
+    get name() { return this._name; }
+    get style() {
+      if (this._style) return this._style;
+      const d = native.style(this);
+      Object.setPrototypeOf(d, CSSPositionTryDescriptors.prototype);
+      return (this._style = wrapDecl(d));
+    }
+    set style(v) { this.style.cssText = String(v); }
+    get _text() { return this._kept; }
+    set _text(v) { this._kept = native.positionTry(v); }
+    _css() { return '@position-try ' + this._name + ' {' + block(this) + '}'; }
+  }
   class CSSImportRule extends CSSRule {
     get type() { return 3; }
     get href() { return this._href; }
@@ -378,6 +401,7 @@
       case 'page': return body === null ? null : set(new CSSPageRule(KEY), { _selector: rest, _text: body, _rules: [] });
       case 'counter-style': return body === null || !rest ? null : set(new CSSCounterStyleRule(KEY), { _name: rest, _text: body });
       case 'property': return body === null || !rest.startsWith('--') ? null : set(new CSSPropertyRule(KEY), { _name: rest, _text: body });
+      case 'position-try': return body === null || !/^--(?:[\w-]|[^\x00-\x7f]|\\.)+$/.test(rest) ? null : set(new CSSPositionTryRule(KEY), { _name: rest, _text: body });
       case 'import': {
         const u = body === null && quoteUrl(rest);
         if (!u) return null;
@@ -625,7 +649,7 @@
   const ifaces = {
     CSSRule, CSSStyleRule, CSSGroupingRule, CSSConditionRule, CSSMediaRule, CSSSupportsRule, CSSContainerRule,
     CSSLayerBlockRule, CSSLayerStatementRule, CSSScopeRule, CSSNestedDeclarations, CSSStartingStyleRule, CSSKeyframeRule, CSSKeyframesRule,
-    CSSFontFaceRule, CSSPageRule, CSSCounterStyleRule, CSSPropertyRule, CSSImportRule, CSSNamespaceRule, CSSRuleList,
+    CSSFontFaceRule, CSSPageRule, CSSCounterStyleRule, CSSPropertyRule, CSSPositionTryRule, CSSPositionTryDescriptors, CSSImportRule, CSSNamespaceRule, CSSRuleList,
     MediaList, StyleSheet, CSSStyleSheet, StyleSheetList,
   };
   for (const [name, C] of Object.entries(ifaces)) {

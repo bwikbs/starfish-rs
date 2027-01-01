@@ -24,12 +24,12 @@ use super::NodeHandle;
 /// `starfish_css::PREFIXED` also with the prefix.
 // The ones the cascade does not know are there for scripts that keep a value in
 // them or look whether they exist.
-const STYLE_PROPS: &[&str] = &[
+pub(crate) const STYLE_PROPS: &[&str] = &[
     "-webkit-box-align", "-webkit-box-direction", "-webkit-box-flex", "-webkit-box-orient",
     "-webkit-box-pack", "-webkit-font-smoothing", "-webkit-line-clamp",
     "-webkit-tap-highlight-color", "-webkit-text-fill-color", "-webkit-text-stroke",
     "-webkit-text-stroke-color", "-webkit-text-stroke-width", "-webkit-user-drag", "accent-color",
-    "align-content", "align-items", "align-self", "all", "anchor-name", "animation",
+    "align-content", "align-items", "align-self", "all", "anchor-name", "anchor-scope", "animation",
     "animation-composition", "animation-delay", "animation-direction", "animation-duration",
     "animation-fill-mode", "animation-iteration-count", "animation-name", "animation-play-state",
     "animation-timing-function", "appearance", "aspect-ratio", "backdrop-filter",
@@ -99,7 +99,8 @@ const STYLE_PROPS: &[&str] = &[
     "padding-inline-start", "padding-left", "padding-right", "padding-top", "page",
     "page-break-after", "page-break-before", "page-break-inside", "paint-order", "perspective",
     "perspective-origin", "place-content", "place-items", "place-self", "pointer-events",
-    "position", "position-anchor", "position-area", "position-try", "position-try-fallbacks",
+    "position", "position-anchor", "position-area", "position-try", "position-try-fallbacks", "position-try-order",
+    "position-visibility",
     "quotes", "resize", "right", "rotate", "row-gap", "row-rule", "row-rule-break",
     "row-rule-color", "row-rule-inset", "row-rule-inset-cap", "row-rule-inset-cap-end",
     "row-rule-inset-cap-start", "row-rule-inset-end", "row-rule-inset-junction",
@@ -179,6 +180,18 @@ fn normalize_value(prop: &str, raw: &str) -> Option<String> {
     if prop.starts_with("grid-") && starfish_style::declaration_valid(prop, raw) == Some(false) {
         return None;
     }
+    // E227-M1
+    if let Some(v) = starfish_style::anchor::specified(prop, raw) {
+        return Some(v);
+    }
+    let functions;
+    let raw = match starfish_css::has_anchor(raw) {
+        true => {
+            functions = starfish_css::replace_anchors(raw, &mut |f| Some(f.to_string()))?;
+            &functions
+        }
+        false => raw,
+    };
     // E109-M3: math functions as their specified value (`min(1px)` is `calc(1px)`).
     let math = starfish_css::serialize_specified_math(raw)?;
     // E156-M6
@@ -837,6 +850,13 @@ pub(crate) fn rule_style(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> J
     };
     let font = rule.get(js_string!("type"), ctx)?.as_number() == Some(5.0);
     Ok(StyleDecl::from_data(StyleDecl { back: Back::Rule(rule, font) }, ctx)?.into())
+}
+
+/// E227-M4: those of `text` that a `@position-try` takes.
+pub(crate) fn position_try(text: &str) -> String {
+    let mut decls = parse_decls(text, false);
+    decls.retain(|d| !d.2 && starfish_css::in_position_try(&d.0));
+    serialize_decls(&decls)
 }
 
 /// E108-M3: declarations `text` as a declaration block keeps them.

@@ -163,6 +163,8 @@ fn compile(key: u32, el: NodeId, ty: &str, body: &str, ctx: &mut Context) -> Opt
     }
     let code = match key == WINDOW_KEY {
         true if ty == "error" => format!("(function onerror(event, source, lineno, colno, error) {{\n{body}\n}})"),
+        // (Its name would hide the page's function in there.)
+        true if body.contains(&format!("on{ty}")) => format!("({{ on{ty}: function (event) {{\n{body}\n}} }}).on{ty}"),
         true => format!("(function on{ty}(event) {{\n{body}\n}})"),
         false => format!(
             // No names of its own, which would hide the page's.

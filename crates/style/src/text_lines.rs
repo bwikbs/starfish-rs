@@ -61,7 +61,7 @@ pub fn specified(prop: &str, value: &str) -> Option<Option<String>> {
             _ => None,
         }),
         // E225-M1
-        "container-type" => one(&["normal"]).or_else(|| ordered(words, &[&["size", "inline-size"], &["scroll-state"]])),
+        "container-type" => one(&["normal"]).or_else(|| ordered(words, &[&["size", "inline-size"], &["scroll-state"], &["anchored"]])),
         "ruby-align" => one(&["space-around", "start", "center", "space-between"]),
         "ruby-position" => one(&["over", "under", "inter-character", "alternate"]),
         // (`none` is the old name of `spaces`.)

@@ -1,0 +1,15 @@
+[
+  {
+    "kind": "testdriver",
+    "ms": 362,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Popover invokers form an implicit anchor reference",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/popover-implicit-anchor.html"
+  }
+]

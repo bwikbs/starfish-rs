@@ -29,6 +29,8 @@ pub(crate) fn install(ctx: &mut Context) {
             .function(NativeFunction::from_fn_ptr(adopt), js_string!("adopt"), 2)
             .function(NativeFunction::from_fn_ptr(super::style::rule_style), js_string!("style"), 1)
             .function(NativeFunction::from_fn_ptr(block), js_string!("block"), 1)
+            .function(NativeFunction::from_fn_ptr(position_try), js_string!("positionTry"), 1)
+            .function(NativeFunction::from_fn_ptr(position_try_names), js_string!("positionTryNames"), 0)
             .function(NativeFunction::from_fn_ptr(container), js_string!("container"), 1)
             .function(NativeFunction::from_fn_ptr(scope), js_string!("scope"), 1)
             .build();
@@ -251,6 +253,17 @@ fn scope(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
     };
     let js = |t: Option<String>| t.map_or(JsValue::null(), |t| JsString::from(scan::selector(&t)).into());
     Ok(JsArray::from_iter([js(roots), js(limits)], ctx).into())
+}
+
+/// `positionTry(text)`: those of a `@position-try` (E227-M4).
+fn position_try(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    Ok(JsString::from(super::style::position_try(&str_arg(args, 0, ctx)?)).into())
+}
+
+/// `positionTryNames()`: the properties a `@position-try` takes.
+fn position_try_names(_t: &JsValue, _args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let names = super::style::STYLE_PROPS.iter().filter(|n| starfish_css::in_position_try(n));
+    Ok(JsArray::from_iter(names.map(|n| JsString::from(*n).into()), ctx).into())
 }
 
 /// `block(text, font)`: declarations as a declaration block keeps them; `font`: those of

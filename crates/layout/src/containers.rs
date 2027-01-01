@@ -37,6 +37,7 @@ pub fn containers(
         pin(root, styled, window, scrolled);
     } else if pass >= 2 {
         out.scroll.clone_from(&styled.containers().scroll);
+        out.anchored.clone_from(&styled.containers().anchored); // E227-M6
     }
     let page = scroll.then(|| crate::page_extent(root, styled, doc, (window.width, window.height)));
     let html = root.style.node();
@@ -68,6 +69,9 @@ pub fn containers(
                 scrolled: [way.1 < 0.0, way.0 > 0.0, way.1 > 0.0, way.0 < 0.0],
                 snapped: snapped.get(&id).copied().unwrap_or_default(),
             });
+        }
+        if b.own_style(styled).is_some_and(|s| s.container_anchored) && !out.anchored.contains_key(&id) {
+            out.anchored.insert(id, b.anchored().and_then(|a| a.placed()));
         }
         let style = styled.get(id).filter(|s| s.container_type != ContainerType::Normal);
         let sized = style.is_some_and(|s| {

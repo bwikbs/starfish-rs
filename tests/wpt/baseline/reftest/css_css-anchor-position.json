@@ -1,217 +1,1078 @@
 [
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 123,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-center-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 122,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-center-no-default.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 127,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-center-overflow-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-center-overflow-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 130,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-center-overflow-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 126,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-center-overflow-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-center-overflow-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 106,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-center-safe.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 498,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-center-scroll-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 303,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-center-scroll-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 437,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-center-scroll-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 277,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-center-visibility-change.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-css-zoom.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 108,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-fieldset-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-fixed-pos-descendant.html"
   },
   {
     "kind": "reftest",
-    "ms": 452,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-name-dynamic-reflow-root.html"
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-function-chain-pseudo-elements.html"
   },
   {
     "kind": "reftest",
-    "ms": 115,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-position-grid-002.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 318,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-position-non-anchored-fallback.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 703,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-fixedpos-003.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 567,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-fixedpos-004.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 781,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-fixedpos.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 612,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-position-try-012.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 393,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-update-008.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 679,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-vrl.html"
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-in-css-min-max-function.html"
   },
   {
     "kind": "reftest",
     "ms": 101,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/anchored-c-v-hidden.html"
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-name-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 293,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/anchored-transition-display-none-001.html"
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-name-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/grid-position-area-basic.html"
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-name-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 322,
+    "ms": 319,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/position-anchor-004.html"
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-name-dynamic-reflow-root.html"
   },
   {
     "kind": "reftest",
-    "ms": 298,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/position-anchor-target-with-children.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 593,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/position-area-change.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 95,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/position-area-no-default-anchor.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 291,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/position-area-scrolling-004.tentative.html"
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-position-005.html"
   },
   {
     "kind": "reftest",
     "ms": 98,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/position-try-005.html"
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-position-circular.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 294,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/position-try-fallbacks-001.html"
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-position-dynamic-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 337,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-change-css-visibility.html"
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-position-grid-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 334,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-non-intervening-container.html"
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-position-inline-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 506,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-with-position.html"
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-position-multicol-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/pseudo-element-with-slotted-anchor.html"
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-position-multicol-colspan-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 598,
+    "ms": 329,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/scroll-to-anchored-fixed-000.html"
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-position-non-anchored-fallback.html"
   },
   {
     "kind": "reftest",
-    "ms": 624,
+    "ms": 573,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/scroll-to-anchored-fixed-001.html"
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-position-top-layer-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 514,
+    "ms": 651,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/scroll-to-anchored-fixed-002.html"
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-position-top-layer-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 669,
+    "ms": 495,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/scroll-to-anchored-fixed-005.html"
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-position-top-layer-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 530,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-position-top-layer-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 617,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-position-top-layer-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 479,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-position-top-layer-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 445,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scope-scroll.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 530,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 557,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-chained-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 546,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-chained-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 473,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-chained-003.html"
   },
   {
     "kind": "reftest",
     "ms": 529,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-anchor-position/scroll-to-anchored-fixed-006.html"
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-chained-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 797,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-chained-fallback.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 475,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-composited-scrolling-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 278,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-composited-scrolling-paint-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 517,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-fixedpos-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 485,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-fixedpos-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 844,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-fixedpos-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 699,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-fixedpos.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 331,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-implicit-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 366,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-implicit-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 754,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-nested.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 429,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-overflow-hidden.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 750,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-position-try-012.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 300,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-position-try-015.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 526,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-scrollable-anchor.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 600,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-update-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 779,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-update-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 526,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-update-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 549,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-update-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 604,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-update-007.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 287,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-update-008.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 526,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-update-009.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 672,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-update-010.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 533,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-vlr.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 673,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-scroll-vrl.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-size-css-zoom.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchor-size-function-chain-pseudo-elements.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchored-c-v-hidden.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 423,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchored-transition-display-none-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 304,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/anchored-transition-display-none-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 70,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/auto-margins-position-area.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 292,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/container-queries/anchored-fallback-color-change.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/grid-position-area-basic.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/no-anchor-anchor-center.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 93,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-anchor-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 459,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-anchor-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 325,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-anchor-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-anchor-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 314,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-anchor-dynamic-unset-raf-visibility-hidden.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 470,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-anchor-dynamic-unset-visibility-hidden.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-anchor-normal-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 323,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-anchor-target-with-children.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 100,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-area-abs-inline-container.html"
   },
   {
     "kind": "reftest",
     "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-area-alignment-inset-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-area-anchor-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 490,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-area-anchor-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 75,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-area-chain-pseudo-elements.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 624,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-area-change.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 78,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-area-inline-container.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 83,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-area-inset-one-side-auto.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 72,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-area-justify-self-safe-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-area-no-default-anchor.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 73,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-area-overflow-icb-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-area-overflow-icb-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 436,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-area-pseudo-element-implicit-anchor-dynamic.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 84,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-area-pseudo-element-implicit-anchor.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 520,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-area-scroll-adjust.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 295,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-area-scrolling-004.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 331,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-area-visibility-change.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 118,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-try-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 113,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-try-fallbacks-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-try-fallbacks-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 294,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-try-fallbacks-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 106,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-try-order-logical.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 293,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-try-switch-from-fixed-anchor.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 561,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-try-switch-to-fixed-anchor.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 110,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-try-tree-scoped-pseudo.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 306,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-add-no-overflow.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 82,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-valid.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 546,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-after-scroll-in-document.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 647,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-after-scroll-out.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 534,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-chained-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 597,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-chained-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 625,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-chained-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 517,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-change-anchor.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 288,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-change-css-visibility.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-clip.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-css-visibility.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 292,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-dynamic-anchor-toggle.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 99,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-in-overflow.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 286,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-non-intervening-container.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 535,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-position-fixed.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 498,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-stacked-child.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 568,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-stacked-child.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 527,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-with-position.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 625,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 508,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-initial.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 108,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-no-overflow-nested.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 610,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-no-overflow-scroll-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 521,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-no-overflow-scroll.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 99,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-no-overflow-stacked-child.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-no-overflow-without-anchor.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 108,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-no-overflow.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 518,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-remove-anchors-visible.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 438,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/position-visibility-remove-no-overflow.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/pseudo-element-implicit-anchor-center.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/pseudo-element-implicit-anchor.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/pseudo-element-with-slotted-anchor.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 609,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/scroll-to-anchored-fixed-000.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 477,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/scroll-to-anchored-fixed-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 640,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/scroll-to-anchored-fixed-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 577,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/scroll-to-anchored-fixed-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 627,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/scroll-to-anchored-fixed-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 466,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/sticky-anchor-position-invalid.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 100,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/transform-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/transform-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 103,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/transform-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/transform-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 110,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/transform-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 278,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/transform-007.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 334,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/transform-008.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/transform-009.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-anchor-position/under-invalidation.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-anchor-position/vertical-aligned-table-cell.html"

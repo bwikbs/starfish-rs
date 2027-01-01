@@ -11,6 +11,14 @@ pub(crate) fn check(prop: &str, value: &str) -> Option<bool> {
     if !urls_valid(value) {
         return Some(false);
     }
+    // E227-M1: a length stands for each of the functions.
+    if let Some(valid) = crate::anchor::valid(prop, value) {
+        return Some(valid);
+    }
+    if starfish_css::has_anchor(value) {
+        let plain = starfish_css::replace_anchors(value, &mut |f| crate::anchor::takes(prop, f).then(|| "1px".into()));
+        return Some(plain.is_some_and(|v| check(prop, &v) != Some(false)));
+    }
     let lower = value.to_ascii_lowercase();
     let w: Vec<&str> = split_ws_top(&lower);
     // A math function `math_types` cannot read (`sign()` inside): not judged here.
@@ -565,7 +573,7 @@ pub fn images_text(prop: &str, value: &str) -> String {
 
 // --- CSS Box Alignment 3 §4–6 ---
 
-const SELF_POSITION: &[&str] = &["center", "start", "end", "self-start", "self-end", "flex-start", "flex-end"];
+const SELF_POSITION: &[&str] = &["center", "start", "end", "self-start", "self-end", "flex-start", "flex-end", "anchor-center"];
 const CONTENT_POSITION: &[&str] = &["center", "start", "end", "flex-start", "flex-end"];
 const DISTRIBUTION: &[&str] = &["space-between", "space-around", "space-evenly", "stretch"];
 
@@ -584,11 +592,11 @@ fn positional(w: &[&str], positions: &[&str], justify: bool) -> bool {
 
 fn items(w: &[&str], justify: bool) -> bool {
     let legacy = matches!(w, ["legacy"] | ["legacy", "left" | "right" | "center"] | ["left" | "right" | "center", "legacy"]);
-    matches!(w, ["normal" | "stretch" | "anchor-center"]) || baseline(w) || positional(w, SELF_POSITION, justify) || justify && legacy
+    matches!(w, ["normal" | "stretch"]) || baseline(w) || positional(w, SELF_POSITION, justify) || justify && legacy
 }
 
 fn self_align(w: &[&str], justify: bool) -> bool {
-    matches!(w, ["auto" | "normal" | "stretch" | "anchor-center"]) || baseline(w) || positional(w, SELF_POSITION, justify)
+    matches!(w, ["auto" | "normal" | "stretch"]) || baseline(w) || positional(w, SELF_POSITION, justify)
 }
 
 fn content(w: &[&str], justify: bool) -> bool {

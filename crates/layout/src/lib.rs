@@ -5,6 +5,7 @@
 //! is a walkable [`LayoutBox`] consumed by M5 (paint). See
 //! `docs/design/M4-layout.md`.
 
+pub mod anchor; // E227
 mod block;
 mod breaks;
 mod boxtree;
@@ -78,7 +79,6 @@ pub use starfish_style::{ComputedStyle, FontKerning, FontStyle, FontWeight};
 pub use starfish_style::{FONT_SLANT, FONT_STRETCH, NO_BOLD, NO_OBLIQUE, NO_OPTICAL_SIZE};
 pub use starfish_style::{SIZE_ADJUST, SMALL_CAPS};
 
-use block::layout_absolutes;
 use boxtree::build_box_tree;
 use cache::LayoutCache;
 use float::FloatContext;
@@ -184,13 +184,18 @@ impl LayoutBox {
     /// reaches right and down from its padding box, at least that box. E207-M1: or left and
     /// up, where its content starts at the other side.
     pub fn scroll_extent(&self, styled: &StyledTree) -> (f32, f32) {
+        self.extent(styled, false)
+    }
+
+    /// E227-M5: `flat`: as if nothing in it were transformed or moved by `position: relative`.
+    fn extent(&self, styled: &StyledTree, flat: bool) -> (f32, f32) {
         let pad = self.dimensions.padding_box();
         let far = self.scrolls_back(styled);
         let mut to = ends(pad, far);
         // What is before the start of a scroll container is not scrolled to.
         let never = f32::NEG_INFINITY;
         let from = if !self.overflow(styled).scrolls() { (never, never) } else { (if far[0] { -pad.x - pad.width } else { pad.x }, if far[1] { -pad.y - pad.height } else { pad.y }) };
-        let toward = Toward { far, from };
+        let toward = Toward { far, from, flat, off: (0.0, 0.0) };
         let at = Place { space: lens(self, styled, (0.0, 0.0)), plane: None }; // E148-M3
         let holds = self.holds(styled);
         self.reach(styled, [true, holds.0, holds.1], at, toward, &mut to);
@@ -279,7 +284,12 @@ impl LayoutBox {
 
     /// E207-M1: the least and the greatest scroll offset on each axis.
     pub fn scroll_range(&self, styled: &StyledTree) -> [(f32, f32); 2] {
-        let (pad, (w, h)) = (self.dimensions.padding_box(), self.scroll_extent(styled));
+        self.range(styled, false)
+    }
+
+    /// See `extent`.
+    pub(crate) fn range(&self, styled: &StyledTree, flat: bool) -> [(f32, f32); 2] {
+        let (pad, (w, h)) = (self.dimensions.padding_box(), self.extent(styled, flat));
         let far = self.scrolls_back(styled);
         let open = self.overflow(styled).axes();
         let axis = |over: f32, far: bool| if far { (0.0 - over.max(0.0), 0.0) } else { (0.0, over.max(0.0)) };
@@ -322,8 +332,9 @@ impl LayoutBox {
         toward: Toward,
         to: &mut (f32, f32),
     ) {
-        let Toward { far, from } = toward;
+        let Toward { far, from, flat, .. } = toward;
         for c in &self.children {
+            let mut toward = toward;
             // A line, a text or an anonymous box borrows its element's style.
             let own = !matches!(c.kind, BoxKind::LineBox | BoxKind::AnonymousBlock | BoxKind::TextRun);
             let style = c.style(styled).filter(|_| own);
@@ -334,9 +345,13 @@ impl LayoutBox {
             };
             // E108-M6: a stuck box overflows from where it was (Chrome).
             let (sx, sy) = (if far[0] { -c.stuck.0 } else { c.stuck.0 }, if far[1] { -c.stuck.1 } else { c.stuck.1 });
-            let at = at.of(c, styled, None);
+            let at = if flat { at } else { at.of(c, styled, None) };
             let m = at.map();
-            let seen_at = |r: Rect| m.map_or(r, |m| m.rect(r));
+            if let Some(s) = style.filter(|s| flat && s.position == starfish_style::Position::Relative) {
+                let (x, y) = block::relative_offset(s, self.dimensions.content.width, c.cb_height, c.cb_rtl);
+                toward.off = (toward.off.0 + x, toward.off.1 + y);
+            }
+            let seen_at = |r: Rect| m.map_or(Rect { x: r.x - toward.off.0, y: r.y - toward.off.1, ..r }, |m| m.rect(r));
             let mut b = seen_at(c.dimensions.border_box());
             if let Some(y) = c.seen_to {
                 b.height = b.height.min(y - b.y);
@@ -356,7 +371,7 @@ impl LayoutBox {
             let moves = [inner, if holds.0 { inner } else { moves[1] }, if holds.1 { inner } else { moves[2] }];
             if moves != [false; 3] && !c.contained(styled).0 && whole {
                 let mut inner = (to.0 + sx, to.1 + sy);
-                c.reach(styled, moves, at.inside(c, styled), toward, &mut inner);
+                c.reach(styled, moves, if flat { at } else { at.inside(c, styled) }, toward, &mut inner);
                 let edge = ends(seen_at(c.clip_edge(styled)), far);
                 // E142-M1: what is clipped is scrolled to as far as it is seen.
                 let seen = |o, inner: f32, to: f32, edge: f32| match o {
@@ -384,6 +399,9 @@ impl LayoutBox {
 struct Toward {
     far: [bool; 2],
     from: (f32, f32),
+    /// See `LayoutBox::extent`; how far what is there was moved.
+    flat: bool,
+    off: (f32, f32),
 }
 
 /// E207-M1: the right and the bottom of `r`; the left and the top, counted that way, on an
@@ -547,10 +565,7 @@ fn lay_out(
         let at = root.dimensions.border_box();
         inline::translate_box(&mut root, (right - at.x - at.width).max(0.0), 0.0);
     }
-    // E71-M1: collect anchor-name → border-box rects (page space) before phase 2,
-    // so anchor()-positioned abs boxes can reference them. Empty map ⇒ no anchors.
-    let mut anchors = std::collections::HashMap::new();
-    collect_anchors(&root, styled, &mut anchors);
+    let anchors = anchor::Anchors::new(&root, styled, doc); // E227-M2
 
     // Phase 2 (§4.2): position abs/fixed boxes against their containing block.
     // E94-M6: a fixed box's containing block is the viewport (`vh` high), not
@@ -564,9 +579,9 @@ fn lay_out(
         height: vp.height,
     };
     let axes = grid::Axes::of(&boxtree::style_of(styled, &root));
-    let _ = layout_absolutes(
-        &mut root, (icb, axes), icb, None, styled, doc, measurer, images, &cache, &anchors,
-    );
+    let absolutes = block::Absolutes { viewport: icb, styled, doc, m: measurer, images, cache: &cache, anchors };
+    absolutes.run(&mut root, (icb, axes));
+    root.anchors = absolutes.anchors.state();
     fn drop_sources(b: &mut LayoutBox) {
         b.source = None;
         b.children.iter_mut().for_each(drop_sources);
@@ -576,31 +591,6 @@ fn lay_out(
         deco::insets(&mut root, styled, doc);
     }
     (root, cache.measures.into_inner())
-}
-
-/// E71-M1: recursively record each box whose style has an `anchor-name`,
-/// mapping the name → its border-box rect in page coordinates.
-fn collect_anchors(
-    b: &LayoutBox,
-    styled: &StyledTree,
-    out: &mut std::collections::HashMap<String, Rect>,
-) {
-    // E103-M4: a subtree taken from the frame before has no anchor.
-    if b.settled {
-        return;
-    }
-    // Only genuine element boxes carry an `anchor-name`; line/anonymous/text
-    // boxes borrow the container's style ref and must be skipped (same filter
-    // `layout_absolutes` uses for positioning).
-    if block::is_positionable_kind(b) {
-        let style = boxtree::style_of(styled, b);
-        if let Some(name) = style.anchor.as_ref().and_then(|a| a.name.as_ref()) {
-            out.insert(name.clone(), b.dimensions.border_box());
-        }
-    }
-    for c in &b.children {
-        collect_anchors(c, styled, out);
-    }
 }
 
 /// Convenience wrapper using [`DefaultMeasurer`] and no images.
@@ -769,8 +759,8 @@ pub fn relayout(
         None => (build_box_tree(doc, styled, root_el, vp, &asked), None),
     };
     let (mut root, measures) = match from {
-        // Nothing to lay out again.
-        Some((prev, damaged)) if damaged.is_empty() && damage.nodes.is_empty() => (prev, measures),
+        // Nothing to lay out again. (E227-M5: a box may go with what is scrolled.)
+        Some((prev, damaged)) if damaged.is_empty() && damage.nodes.is_empty() && !prev.follows_scroll() => (prev, measures),
         // shortcut: the whole kept tree is cloned and the clones of the
         // boxes taken from `prev` are dropped (the clone alone is 0.3 ms of
         // a 1.6 ms partial layout on the Wikipedia copy); upgrade by cloning
@@ -3118,7 +3108,7 @@ mod tests {
 
     #[test]
     fn position_area_top_center() {
-        // above the anchor, horizontally aligned to anchor left (MVP center).
+        // above the anchor, in the middle of it.
         let (doc, t) = build(
             "<html><body>\
              <div id='a'>a</div>\
@@ -3135,13 +3125,13 @@ mod tests {
         let ab = a.dimensions.border_box();
         let tb = tip.dimensions.border_box();
         assert_eq!(tb.y + tb.height, ab.y); // box bottom == anchor top (above)
-        assert_eq!(tb.x, ab.x); // MVP center: aligned to anchor left
+        assert_eq!(tb.x + tb.width / 2.0, ab.x + ab.width / 2.0);
     }
 
     #[test]
     fn position_area_left_single() {
         // single keyword `left`: box to the left (right edge at anchor left),
-        // row defaults to center (top == anchor top MVP).
+        // the other axis is `span-all`: around the middle of the anchor.
         let (doc, t) = build(
             "<html><body>\
              <div id='a'>a</div>\
@@ -3158,7 +3148,7 @@ mod tests {
         let ab = a.dimensions.border_box();
         let tb = tip.dimensions.border_box();
         assert_eq!(tb.x + tb.width, ab.x); // box right edge == anchor left
-        assert_eq!(tb.y, ab.y); // center row MVP: top == anchor top
+        assert_eq!(tb.y + tb.height / 2.0, ab.y + ab.height / 2.0);
     }
 
     // --- E71-M3: anchor-size() / position-try flip ---
@@ -3226,15 +3216,16 @@ mod tests {
         assert_eq!(tb.y, ab.y + ab.height);
         assert!(tb.y >= 0.0);
 
-        // Without position-try, the box stays above and overflows (top < 0).
+        // Without position-try, it stays in the containing block and covers the anchor
+        // (CSS Align 3 §4.4.1).
         let (doc0, t0) = build(html, css_noflip);
         let root0 = layout(&doc0, &t0, 320.0, &DefaultMeasurer, &NoImages);
         let a0 = box_for(&root0, find_id(&doc0, "a")).unwrap();
         let tip0 = box_for(&root0, find_id(&doc0, "t")).unwrap();
         let ab0 = a0.dimensions.border_box();
         let tb0 = tip0.dimensions.border_box();
-        assert_eq!(tb0.y + tb0.height, ab0.y); // above anchor
-        assert!(tb0.y < 0.0); // overflows the top of the CB
+        assert_eq!(tb0.y, 0.0);
+        assert!(tb0.y + tb0.height > ab0.y);
     }
 
     #[test]

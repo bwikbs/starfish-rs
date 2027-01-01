@@ -654,13 +654,13 @@
   },
   {
     "kind": "testharness",
-    "ms": 1358,
+    "ms": 295,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "assert_equals: expected \"10px\" but got \"0px\"",
+        "message": null,
         "name": "absolute_computed_margins",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -1148,13 +1148,13 @@
   },
   {
     "kind": "testharness",
-    "ms": 522,
-    "outcome": "fail",
+    "ms": 245,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: Invalid gCS($(\"body > span > span\"))['left']; expected \"0px\" but got \"auto\"",
+        "message": null,
         "name": "Position absolute getComputedStyle left (for display: grid)",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/cssom/getComputedStyle-insets-grid.html"

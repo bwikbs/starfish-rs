@@ -272,7 +272,7 @@ fn turned_tree(page: &StyledTree, doc: &Document, to: Frame) -> StyledTree {
     page.map_styles(doc, |s| s.writing_mode.is_vertical(), |s| turned_style(s, to))
 }
 
-fn turned_style(s: &ComputedStyle, to: Frame) -> ComputedStyle {
+pub(crate) fn turned_style(s: &ComputedStyle, to: Frame) -> ComputedStyle {
     let mut t = s.clone();
     let turn = |l: [&Length; 4]| to.sides().map(|i| l[i].clone());
     [t.margin_top, t.margin_right, t.margin_bottom, t.margin_left] =

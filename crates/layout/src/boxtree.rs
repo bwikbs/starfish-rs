@@ -385,9 +385,32 @@ pub struct LayoutBox {
     /// anything outside it (set by `layout_absolutes`, which then has
     /// nothing to do in it the next time).
     pub(crate) settled: bool,
+    /// E227-M2: see there.
+    pub(crate) anchored: Option<Box<crate::anchor::Anchored>>,
+    /// E227-M2: of an absolutely positioned box, how far its margin box is from the sides of its
+    /// containing block, as its insets have it where they are set.
+    pub(crate) insets: Option<Box<[f32; 4]>>,
+    /// E227-M5: on the root, whether a box asks for an anchor, and then whether where it is
+    /// depends on how something is scrolled.
+    pub(crate) anchors: Option<bool>,
 }
 
 impl LayoutBox {
+    /// E227-M2: see there.
+    pub fn anchored(&self) -> Option<&crate::anchor::Anchored> {
+        self.anchored.as_deref()
+    }
+
+    /// E227-M2: see the field.
+    pub fn insets(&self) -> Option<[f32; 4]> {
+        self.insets.as_deref().copied()
+    }
+
+    /// E227-M5: on the root, whether where a box is depends on how something is scrolled.
+    pub fn follows_scroll(&self) -> bool {
+        self.anchors == Some(true)
+    }
+
     /// E108-M7: the box its background and borders are painted on: without the
     /// captions of a table, from the middle of the legend of a fieldset.
     pub fn painted_dimensions(&self) -> Dimensions {
@@ -475,6 +498,9 @@ impl LayoutBox {
             flow: None,          // E103-M4
             flow_top: 0.0, // E133-M4
             settled: false,      // E103-M4
+            anchored: None,
+            insets: None,
+            anchors: None,
         }
     }
 
@@ -2228,6 +2254,9 @@ pub(crate) fn style_of<'a>(styled: &'a StyledTree, b: &LayoutBox) -> Cow<'a, Com
 
 /// The same with the margins that are trimmed.
 fn whole_style<'a>(styled: &'a StyledTree, b: &LayoutBox) -> Cow<'a, ComputedStyle> {
+    if let Some(a) = &b.anchored {
+        return Cow::Owned((*a.style).clone()); // E227-M2
+    }
     match &b.style {
         BoxStyleRef::Node(id) if b.missing.is_some() => {
             let of = |s: &ComputedStyle| b.missing.map(|m| m.style(s, !b.children.is_empty()));

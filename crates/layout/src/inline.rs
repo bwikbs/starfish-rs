@@ -638,7 +638,8 @@ fn collect_inline_box(c: &mut Collector, ib: &LayoutBox) {
         // E116-M3: its outline is drawn around its fragments.
         || (!style.outline.style.is_none() && style.outline.width > 0.0)
         // E108-M7: the boxes in it are placed against it; E108-M6: `pin` moves it.
-        || matches!(style.position, Position::Relative | Position::Sticky);
+        || matches!(style.position, Position::Relative | Position::Sticky)
+        || style.anchor.as_ref().is_some_and(|a| !a.names.is_empty()); // E227-M2
     if !(visible || left != 0.0 || right != 0.0) {
         collect_items(c, ib);
         return;
@@ -901,8 +902,11 @@ fn nest_inline_decos(
             !own_edge
         });
         let inner = nest_inline_decos(run, depth + 1, decos, line_y, deco_ys, (styled, doc), m, cbw);
+        // (A box that is out of flow does not make it larger, but there is one around that.)
+        let flows = inner.iter().any(|k| !k.oof_on_line);
         let extent = inner
             .iter()
+            .filter(|k| !flows || !k.oof_on_line)
             .map(|k| (k.dimensions.margin_box(), k.space.map_or(0.0, |s| s.1)))
             .fold(None, |acc, (r, space)| {
                 let (lo, hi) = acc.unwrap_or((r.x - space, r.x + r.width));

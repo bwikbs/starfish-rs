@@ -8,7 +8,7 @@ use boa_engine::property::Attribute;
 use boa_engine::object::builtins::JsArray;
 use boa_engine::{js_string, Context, JsResult, JsString, JsValue};
 use starfish_style::serialize::{self, Used};
-use starfish_style::{ComputedStyle, Display, Float, Position, PseudoElement};
+use starfish_style::{ComputedStyle, Display, Float, Length, Position, PseudoElement};
 
 use super::{DomState, NodeHandle};
 
@@ -123,11 +123,26 @@ fn value_in_page(el: &NodeHandle, pseudo: Option<PseudoElement>, name: &str, ctx
     let Some((style, auto_min)) = style_of(el, pseudo.clone(), ctx) else {
         return Ok(JsValue::undefined());
     };
+    // E227-M2: what an anchor makes of it.
+    let asks = ["top", "right", "bottom", "left", "inset", "width", "height", "size", "margin", "-self"].iter().any(|k| name.contains(k));
+    // (And where a box is that is absolutely positioned: CSSOM 1 §9.)
+    let insets = match name {
+        "top" => &[&style.top][..],
+        "right" => &[&style.right],
+        "bottom" => &[&style.bottom],
+        "left" => &[&style.left],
+        n if n.starts_with("inset") => &[&style.top, &style.right, &style.bottom, &style.left],
+        _ => &[],
+    };
+    let absolute_box = matches!(style.position, Position::Absolute | Position::Fixed);
+    let asks = asks && style.asks_anchor() || absolute_box && !insets.iter().all(|l| matches!(l, Length::Px(_)));
+    let placed = if asks { super::geometry::placed_style(ctx, el.id, pseudo.clone())? } else { None };
+    let (style, inset) = placed.map_or((style.clone(), None), |(s, inset)| (s.unwrap_or(style.clone()), Some(inset)));
     // Only the sizes need a layout.
     let sized = ["width", "height", "size", "margin", "padding", "transform", "origin"].iter().any(|k| name.contains(k));
     let used = match sized && pseudo.is_none() {
         true => super::geometry::used_box(ctx, el.id)?.map(|u| Used { auto_min, ..u }),
-        false => None,
+        false => inset.map(|inset| Used { inset: Some(inset), ..Used::default() }),
     };
     // E201-M1: the tracks of a grid are those it has.
     let grid = matches!(style.display, starfish_style::Display::Grid | starfish_style::Display::InlineGrid);

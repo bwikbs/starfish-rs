@@ -71,6 +71,7 @@ fn has_percent(n: &Node) -> bool {
         Node::Num(_, u) => u == "%",
         Node::Sum(ts) | Node::Product(ts) | Node::Fn(_, ts) => ts.iter().any(has_percent),
         Node::Invert(x) => has_percent(x),
+        Node::Anchor(_) => false,
     }
 }
 
@@ -111,6 +112,8 @@ enum Node {
     Invert(Box<Node>),
     /// `min` / `max` / `clamp` and their arguments.
     Fn(&'static str, Vec<Node>),
+    /// E227-M1: an `anchor()` or `anchor-size()`, a length.
+    Anchor(String),
 }
 
 /// The canonical unit and the factor to it, of a known unit.
@@ -158,6 +161,7 @@ pub fn media_px(name: &str, args: &str, width: Option<f32>) -> Option<f32> {
             },
             Node::Product(ts) => all(ts)?.into_iter().fold((1.0, 0), |p, t| (p.0 * t.0, p.1 + t.1)),
             Node::Invert(x) => value(x, width).map(|(v, p)| (1.0 / v, -p))?,
+            Node::Anchor(_) => return None,
             Node::Sum(ts) | Node::Fn(_, ts) => {
                 let ts = all(ts)?;
                 let (first, power) = ts[0];
@@ -304,6 +308,11 @@ impl<'a> Parser<'a> {
                     self.at += 1;
                 }
                 let name = self.src[start..self.at].to_ascii_lowercase();
+                if matches!(&*name, "anchor" | "anchor-size") && self.s.get(self.at) == Some(&b'(') {
+                    let close = matching(self.src, self.at)? + 1;
+                    self.at = close;
+                    return Some(Node::Anchor(crate::AnchorFn::parse(&self.src[start..close])?.to_string()));
+                }
                 let Some(name) = ["calc", "min", "max", "clamp"].into_iter().find(|n| *n == name) else {
                     self.unknown.set(true);
                     return None;
@@ -375,6 +384,7 @@ fn negate(n: Node) -> Node {
 fn type_of(n: &Node) -> Option<&'static str> {
     match n {
         Node::Num(_, u) => Some(kind(u)),
+        Node::Anchor(_) => Some("length"),
         Node::Sum(ts) | Node::Fn(_, ts) => {
             let mut k = type_of(ts.first()?)?;
             for t in &ts[1..] {
@@ -410,7 +420,7 @@ fn simplify(n: Node) -> Option<Node> {
 
 fn simp(n: Node) -> Node {
     match n {
-        Node::Num(..) => n,
+        Node::Num(..) | Node::Anchor(_) => n,
         Node::Sum(ts) => {
             let mut out: Vec<Node> = Vec::new();
             for t in ts.into_iter().map(simp) {
@@ -499,7 +509,7 @@ fn num(v: f64) -> String {
 /// The serialization of a top-level math function (§10.13).
 fn top(n: &Node) -> String {
     match n {
-        Node::Fn(..) => inner(n),
+        Node::Fn(..) | Node::Anchor(_) => inner(n),
         _ => format!("calc({})", inner(n)),
     }
 }
@@ -551,6 +561,7 @@ fn inner(n: &Node) -> String {
             out
         }
         Node::Invert(x) => format!("1 / {}", inner(x)),
+        Node::Anchor(text) => text.clone(),
         Node::Fn(name, args) => format!("{name}({})", args.iter().map(inner).collect::<Vec<_>>().join(", ")),
     }
 }

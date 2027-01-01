@@ -32,6 +32,10 @@ pub enum ContainerCondition {
     Scroll(ContainerFeature),
     /// `scroll-state(…)`, as `StyleFunction`.
     ScrollFunction(Box<ContainerCondition>),
+    /// E227-M6: `(fallback: flip-block)` in an `anchored()`.
+    Anchored(ContainerFeature),
+    /// `anchored(…)`, as `StyleFunction`.
+    AnchoredFunction(Box<ContainerCondition>),
     /// What is not known, as it is written: nothing it is in ever holds.
     Unknown(String),
 }
@@ -61,6 +65,7 @@ enum In {
     Prelude,
     Style,
     ScrollState,
+    Anchored,
 }
 
 /// More parentheses in each other than any page has.
@@ -199,6 +204,7 @@ fn block(name: &str, inner: &str, all: &str, within: In, deep: u32) -> Container
         In::Prelude => size_feature(inner).map(ContainerCondition::Size),
         In::Style => style_feature(inner).map(ContainerCondition::Style),
         In::ScrollState => scroll_feature(inner).map(ContainerCondition::Scroll),
+        In::Anchored => anchored_feature(inner).map(ContainerCondition::Anchored),
     };
     if name.is_empty() {
         let group = |c| ContainerCondition::Group(Box::new(c));
@@ -207,6 +213,7 @@ fn block(name: &str, inner: &str, all: &str, within: In, deep: u32) -> Container
     let (function, inside): (fn(_) -> _, _) = match name.to_ascii_lowercase().as_str() {
         "style" => (ContainerCondition::StyleFunction, In::Style),
         "scroll-state" => (ContainerCondition::ScrollFunction, In::ScrollState),
+        "anchored" => (ContainerCondition::AnchoredFunction, In::Anchored),
         _ => return unknown(),
     };
     if within != In::Prelude {
@@ -312,6 +319,19 @@ fn scroll_feature(text: &str) -> Option<ContainerFeature> {
     known.then(|| ContainerFeature { terms: vec![name, value], ops: vec![Comparison::Is] })
 }
 
+/// E227-M6: which of its `position-try-fallbacks` a box is placed by (CSS Anchor Positioning 2
+/// §4.2). Whether the value is one is for who asks.
+fn anchored_feature(text: &str) -> Option<ContainerFeature> {
+    let (name, value) = declaration(text).map_or((text.trim(), None), |(n, v)| (n, Some(v)));
+    if !name.eq_ignore_ascii_case("fallback") || value == Some("") {
+        return None;
+    }
+    let word = |w: &str| if w.starts_with("--") { w.to_string() } else { w.to_ascii_lowercase() };
+    let value = value.map(|v| v.split_ascii_whitespace().map(word).collect::<Vec<_>>().join(" "));
+    let ops = value.iter().map(|_| Comparison::Is).collect();
+    Some(ContainerFeature { terms: std::iter::once("fallback".into()).chain(value).collect(), ops })
+}
+
 fn style_feature(text: &str) -> Option<ContainerFeature> {
     let custom = |name: &str| {
         name.starts_with("--") && matches!(&crate::parse_component_values(name)[..], [Component::Keyword(_)])
@@ -357,7 +377,7 @@ impl fmt::Display for ContainerCondition {
             ContainerCondition::All(all) => list(f, all, " and "),
             ContainerCondition::Any(all) => list(f, all, " or "),
             ContainerCondition::Group(c) => write!(f, "({c})"),
-            ContainerCondition::Size(x) | ContainerCondition::Style(x) | ContainerCondition::Scroll(x) => write!(f, "({x})"),
+            ContainerCondition::Size(x) | ContainerCondition::Style(x) | ContainerCondition::Scroll(x) | ContainerCondition::Anchored(x) => write!(f, "({x})"),
             ContainerCondition::StyleFunction(c) => match &**c {
                 ContainerCondition::Style(x) => write!(f, "style({x})"),
                 c => write!(f, "style({c})"),
@@ -365,6 +385,10 @@ impl fmt::Display for ContainerCondition {
             ContainerCondition::ScrollFunction(c) => match &**c {
                 ContainerCondition::Scroll(x) => write!(f, "scroll-state({x})"),
                 c => write!(f, "scroll-state({c})"),
+            },
+            ContainerCondition::AnchoredFunction(c) => match &**c {
+                ContainerCondition::Anchored(x) => write!(f, "anchored({x})"),
+                c => write!(f, "anchored({c})"),
             },
             ContainerCondition::Unknown(text) => f.write_str(text),
         }
@@ -399,6 +423,7 @@ mod tests {
             ("foo( x )", "foo( x )"),
             ("SCROLL-state( STUCK:Top )", "scroll-state(stuck: top)"),
             ("scroll-state((scrolled)or (not (scrollable:x)))", "scroll-state((scrolled) or (not (scrollable: x)))"),
+            ("anchoRed( (fallback:flip-X  --B)or (FALLBACK))", "anchored((fallback: flip-x --B) or (fallback))"),
         ] {
             assert_eq!(shown(text).as_deref(), Some(to), "{text}");
         }
@@ -418,7 +443,7 @@ mod tests {
             "(1px : width : 2px)", "style(a: b)", "style(style(--a: b))", "style(--a: b;)", "style(< 1px)", "()",
             "(stuck: top)", "scroll-state(stuck: x)", "scroll-state(scrollable: )", "scroll-state(style(--a))",
             "style(scroll-state(stuck))", "scroll-state (stuck)", "scroll-state(snapped: top)",
-            "scroll-state(scrolled: both)",
+            "scroll-state(scrolled: both)", "anchored(fallback: )", "anchored(fallback < none)", "(fallback)",
         ] {
             assert!(!known(text), "{text}");
         }
