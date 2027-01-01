@@ -7265,6 +7265,29 @@ mod tests {
     }
 
     #[test]
+    fn text_box_trim_takes_off_the_first_and_the_last_line() {
+        // E219-M2: a line of 20px around 8px over and 2px under the baseline.
+        let height = |css: &str, html: &str| {
+            let (doc, t) = build(
+                &format!("<html><body><div id='c'>{html}</div></body></html>"),
+                &format!("body{{margin:0}} div{{font-size:10px;line-height:20px}} #c{{{css}}} .p{{padding-top:5px}}"),
+            );
+            let root = layout(&doc, &t, 800.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+            box_for(&root, find_id(&doc, "c")).unwrap().dimensions.content.height
+        };
+        let two = "<div>a<br>b</div>";
+        assert_eq!(height("text-box:trim-start", two), 35.0);
+        assert_eq!(height("text-box:trim-both", two), 30.0);
+        assert_eq!(height("text-box:ex alphabetic", "a<br>b"), 25.0);
+        // Not past a padding, nor in the second box.
+        assert_eq!(height("text-box:trim-both", "<div class='p'>a</div>"), 20.0);
+        assert_eq!(height("text-box:trim-start", "<div></div><div>a</div>"), 20.0);
+        // In each of the columns.
+        assert_eq!(height("text-box:trim-both;columns:2", "a<br>b<br>c<br>d"), 30.0);
+        assert_eq!(height("text-box:trim-both;line-clamp:auto;max-height:30px", "a<br>b<br>c"), 30.0);
+    }
+
+    #[test]
     fn line_clamp_cuts_where_the_height_ends() {
         // E218-M2: what fits with all that is below the line in the boxes around it.
         let clamped = |css: &str, html: &str| {

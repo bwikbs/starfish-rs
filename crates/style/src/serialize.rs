@@ -977,6 +977,8 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "container-name" => c.container_name.clone().unwrap_or_else(|| "none".into()),
         "shape-margin" => length_pct(&c.shape_margin),
         "initial-letter" => c.initial_letter.map_or("normal".into(), num),
+        // E219-M1
+        "text-box" | "text-box-trim" | "text-box-edge" => crate::text_box::text(name, (c.text_box_trim, c.text_box_edge)),
         // E218-M1
         "max-lines" | "block-ellipsis" | "continue" => c.line_clamp.get(name),
         "line-clamp" | "-webkit-line-clamp" => crate::clamp::shorthand(name, &|n| c.line_clamp.get(n)),

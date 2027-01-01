@@ -940,6 +940,14 @@ fn nest_inline_decos(
             width: hi - lo,
             height: lm.ascent + lm.descent,
         };
+        // E219-M3: `text-box-trim` makes it end at the `text-box-edge`.
+        let trim = st.text_box_trim;
+        if trim.start || trim.end {
+            let ((over, under), lm) = (text_edges(&st, m), style_line_metrics(&st, m));
+            let down = if trim.start { lm.ascent - over } else { 0.0 };
+            let up = if trim.end { lm.descent - under } else { 0.0 };
+            (d.content.y, d.content.height) = (d.content.y + down, d.content.height - down - up);
+        }
         d.padding.top = px(&st.padding_top);
         d.padding.bottom = px(&st.padding_bottom);
         d.border.top = st.border_top_width;
@@ -2122,6 +2130,29 @@ pub(crate) fn layout_inline(
             };
             [run, space_of_item(i)].into_iter().flatten().any(|r| lets_wrap(lookup_style(r, styled, &container_style)))
         });
+    // E219-M2: the height, the baseline and the inline boxes of a line. `text-box-trim` makes
+    // the first one begin further down: what is over that sticks out of it.
+    let trims = crate::block::join_trim(b.trim, &container_style);
+    let raise = |line: &mut [PlacedItem], baseline: &mut f32, deco_ys: &mut [f32], up: f32| {
+        *baseline -= up;
+        deco_ys.iter_mut().for_each(|y| *y -= up);
+        for item in line {
+            let (PlacedItem::Word { y, .. } | PlacedItem::Atomic { y, .. }) = item;
+            *y -= up;
+        }
+    };
+    let line_of = |line: &mut [PlacedItem], atomics: &[LayoutBox], breaks: bool, first: bool| {
+        let (mut height, mut baseline, mut deco_ys) = aligner.line(line, atomics, &decos, breaks, list_item);
+        if first && trims.start && height > 0.0 {
+            let up = aligner.trim(height, baseline).0;
+            height -= up;
+            // (Lines of `vertical-lr` are turned over later.)
+            if !aligner.mirrored {
+                raise(line, &mut baseline, &mut deco_ys, up);
+            }
+        }
+        (height, baseline, deco_ys)
+    };
     // E22-M1 line-breaking controls.
     let word_break = container_style.word_break;
     let block_feats = container_style.effective_font_features();
@@ -2288,7 +2319,7 @@ pub(crate) fn layout_inline(
                     *x = right;
                 }
             }
-            let (height, baseline, deco_ys) = aligner.line(&mut items, atomics, &decos, forced_end, list_item);
+            let (height, baseline, deco_ys) = line_of(&mut items, atomics, forced_end, lines.is_empty());
             from.resize(items.len(), at.get());
             lines.push(Line {
                 items,
@@ -2975,6 +3006,14 @@ pub(crate) fn layout_inline(
     // around the floats placed so far; the lines after it wrap around it.
     // E108-M7: one too wide for what is left beside the content before it goes
     // below that line.
+    // E219-M2: one on the first line is as high as that would begin, one after the last line
+    // where that ends now.
+    let on_line = |i: &CollectedItem| !matches!(i, CollectedItem::Atomic { atom, .. } if atomics[*atom].oof_on_line);
+    let root = &aligner.root.extents;
+    let up = match root.first().filter(|_| trims.start && items.iter().any(on_line)) {
+        Some((_, top, bottom)) => aligner.trim(bottom - top, -top).0,
+        None => 0.0,
+    };
     for i in 0..atomics.len() {
         let st = style_of(styled, &atomics[i]);
         if !atomics[i].oof_on_line || st.float == starfish_style::Float::None {
@@ -2983,12 +3022,18 @@ pub(crate) fn layout_inline(
         let first = matches!(items.first(), Some(CollectedItem::Atomic { atom, .. }) if *atom == i);
         // The top of its line, what is left there, the line's bottom.
         let (y, room, below) = if first {
-            (0.0, f32::INFINITY, 0.0)
+            (0.0 - up, f32::INFINITY, 0.0)
         } else {
             let on = |it: &PlacedItem| matches!(it, PlacedItem::Atomic { atom, .. } if *atom == i);
             let (lines, _) = fit_lines(floats, &atomics, &items);
-            let found = lines.iter().find_map(|l| Some((l, l.items.iter().position(on)?)));
-            found.map_or((0.0, f32::INFINITY, 0.0), |(l, at)| {
+            let found = lines.iter().enumerate().find_map(|(n, l)| Some((n, l, l.items.iter().position(on)?)));
+            let last = lines.iter().rposition(|l| l.height > 0.0).filter(|_| trims.end);
+            found.map_or((0.0, f32::INFINITY, 0.0), |(n, l, at)| {
+                let trimmed = match last {
+                    Some(last) if n > last => aligner.trim(lines[last].height, lines[last].baseline).1,
+                    _ if n == 0 => up,
+                    _ => 0.0,
+                };
                 let used = l.items[..at].iter().map(|i| i.right_edge() - l.start).fold(0.0, f32::max);
                 // E133-M5: what the text after it may not break from counts, too.
                 let here = |c: &CollectedItem| {
@@ -2996,7 +3041,7 @@ pub(crate) fn layout_inline(
                 };
                 let after = items.iter().position(here).map_or(0.0, |at| stuck[at]);
                 let room = if used > 0.0 { l.avail - used - after } else { f32::INFINITY };
-                (l.y, room, l.y + l.height)
+                (l.y - trimmed, room, l.y + l.height)
             })
         };
         let before = floats.len();
@@ -3049,6 +3094,7 @@ pub(crate) fn layout_inline(
         for l in lines.drain(keep.min(lines.len())..) {
             boxes.extend(l.items.into_iter().zip(l.from).filter(|i| out_of_flow(&i.0)));
         }
+        let only = lines.len() == 1;
         let Some(l) = lines.last_mut() else {
             // Nothing is left but what is not on the line.
             if !boxes.is_empty() {
@@ -3133,7 +3179,7 @@ pub(crate) fn layout_inline(
                 half: false,
                 space_from: None,
             });
-            (l.height, l.baseline, l.deco_ys) = aligner.line(&mut l.items, &atomics, &decos, false, list_item);
+            (l.height, l.baseline, l.deco_ys) = line_of(&mut l.items, &atomics, false, only);
         }
         for (i, n) in boxes {
             l.items.push(i);
@@ -3274,6 +3320,17 @@ pub(crate) fn layout_inline(
     }
     if !balanced {
         (lines, line_y) = cut(lines, line_y);
+    }
+    // E219-M2: what is under the last line goes up by what is trimmed of it.
+    if let Some(i) = lines.iter().rposition(|l| l.height > 0.0).filter(|_| trims.end) {
+        let l = &mut lines[i];
+        let down = aligner.trim(l.height, l.baseline).1;
+        l.height -= down;
+        if aligner.mirrored {
+            raise(&mut l.items, &mut l.baseline, &mut l.deco_ys, down);
+        }
+        line_y -= down;
+        lines[i + 1..].iter_mut().for_each(|l| l.y -= down);
     }
     let cut_off = all_lines > keep;
     // A float after the clamp point is not seen, nor is another box whose containing block is
@@ -3436,6 +3493,10 @@ pub(crate) fn layout_inline(
         after_break = forced_end;
         lb.lead = lead - hang + indent;
         lb.baseline = baseline;
+        lb.trim_cut = b.trim_cut;
+        if cache.clamps.get() > 0 || b.trim_cut != Default::default() {
+            lb.spare = aligner.trim(line_height, baseline);
+        }
         lb.dimensions.content = Rect {
             x: origin.x + l_start,
             y: origin.y + l_y,
@@ -4049,6 +4110,14 @@ impl<'a> Aligner<'a> {
         }
     }
 
+    /// E219-M2: how much is trimmed of a line at its top and at its bottom.
+    fn trim(&self, height: f32, baseline: f32) -> (f32, f32) {
+        let (over, under) = text_edges(self.style, self.m);
+        let (top, bottom) = (baseline - over, height - baseline - under);
+        // (Lines of `vertical-lr` have what is under the text at their start.)
+        if self.mirrored { (bottom, top) } else { (top, bottom) }
+    }
+
     /// Set the `y` of each item. Returns the line's height, its baseline and
     /// the top of each inline box of `decos`.
     fn line(
@@ -4209,6 +4278,21 @@ pub(crate) fn style_line_metrics(style: &ComputedStyle, m: &dyn TextMeasurer) ->
     let mut lm = m.line_metrics(&font_query(style, &style.effective_font_features()));
     centre(&mut lm, style);
     lm
+}
+
+/// E219-M2: how far over and under the baseline of its lines the `text-box-edge` of `style` is.
+fn text_edges(style: &ComputedStyle, m: &dyn TextMeasurer) -> (f32, f32) {
+    use starfish_style::text_box::TextEdge;
+    let own = m.line_metrics(&font_query(style, &style.effective_font_features()));
+    let lm = style_line_metrics(style, m);
+    let down = own.ascent - lm.ascent; // that of the letters, in vertical lines
+    let (over, under) = style.text_box_edge.unwrap_or((TextEdge::Text, TextEdge::Text));
+    let over = match over {
+        TextEdge::Cap => own.cap_height - down,
+        TextEdge::Ex => own.x_height - down,
+        _ => lm.ascent,
+    };
+    (over, if under == TextEdge::Alphabetic { down } else { lm.descent })
 }
 
 fn centre(lm: &mut LineMetrics, style: &ComputedStyle) {

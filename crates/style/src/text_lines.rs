@@ -26,6 +26,9 @@ pub fn specified(prop: &str, value: &str) -> Option<Option<String>> {
     if let Some(v) = crate::clamp::specified(prop, value) {
         return Some(v);
     }
+    if let Some(v) = crate::text_box::specified(prop, value) {
+        return Some(v); // E219-M1
+    }
     let lower = value.to_ascii_lowercase();
     let words = &split_ws_top(&lower)[..];
     let one = |of: &[&str]| matches!(words, [w] if of.contains(w)).then(|| lower.trim().to_string());

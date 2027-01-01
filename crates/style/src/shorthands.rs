@@ -61,6 +61,7 @@ pub fn longhands(name: &str) -> Option<&'static [&'static str]> {
         "row-rule-inset-end" => names!["row-rule-inset-cap-end", "row-rule-inset-junction-end"],
         "rule-inset-end" => names!["column-rule-inset-cap-end", "column-rule-inset-junction-end", "row-rule-inset-cap-end", "row-rule-inset-junction-end"],
         "line-clamp" | "-webkit-line-clamp" => &crate::clamp::LONGHANDS, // E218-M1
+        "text-box" => &crate::text_box::LONGHANDS, // E219-M1
         "columns" => names!["column-width", "column-count", "column-height", "column-wrap"],
         "flex" => names!["flex-grow", "flex-shrink", "flex-basis"],
         "flex-flow" => names!["flex-direction", "flex-wrap"],
@@ -140,7 +141,7 @@ pub(crate) fn columns(get: &dyn Fn(&str) -> String) -> String {
 const ALL: &[&str] = &[
     "margin", "padding", "inset", "scroll-margin", "scroll-padding", "border-width", "border-style", "border-color",
     "border-top", "border-right", "border-bottom", "border-left", "border", "border-radius", "outline", "column-rule", "row-rule", "rule", "rule-width", "rule-style", "rule-color", "rule-break", "rule-visibility-items", "column-rule-inset", "row-rule-inset", "rule-inset", "column-rule-inset-cap", "row-rule-inset-cap", "rule-inset-cap", "column-rule-inset-junction", "row-rule-inset-junction", "rule-inset-junction", "column-rule-inset-start", "row-rule-inset-start", "rule-inset-start", "column-rule-inset-end", "row-rule-inset-end", "rule-inset-end",
-    "columns", "line-clamp", "flex", "flex-flow", "gap", "place-content", "place-items", "place-self", "overflow", "list-style",
+    "columns", "line-clamp", "text-box", "flex", "flex-flow", "gap", "place-content", "place-items", "place-self", "overflow", "list-style",
     "text-decoration", "background", "background-position", "transition", "animation", "grid", "grid-template", "grid-area", "grid-row",
     "grid-column", "font", "margin-block", "margin-inline", "padding-block", "padding-inline", "inset-block", "inset-inline",
 ];
@@ -334,6 +335,7 @@ fn split(name: &str, value: &str) -> Option<Vec<(&'static str, String)>> {
             all((0..4).map(|i| if corner(&h, i) == corner(&vv, i) { corner(&h, i) } else { format!("{} {}", corner(&h, i), corner(&vv, i)) }).collect())
         }
         "line-clamp" | "-webkit-line-clamp" => all(crate::clamp::expand(name, v)?),
+        "text-box" => all(crate::text_box::expand(v)?),
         "columns" => {
             let (v, height) = v.split_once('/').map_or((v, "auto"), |(v, h)| (v, h.trim()));
             let t = split_ws_top(v);
@@ -680,6 +682,7 @@ pub fn specified(name: &str, get: &dyn Fn(&str) -> String) -> Option<String> {
             if kept.is_empty() { "row".into() } else { kept.join(" ") }
         }
         "line-clamp" | "-webkit-line-clamp" => crate::clamp::shorthand(name, get),
+        "text-box" => crate::text_box::shorthand(get),
         "columns" => columns(get),
         "border-radius" => {
             let corners: Vec<(String, String)> = names.iter().map(|n| {

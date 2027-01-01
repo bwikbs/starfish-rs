@@ -17,8 +17,9 @@ use crate::shape::Outline;
 use crate::grid::Axes;
 use crate::inline::{align_fraction, layout_inline, slack, translate_box};
 use crate::intrinsic::{content_widths, edge_base};
-use crate::margins::{independent, leading, Collapse, Strut};
+use crate::margins::{independent, leading, takes_a_line, Collapse, Strut};
 use crate::measure::{ImageSource, TextMeasurer};
+use starfish_style::text_box::TextBoxTrim;
 use starfish_style::{AlignItems, AlignSelf, Float, JustifyContent, StyledTree};
 use std::borrow::Cow;
 
@@ -1355,6 +1356,7 @@ pub(crate) fn layout_block_children(
     let mut prevs = reuse.and_then(|r| r.children_of(b, self_style));
     // Take the children out so we can index `styled`/`floats` mutably alongside.
     let mut children = std::mem::take(&mut b.children);
+    trim_children(b, self_style, &mut children, (styled, doc));
     let rtl = self_style.direction == Direction::Rtl;
     for child in &mut children {
         let cstyle = style_of(styled, child);
@@ -1493,6 +1495,7 @@ pub(crate) fn layout_block_children(
                     && p.flow.is_some()
                     && p.settled
                     && p.cb_height == child.cb_height
+                    && p.trim == child.trim // E219-M2
                     && p.collapse.map(|c| c.top) == child.collapse.map(|c| c.top) =>
             {
                 *child = p;
@@ -1545,6 +1548,62 @@ pub(crate) fn layout_block_children(
         _ => y + pending.sum(),
     };
     b.dimensions.content.height = enclosed(cut, child_floats, height.max(0.0));
+}
+
+/// E219-M2: say which of the `children` of a block `b` have the lines that its `text-box-trim`,
+/// or that of those around it, is for (CSS Inline 3 §5.2): the first and the last one in the
+/// flow.
+fn trim_children(b: &LayoutBox, style: &ComputedStyle, children: &mut [LayoutBox], (styled, doc): (&StyledTree, &Document)) {
+    let trim = join_trim(b.trim, style);
+    // (What an inline box split around a block leaves of itself may have no line, and a `<br>`
+    // that clears is behind its own.)
+    let flows = |c: &LayoutBox| match c.kind {
+        BoxKind::AnonymousBlock => c.children.iter().any(|k| takes_a_line(k, styled) || k.kind == BoxKind::InlineBox && k.split_edges == (false, false)),
+        _ => is_normal_flow(&style_of(styled, c)) && (!c.children.is_empty() || doc.tag_name(c.style.node()) != Some("br")),
+    };
+    let (first, last) = match trim.start || trim.end {
+        true => (children.iter().position(flows), children.iter().rposition(flows)),
+        false => (None, None),
+    };
+    for (i, c) in children.iter_mut().enumerate() {
+        let here = TextBoxTrim { start: trim.start && first == Some(i), end: trim.end && last == Some(i) };
+        pass_trim(c, here, b.trim_cut, styled);
+    }
+}
+
+/// `trim` is for the lines of the block `c`, but for a side with a border or padding, and `cut`
+/// for those at the ends of columns.
+pub(crate) fn pass_trim(c: &mut LayoutBox, trim: TextBoxTrim, cut: TextBoxTrim, styled: &StyledTree) {
+    (c.trim, c.trim_cut) = Default::default();
+    if [trim, cut] == [TextBoxTrim::default(); 2] {
+        return;
+    }
+    let s = style_of(styled, c);
+    if !is_normal_flow(&s) {
+        return;
+    }
+    let own = s.text_box_trim;
+    let blocks = matches!(s.display, Display::Block | Display::FlowRoot) || c.kind == BoxKind::AnonymousBlock;
+    let open = |border: f32, padding: &Length| blocks && border == 0.0 && resolve_or_zero(padding, 1.0) == 0.0;
+    // E219-M4: a box with a trim of its own has it where it starts and ends.
+    // shortcut: with `box-decoration-break: clone` it is for each column; upgrade with that.
+    let (trim, cut) = (
+        TextBoxTrim {
+            start: trim.start && open(s.border_top_width, &s.padding_top),
+            end: trim.end && open(s.border_bottom_width, &s.padding_bottom),
+        },
+        TextBoxTrim {
+            start: blocks && cut.start && !own.start,
+            end: blocks && cut.end && !own.end,
+        },
+    );
+    drop(s);
+    (c.trim, c.trim_cut) = (trim, cut);
+}
+
+pub(crate) fn join_trim(around: TextBoxTrim, style: &ComputedStyle) -> TextBoxTrim {
+    let own = style.text_box_trim;
+    TextBoxTrim { start: around.start || own.start, end: around.end || own.end }
 }
 
 /// E108-M7: a box that lays its content out on its own stays clear of the

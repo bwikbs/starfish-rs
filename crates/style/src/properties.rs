@@ -1221,6 +1221,17 @@ pub(crate) fn apply_declaration(
                 style.text_wrap = w;
             }
         }
+        // E219-M1
+        "text-box" | "text-box-trim" | "text-box-edge" => {
+            if let Some((trim, edge)) = crate::text_box::parse(&decl.name, comps) {
+                if decl.name != "text-box-edge" {
+                    style.text_box_trim = trim;
+                }
+                if decl.name != "text-box-trim" {
+                    style.text_box_edge = edge;
+                }
+            }
+        }
         "-webkit-line-clamp" | "line-clamp" | "max-lines" | "block-ellipsis" | "continue" => {
             style.line_clamp.set(&decl.name, comps);
         }
@@ -2632,6 +2643,9 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "line-height" => c!(line_height),
         "text-align" => c!(text_align),
         "text-align-last" => c!(text_align_last),
+        "text-box" => c!(text_box_trim, text_box_edge),
+        "text-box-trim" => c!(text_box_trim),
+        "text-box-edge" => c!(text_box_edge),
         "text-indent" => c!(text_indent, text_indent_on),
         "text-justify" => c!(text_justify),
         "font-family" => c!(font_family),

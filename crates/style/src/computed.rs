@@ -2499,6 +2499,9 @@ pub struct ComputedStyle {
     pub text_align: TextAlign,
     /// `text-align-last`; initial `None` (`auto`), INHERITED (E211-M2).
     pub text_align_last: Option<TextAlign>,
+    /// E219-M1: `text-box-trim`, NOT inherited, and `text-box-edge`, which is.
+    pub text_box_trim: crate::text_box::TextBoxTrim,
+    pub text_box_edge: crate::text_box::TextBoxEdge,
     /// `text-indent`; initial `Px(0)`, INHERITED (E22-M2). Applies to the first
     /// line; `%` resolves against the containing block's content width.
     pub text_indent: LengthPct,
@@ -2958,7 +2961,7 @@ pub const REFLOW_FIELDS: &[&str] = &[
     "margin_left", "padding_top", "padding_right", "padding_bottom", "padding_left",
     "border_top_width", "border_right_width", "border_bottom_width", "border_left_width",
     "border_style", "background_color", "background_layers", "object_fit", "object_position", "object_view_box",
-    "font_size", "font_size_absolute", "font_weight", "font_style", "line_height", "text_align", "text_align_last", "text_indent", "text_indent_on",
+    "font_size", "font_size_absolute", "font_weight", "font_style", "line_height", "text_align", "text_align_last", "text_box_trim", "text_box_edge", "text_indent", "text_indent_on",
     "text_justify", "font_family", "font_feature_settings", "font_kerning", "font_variant_caps",
     "font_variant_ligatures", "font_variant_numeric", "font_variation_settings",
     "letter_spacing", "word_spacing", "word_break", "line_break", "overflow_wrap", "tab_size", "hyphens", "hyphenate_character",
@@ -3096,6 +3099,8 @@ impl ComputedStyle {
                 "line_height" => self.line_height.clone_from(&old.line_height),
                 "text_align" => self.text_align.clone_from(&old.text_align),
                 "text_align_last" => self.text_align_last.clone_from(&old.text_align_last),
+                "text_box_trim" => self.text_box_trim = old.text_box_trim,
+                "text_box_edge" => self.text_box_edge = old.text_box_edge,
                 "text_indent" => self.text_indent.clone_from(&old.text_indent),
                 "text_indent_on" => self.text_indent_on.clone_from(&old.text_indent_on),
                 "text_justify" => self.text_justify.clone_from(&old.text_justify),
@@ -3619,6 +3624,8 @@ impl ComputedStyle {
             line_height: LineHeight::Normal,
             text_align: TextAlign::Start,
             text_align_last: None,
+            text_box_trim: Default::default(),
+            text_box_edge: None,
             text_indent: LengthPct::Px(0.0),
             text_indent_on: (false, false),
             text_justify: TextJustify::Auto,
@@ -3795,6 +3802,7 @@ impl ComputedStyle {
         child.line_height = self.line_height;
         child.text_align = self.text_align;
         child.text_align_last = self.text_align_last;
+        child.text_box_edge = self.text_box_edge;
         child.text_indent = self.text_indent;
         child.text_indent_on = self.text_indent_on;
         child.text_justify = self.text_justify;
