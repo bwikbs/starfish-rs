@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 372,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -54,7 +54,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -77,7 +77,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 346,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -90,7 +90,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -118,7 +118,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -146,7 +146,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -174,7 +174,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 371,
     "outcome": "pass",
     "subtests": [
       {
@@ -187,7 +187,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -225,7 +225,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -243,7 +243,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -261,7 +261,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 341,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -279,7 +279,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 257,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -297,7 +297,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 313,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -315,7 +315,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -333,7 +333,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -351,7 +351,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -374,7 +374,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 357,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -412,7 +412,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 402,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -425,7 +425,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -478,7 +478,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 266,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -526,7 +526,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 366,
+    "ms": 260,
     "outcome": "fail",
     "subtests": [
       {
@@ -539,7 +539,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4896,
+    "ms": 5390,
     "outcome": "pass",
     "subtests": [
       {
@@ -552,7 +552,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -575,7 +575,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 279,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -588,7 +588,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -606,7 +606,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -644,7 +644,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 535,
+    "ms": 386,
     "outcome": "pass",
     "subtests": [
       {
@@ -662,7 +662,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -675,7 +675,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 316,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -718,13 +718,13 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
-    "outcome": "fail",
+    "ms": 265,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: --value is blue before transition runs expected \"blue\" but got \"rgb(0, 0, 255)\"",
+        "message": null,
         "name": "Verify CSS variable value before transition",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -732,9 +732,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: --value is green after transition runs expected \"green\" but got \"rgb(0, 128, 0)\"",
+        "message": null,
         "name": "Verify CSS variable value after transition",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -746,13 +746,13 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
-    "outcome": "fail",
+    "ms": 255,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: --value is blue before transition runs expected \"blue\" but got \"rgb(0, 0, 255)\"",
+        "message": null,
         "name": "Verify CSS variable value before transition",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -760,9 +760,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: --value is green after transition runs expected \"green\" but got \"rgb(0, 128, 0)\"",
+        "message": null,
         "name": "Verify CSS variable value after transition",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -774,7 +774,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 286,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {

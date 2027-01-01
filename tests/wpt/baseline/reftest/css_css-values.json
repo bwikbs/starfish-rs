@@ -1,56 +1,56 @@
 [
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/angle-units-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/angle-units-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/angle-units-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/angle-units-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/angle-units-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/attr-color-invalid-cast.html"
   },
   {
     "kind": "reftest",
-    "ms": 275,
+    "ms": 345,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/attr-dynamic-marker-content.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/attr-length-invalid-cast.html"
@@ -64,217 +64,217 @@
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/attr-namespace-wildcard.html"
   },
   {
     "kind": "reftest",
-    "ms": 303,
+    "ms": 278,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/attr-pseudo-element-marker.html"
   },
   {
     "kind": "reftest",
-    "ms": 290,
+    "ms": 281,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/attr-pseudo-element-placeholder.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 105,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/attr-style-sharing-5.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-background-image-gradient-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-background-linear-gradient-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-background-position-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-background-size-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 75,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-ch-ex-lang.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 77,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-height-block-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 116,
+    "ms": 123,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-height-table-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 65,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-in-calc.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-in-counter-001.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-in-max.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-in-media-queries-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-in-media-queries-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-invalid-range-clamping.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-margin-block-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 84,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-max-height-block-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-max-width-block-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-min-height-block-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-min-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-min-width-block-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-min-width-block-intrinsic-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 76,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-offsets-absolute-bottom-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-offsets-absolute-left-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-offsets-absolute-right-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-offsets-absolute-top-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 100,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-offsets-relative-bottom-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-offsets-relative-left-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-offsets-relative-right-1.html"
@@ -288,224 +288,224 @@
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-padding-block-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-parenthesis-stack.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-rem-lang.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-rounding-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-rounding-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-rounding-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-size/calc-size-flex-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-size/calc-size-grid-repeat.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-size/calc-size-no-body-height-quirk-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-text-indent-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-text-indent-intrinsic-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-transform-origin-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-vertical-align-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-width-block-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 95,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-width-block-intrinsic-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-width-table-auto-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-width-table-fixed-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 424,
-    "outcome": "pass",
+    "ms": 282,
+    "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/calc-zero-percent-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/cap-unit-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/ch-unit-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/ch-unit-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/ch-unit-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/ch-unit-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/ch-unit-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/ch-unit-016.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/ch-unit-018.html"
   },
   {
     "kind": "reftest",
-    "ms": 75,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/ex-calc-expression-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/ex-unit-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/ex-unit-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/ex-unit-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/ic-unit-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/ic-unit-002.html"
@@ -519,154 +519,154 @@
   },
   {
     "kind": "reftest",
-    "ms": 135,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/ic-unit-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 119,
+    "ms": 115,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/ic-unit-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 127,
+    "ms": 117,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/ic-unit-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 114,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/ic-unit-013.html"
   },
   {
     "kind": "reftest",
-    "ms": 110,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/ic-unit-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/ic-unit-016.html"
   },
   {
     "kind": "reftest",
-    "ms": 384,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/inline-cache-base-uri-cssom.html"
   },
   {
     "kind": "reftest",
-    "ms": 347,
+    "ms": 407,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/inline-cache-base-uri.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/lh-unit-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/lh-unit-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/lh-unit-same-element-font-size-dependency.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/lh-unit-same-element-line-height-dependency.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/max-20-arguments.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/max-length-percent-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/min-length-percent-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/negative-calc-to-non-negative-integer.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/percentage-rem-low.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/q-unit-case-insensitivity-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/q-unit-case-insensitivity-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 259,
+    "ms": 278,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/rem-root-font-size-restyle-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/resolution-with-percentage-without-context.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/rlh-unit-001.html"
@@ -680,63 +680,63 @@
   },
   {
     "kind": "reftest",
-    "ms": 149,
+    "ms": 135,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/urls/cross-origin/url-image-cross-origin-use-credentials-negative.sub.html"
   },
   {
     "kind": "reftest",
-    "ms": 143,
+    "ms": 125,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/urls/cross-origin/url-image-set-cross-origin-anonymous-negative.sub.html"
   },
   {
     "kind": "reftest",
-    "ms": 491,
+    "ms": 384,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/urls/cross-origin/url-import-cross-origin-anonymous-negative.sub.html"
   },
   {
     "kind": "reftest",
-    "ms": 489,
+    "ms": 399,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/urls/cross-origin/url-import-cross-origin-use-credentials-negative.sub.html"
   },
   {
     "kind": "reftest",
-    "ms": 281,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/urls/cross-origin/url-svg-filter-cross-origin-anonymous-negative.sub.html"
   },
   {
     "kind": "reftest",
-    "ms": 439,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/urls/cross-origin/url-svg-filter-cross-origin-use-credentials-negative.sub.html"
   },
   {
     "kind": "reftest",
-    "ms": 141,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/urls/integrity/url-image-integrity-negative.sub.html"
   },
   {
     "kind": "reftest",
-    "ms": 332,
+    "ms": 323,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/urls/integrity/url-import-integrity-negative.sub.html"
   },
   {
     "kind": "reftest",
-    "ms": 405,
+    "ms": 292,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/urls/integrity/url-svg-filter-integrity-negative.sub.html"
@@ -750,133 +750,133 @@
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/vh-calc-support.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/vh-em-inherit.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/vh-inherit.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/vh-interpolate-pct.html"
   },
   {
     "kind": "reftest",
-    "ms": 75,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/vh-interpolate-px.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/vh-interpolate-vh.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 78,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/vh-support-margin.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/vh-support-transform-origin.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/vh-support-transform-translate.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/vh-support.html"
   },
   {
     "kind": "reftest",
-    "ms": 672,
+    "ms": 674,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/vh-update-and-transition-in-subframe.html"
   },
   {
     "kind": "reftest",
-    "ms": 75,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/vh-zero-support.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/viewport-unit-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 75,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/viewport-units-scrollbars-custom-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 301,
+    "ms": 327,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/viewport-units-scrollbars-dynamic-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/viewport-units-scrollbars-scroll-vhw-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/viewport-units-scrollbars-scroll-vw-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/viewport-units-scrollbars-scroll-vw-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-values/viewport-units-scrollbars-scroll-vw-003.html"

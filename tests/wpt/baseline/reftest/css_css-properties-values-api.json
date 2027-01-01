@@ -1,23 +1,44 @@
 [
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 311,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-properties-values-api/registered-property-change-style-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-properties-values-api/registered-property-computation-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-properties-values-api/registered-property-computation-color-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-properties-values-api/registered-property-computation-color-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 93,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-properties-values-api/registered-property-computation-color-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 93,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-properties-values-api/registered-property-computation-color-006.html"
   }
 ]
