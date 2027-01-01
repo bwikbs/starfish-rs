@@ -266,7 +266,22 @@ pub(crate) fn layout_flex(
     sort_by_order(&mut children, styled);
 
     // --- The items, their base sizes and limits (§9.2). ---
+    // E221-M4: `stretch` across the lines, `cross` high.
+    let fill = |child: &mut LayoutBox, cross: Option<f32>| {
+        child.fill = None;
+        let s = style_of(styled, child);
+        let size = s.stretches().then(|| {
+            let around = crate::block::around(&s, content.width)[usize::from(row)];
+            let size = cross.map(|v| (v - around).max(0.0));
+            if row { [None, size] } else { [size, None] }
+        });
+        drop(s);
+        child.fill = size;
+    };
     let item = |child: &mut LayoutBox, idx: usize| {
+        if is_normal_flow(&style_of(styled, child)) {
+            fill(child, cross_size.filter(|_| row || !cx.probe)); // (A width that is not known yet.)
+        }
         let style = style_of(styled, child);
         let style = content_sizes(child, style, content.width, None, styled, doc, m, images, cache);
         // float/abs/fixed are not flex items (M3 §6).
@@ -415,6 +430,21 @@ pub(crate) fn layout_flex(
 
     // --- Stretch the items to their lines (§9.4 step 11). ---
     for line in &lines {
+        for it in items[line.items.clone()].iter_mut().filter(|it| !(single && known || it.strut)) {
+            let child = &mut children[it.idx];
+            if child.fill.is_none() {
+                continue;
+            }
+            fill(child, Some(line.cross));
+            it.style = style_of(styled, child);
+            if row {
+                cx.layout(child, Some(it.used), None);
+                child.dimensions.content.width = it.used;
+                it.cross = child.dimensions.margin_box().height;
+            } else {
+                layout_in_column(child, it, None, height.is_some(), &cx);
+            }
+        }
         for it in items[line.items.clone()].iter_mut().filter(|it| it.stretch) {
             let child = &mut children[it.idx];
             if row {
@@ -643,7 +673,7 @@ fn flex_item<'a>(
     let (own_size, min, max) =
         if row { (&s.width, &s.min_width, &s.max_width) } else { (&s.height, &s.min_height, &s.max_height) };
     // E108-M7: a minimum is 0 then, not the automatic one.
-    let min_size = main_len(min).or(matches!(min, Length::Percent(_)).then_some(0.0));
+    let min_size = main_len(min).or((!matches!(min, Length::Px(_) | Length::Auto | Length::Content(_))).then_some(0.0));
     let (size, max_size) = (main_len(own_size), main_len(max));
     let max = max_size.unwrap_or(f32::INFINITY);
 
@@ -752,12 +782,15 @@ fn flex_item<'a>(
             ContentSize::Min => w.min,
             ContentSize::Max => w.max,
             ContentSize::Fit => w.fit(cx.cbw - main_edges),
+            ContentSize::Stretch => w.max, // (Of no known size: those with one are seen to below.)
         }
     };
     let mut content = |child: &mut LayoutBox, kind: ContentSize| {
         content_of(child, kind).min(t_max.unwrap_or(f32::INFINITY)).max(t_min.unwrap_or(0.0))
     };
     let base = match &s.flex_basis {
+        // E221-M2
+        Length::Content(ContentSize::Stretch) if main_size.is_some() => (main_size.unwrap_or(0.0) - main_edges).max(0.0),
         Length::Content(k) => content(child, *k),
         Length::Auto => size.unwrap_or_else(|| content(child, ContentSize::Max)),
         l => main_len(l).unwrap_or_else(|| content(child, ContentSize::Max)),

@@ -8,7 +8,7 @@ use starfish_style::{Clear, ComputedStyle, ContainerType, ContentVisibility, Dis
 use starfish_style::{Length, Position, StyledTree};
 
 use crate::block::{content_from_specified, resolve, resolve_or_zero};
-use crate::boxtree::{is_out_of_flow, style_of, BoxKind, LayoutBox};
+use crate::boxtree::{is_out_of_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
 
 /// Margins that meet: they count as the largest one plus the most negative.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -89,13 +89,15 @@ pub(crate) fn leading(
     doc: &Document,
     cleared: &dyn Fn(Clear) -> bool,
 ) -> Leading {
-    leading_at(b, s, cbw, styled, doc, cleared, 0)
+    leading_at(b, s, cbw, styled, doc, cleared, b.cb_height.is_some(), 0)
 }
 
-/// E108-M6: `leading` of a box `depth` boxes in.
+/// E108-M6: `leading` of a box `depth` boxes in; E221-M3: its containing block has a height
+/// (`definite`), which the box itself may still have to be told.
 // shortcut: margins collapse through at most 64 boxes, so that a page nesting
 // boxes a thousand deep does not run out of stack; walk them in a loop if a
 // page needs more.
+#[allow(clippy::too_many_arguments)]
 fn leading_at(
     b: &LayoutBox,
     s: &ComputedStyle,
@@ -103,6 +105,7 @@ fn leading_at(
     styled: &StyledTree,
     doc: &Document,
     cleared: &dyn Fn(Clear) -> bool,
+    definite: bool,
     depth: u32,
 ) -> Leading {
     let mut top = Strut::of(resolve_or_zero(&s.margin_top, cbw));
@@ -117,6 +120,11 @@ fn leading_at(
     let inner = match resolve(&s.width, cbw) {
         Some(w) => content_from_specified(w, s.box_sizing, edges),
         None => cbw - edges - pad(&s.margin_left) - pad(&s.margin_right),
+    };
+    let high = match &s.height {
+        Length::Px(_) => true,
+        Length::Auto | Length::Content(_) => definite && matches!(b.style, BoxStyleRef::Anonymous(_)),
+        _ => definite,
     };
     let mut floated = false;
     for c in b.source.as_ref().unwrap_or(&b.children) {
@@ -148,7 +156,7 @@ fn leading_at(
         if float_w > 0.0 && independent(c, &cs, styled, doc) && resolve(&cs.width, inner).is_some_and(|w| !fits(w)) {
             return stop(top, float_w);
         }
-        let inside = leading_at(c, &cs, inner, styled, doc, cleared, depth + 1);
+        let inside = leading_at(c, &cs, inner, styled, doc, cleared, high, depth + 1);
         top = top.join(inside.all);
         float_w = float_w.max(inside.float_w);
         if !inside.through {
@@ -157,7 +165,8 @@ fn leading_at(
     }
     let zero = |l: &Length| match l {
         Length::Px(v) => *v == 0.0,
-        Length::Percent(p) => *p == 0.0 || b.cb_height.is_none(),
+        Length::Percent(p) => *p == 0.0 || !definite,
+        Length::Calc { .. } => !definite,
         Length::Auto | Length::Content(_) => true,
         _ => false,
     };

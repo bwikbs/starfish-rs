@@ -486,7 +486,7 @@ pub(crate) fn flex_parts<'a>(w: &[&'a str]) -> Option<(Vec<&'a str>, Option<&'a 
             factors.push(t);
             continue;
         }
-        let keyword = matches!(lt.as_str(), "auto" | "content" | "min-content" | "max-content" | "fit-content");
+        let keyword = matches!(lt.as_str(), "auto" | "content" | "min-content" | "max-content" | "fit-content" | "stretch" | "-webkit-fill-available");
         if basis.is_some() || !(keyword || length(&lt, true, true) == Some(true)) {
             return None;
         }

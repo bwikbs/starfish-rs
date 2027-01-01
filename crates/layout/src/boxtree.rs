@@ -262,6 +262,9 @@ pub struct LayoutBox {
     pub seen_to: Option<f32>,
     /// E220-M2: which of its margins (top, right, bottom, left) a `margin-trim` takes off.
     pub(crate) margins_off: [bool; 4],
+    /// E221-M4: the width and height that `stretch` is for an absolute box or a flex item;
+    /// `None`: of no known size.
+    pub(crate) fill: Option<[Option<f32>; 2]>,
     /// E219-M2: the `text-box-trim` of boxes around this one that is for its lines.
     pub(crate) trim: starfish_style::text_box::TextBoxTrim,
     /// E219-M4: which lines here are trimmed where they are the first or the last ones of a
@@ -426,6 +429,7 @@ impl LayoutBox {
             ellipsis_hidden: false,
             seen_to: None,
             margins_off: [false; 4],
+            fill: None,
             trim: Default::default(),
             trim_cut: Default::default(),
             spare: (0.0, 0.0),
@@ -494,6 +498,7 @@ impl LayoutBox {
             part: self.part,
             missing: self.missing,
             margins_off: self.margins_off,
+            fill: self.fill,
             borders: self.borders,
             ruby_base: self.ruby_base,
             ..LayoutBox::new(self.kind, self.style.clone())
@@ -2206,9 +2211,14 @@ fn shape(b: &LayoutBox, out: &mut std::collections::HashMap<NodeId, u64>) -> u64
 /// E96-M6: borrows the styled tree's style (a full clone per call was a large
 /// share of layout); callers that edit it use `Cow::to_mut`.
 pub(crate) fn style_of<'a>(styled: &'a StyledTree, b: &LayoutBox) -> Cow<'a, ComputedStyle> {
-    if b.margins_off != [false; 4] {
+    if b.margins_off != [false; 4] || b.fill.is_some() {
         // E220-M2
         let mut s = whole_style(styled, b).into_owned();
+        // E221-M4
+        if let Some(size) = b.fill {
+            let [w, h] = size.map(|v| v.map_or(Length::Auto, Length::Px));
+            s.fill(&w, &h);
+        }
         let sides = [&mut s.margin_top, &mut s.margin_right, &mut s.margin_bottom, &mut s.margin_left];
         sides.into_iter().zip(b.margins_off).filter(|(_, off)| *off).for_each(|(m, _)| *m = Length::Px(0.0));
         return Cow::Owned(s);

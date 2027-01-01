@@ -15,7 +15,7 @@ use crate::dimensions::{Dimensions, Rect};
 use crate::float::{ClearSides, FloatContext, FloatSide};
 use crate::shape::Outline;
 use crate::grid::Axes;
-use crate::inline::{align_fraction, layout_inline, slack, translate_box};
+use crate::inline::{align_fraction, drop_percent, layout_inline, slack, translate_box};
 use crate::intrinsic::{content_widths, edge_base};
 use crate::margins::{independent, leading, takes_a_line, Collapse, Strut};
 use crate::measure::{ImageSource, TextMeasurer};
@@ -45,7 +45,7 @@ pub(crate) fn resolve_or_zero(len: &Length, cb_width: f32) -> f32 {
 /// CONTENT size. For `content-box` this is the identity (E13-M1).
 pub(crate) fn content_from_specified(spec: f32, bs: BoxSizing, pb: f32) -> f32 {
     match bs {
-        BoxSizing::ContentBox => spec,
+        BoxSizing::ContentBox => spec.max(0.0), // (E221-M3: a `calc()` can be less.)
         BoxSizing::BorderBox => (spec - pb).max(0.0),
     }
 }
@@ -919,7 +919,7 @@ pub(crate) fn content_sizes<'a>(
             let w = match k {
                 ContentSize::Min => w.min,
                 ContentSize::Max => w.max,
-                ContentSize::Fit => w.fit(cbw - margins - pb),
+                ContentSize::Fit | ContentSize::Stretch => w.fit(cbw - margins - pb),
             };
             Length::Px(w + outer)
         });
@@ -1793,20 +1793,15 @@ pub(crate) fn definite_height(style: &ComputedStyle, cb_h: Option<f32>, pb_v: f3
 
 /// min/max-height clamp of a content height (E13-M1). Only acts when a
 /// constraint is set, so default pages stay byte-identical. E92-M2: a
-/// percentage resolves against a definite `cb_h`, else acts as `0` / `none`;
-/// with no `cb_h` a calc() resolves its percentage against 0.
+/// percentage resolves against a definite `cb_h`, else acts as `0` / `none`.
 pub(crate) fn clamp_height(h: f32, style: &ComputedStyle, cb_h: Option<f32>, pb_v: f32) -> f32 {
     if matches!(style.max_height, Length::Auto) && matches!(style.min_height, Length::Auto) {
         return h;
     }
-    let pct = |l: &Length| match (l, cb_h) {
-        (Length::Percent(_), None) => Length::Auto,
-        _ => l.clone(),
-    };
     clamp_size(
         h,
-        &pct(&style.min_height),
-        &pct(&style.max_height),
+        &drop_percent(&style.min_height, cb_h),
+        &drop_percent(&style.max_height, cb_h),
         cb_h.unwrap_or(0.0),
         style.box_sizing,
         pb_v,
@@ -1891,6 +1886,7 @@ pub(crate) fn layout_absolutes(
     if b.settled {
         return [false; 3];
     }
+    b.fill = b.fill.filter(|_| is_normal_flow(&style_of(styled, b))); // (That of the last layout.)
     let style = style_of(styled, b);
     // Only genuine element boxes carry positioning; line/anonymous/text boxes
     // borrow the container's style ref and must be ignored here.
@@ -1948,6 +1944,19 @@ pub(crate) fn layout_absolutes(
     reads
 }
 
+/// E221-M4: what is around the size of a box styled `s` on each axis: its margins and, without
+/// `border-box`, its borders and padding.
+pub(crate) fn around(s: &ComputedStyle, cbw: f32) -> [f32; 2] {
+    let of = |margins: [&Length; 2], padding: [&Length; 2], borders: f32| {
+        let sum = |l: [&Length; 2]| resolve_or_zero(l[0], cbw) + resolve_or_zero(l[1], cbw);
+        sum(margins) + if s.box_sizing == BoxSizing::ContentBox { sum(padding) + borders } else { 0.0 }
+    };
+    [
+        of([&s.margin_left, &s.margin_right], [&s.padding_left, &s.padding_right], s.border_left_width + s.border_right_width),
+        of([&s.margin_top, &s.margin_bottom], [&s.padding_top, &s.padding_bottom], s.border_top_width + s.border_bottom_width),
+    ]
+}
+
 /// Size + position one absolutely/fixed box against containing-block rect `cb`. E208-M2: one
 /// with vertical lines in a frame of its own.
 #[allow(clippy::too_many_arguments)]
@@ -1994,6 +2003,27 @@ fn layout_abs_box_here(
 ) {
     let cbw = cb.width;
     let cbh = cb.height;
+    // E221-M4: `stretch` is up to the insets, or from the static position to the far edge.
+    let filled;
+    let s = match s.stretches() {
+        true => {
+            let at = b.dimensions.margin_box();
+            let align = b.static_align.unwrap_or_default();
+            let size = |from: &Length, to: &Length, of: f32, at: f32, around: f32| {
+                let (from, to) = (resolve(from, of), resolve(to, of));
+                let start = from.unwrap_or(if to.is_none() && b.oof_on_line { at.max(0.0) } else { 0.0 });
+                Some((of - start - to.unwrap_or(0.0) - around).max(0.0))
+            };
+            // (At the end of its static area it grows the other way.)
+            let x = if align.2[0].0 == 1.0 { cb.x + cb.width - at.x - align.0 } else { at.x - cb.x };
+            let y = if align.2[1].0 == 1.0 { cb.y + cb.height - at.y - align.1 } else { at.y - cb.y };
+            let around = around(s, cbw);
+            b.fill = Some([size(&s.left, &s.right, cbw, x, around[0]), size(&s.top, &s.bottom, cbh, y, around[1])]);
+            filled = style_of(styled, b);
+            &*filled
+        }
+        false => s,
+    };
     // E203-M1: `justify-self` and `align-self` between two insets, on the horizontal and
     // the vertical axis; `None` where the box fills what is between them.
     // shortcut: not for a box with a `position-area`, whose insets stand for its area.
@@ -2170,7 +2200,7 @@ fn layout_abs_box_here(
     // is the intrinsic size, §10.3.8, §10.6.5), where a percentage height acts
     // as auto; here it resolves against the padding-box height (§10.5), and an
     // auto width follows the intrinsic ratio (form controls and iframes have none).
-    if b.replaced_block && matches!(s.height, Length::Percent(_)) {
+    if b.replaced_block && !matches!(s.height, Length::Px(_) | Length::Auto | Length::Content(_)) {
         let d = &mut b.dimensions;
         let pb_v = d.padding.top + d.padding.bottom + d.border.top + d.border.bottom;
         let pb_h = d.padding.left + d.padding.right + d.border.left + d.border.right;

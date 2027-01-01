@@ -4403,6 +4403,7 @@ fn as_sizing(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport) -> Opti
         "min-content" => ContentSize::Min,
         "max-content" => ContentSize::Max,
         "fit-content" => ContentSize::Fit,
+        "stretch" | "fill-available" | "available" => ContentSize::Stretch, // E221-M2
         _ => return as_length(comps, em_basis, rem, vp),
     };
     Some(Length::Content(size))
