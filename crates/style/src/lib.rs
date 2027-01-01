@@ -8,7 +8,7 @@ mod animate; // E139-M1
 mod calc;
 mod cascade;
 mod computed;
-mod container;
+pub mod container;
 mod counters;
 mod custom; // E151-M6
 mod gap_rules; // E214-M1
@@ -45,6 +45,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use starfish_css::{KeyframesRule, Rule, Stylesheet};
+use crate::container::Containers;
 use starfish_dom::{Document, Interaction};
 
 pub use calc::MathExpr;
@@ -388,7 +389,7 @@ pub struct StyledTree {
     has_answers: HashMap<(usize, NodeId), bool>,
     /// E204-M1: the size of the content box of each query container, as the styles have
     /// it. Not part of `==`.
-    sizes: HashMap<NodeId, (f32, f32)>,
+    containers: Containers,
     /// Whether they depend on containers (`@container`, `cq*`). Not part of `==`.
     queries: bool,
 }
@@ -412,19 +413,24 @@ impl PartialEq for StyledTree {
 }
 
 impl StyledTree {
-    /// E204-M1: whether the styles may be others with `sizes` for the query containers.
-    pub fn asks_for(&self, sizes: &HashMap<NodeId, (f32, f32)>) -> bool {
-        self.queries && self.sizes != *sizes
+    /// E204-M1: whether the styles may be others when the query containers are like `now`.
+    pub fn asks_for(&self, now: &Containers) -> bool {
+        self.queries && self.containers != *now
     }
 
     /// E204-M1: whether they depend on a query container.
     pub fn has_containers(&self) -> bool {
-        self.queries && self.styles.values().any(|s| s.container_type != ContainerType::Normal)
+        self.queries && self.styles.values().any(|s| s.container_type != ContainerType::Normal || s.container_scroll)
     }
 
-    /// The sizes the styles have the query containers in.
-    pub fn container_sizes(&self) -> &HashMap<NodeId, (f32, f32)> {
-        &self.sizes
+    /// E225-M1: whether they may depend on how something is scrolled.
+    pub fn asks_scroll(&self) -> bool {
+        self.queries && self.styles.values().any(|s| s.container_scroll)
+    }
+
+    /// What the styles take the query containers for.
+    pub fn containers(&self) -> &Containers {
+        &self.containers
     }
 
     /// Whether an element has a style that is `such`.
@@ -764,14 +770,14 @@ pub fn style_tree_vp(doc: &Document, author_sheets: &[Stylesheet], vp: Viewport)
     style_tree_containers(doc, author_sheets, vp, HashMap::new())
 }
 
-/// [`style_tree_vp`], where the query containers have these measured content-box `sizes`
-/// (E25-M1).
+/// [`style_tree_vp`], where the query containers are like this (E25-M1).
 pub fn style_tree_containers(
     doc: &Document,
     author_sheets: &[Stylesheet],
     vp: Viewport,
-    sizes: HashMap<NodeId, (f32, f32)>,
+    containers: impl Into<Containers>,
 ) -> StyledTree {
+    let containers = containers.into();
     UNITS_USED.set(false);
     // E90-M5: a quirks-mode document gets the quirks UA rules too.
     let ua = ua::ua_stylesheet(doc.mode() == starfish_dom::DocumentMode::Quirks);
@@ -804,7 +810,7 @@ pub fn style_tree_containers(
     let raised = doc.raised();
     let scopes: HashMap<_, _> = shadow_owned.iter().cloned().collect();
     let scopes = Rc::new(scopes);
-    let mut tree = StyledTree { viewport: Some(vp), shadow_version, raised, scopes, sizes, ..StyledTree::default() };
+    let mut tree = StyledTree { viewport: Some(vp), shadow_version, raised, scopes, containers, ..StyledTree::default() };
     tree.styles.reserve(doc.node_count() as usize); // E94-M5: no rehash while styling
     let parent_initial = Rc::new(root_parent_style(doc, author_sheets, vp));
     let counter_styles = counter_style_map(author_sheets);
@@ -1287,12 +1293,14 @@ impl Restyle<'_> {
         if restyled && tree.queries {
             let asked = |a: &ComputedStyle, b: &ComputedStyle| {
                 a.container_type != b.container_type
+                    || a.container_scroll != b.container_scroll
+                    || a.direction != b.direction
                     || a.container_name != b.container_name
                     || a.writing_mode != b.writing_mode
                     || a.font_size != b.font_size
                     || a.custom_props != b.custom_props
             };
-            let new = |s: &ComputedStyle| s.container_type != ContainerType::Normal || s.container_name.is_some();
+            let new = |s: &ComputedStyle| s.container_type != ContainerType::Normal || s.container_scroll || s.container_name.is_some();
             // (A new element that is like the one around it changes no answer.)
             if old_raw.map_or_else(|| new(&style) || asked(&style, parent), |o| asked(&style, o)) {
                 return Err(());

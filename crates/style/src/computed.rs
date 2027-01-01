@@ -2546,6 +2546,8 @@ pub struct ComputedStyle {
     // container queries (E25-M1) — NOT inherited. `container_type` establishes a
     // query container; `container_name` lets `@container <name>` target it.
     pub container_type: ContainerType,
+    /// E225-M1: `scroll-state` in it.
+    pub container_scroll: bool,
     pub container_name: Option<String>,
 
     /// clip-path (E32-M1) — NOT inherited.
@@ -3771,6 +3773,7 @@ impl ComputedStyle {
             list_style_image: None, // E53-M1
             quotes: None,           // E53-M3 (None = auto / UA-default pairs)
             container_type: ContainerType::Normal,
+            container_scroll: false,
             container_name: None,
             clip_path: None,
             clip: None,

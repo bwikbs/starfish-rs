@@ -1266,9 +1266,7 @@ pub(crate) fn apply_declaration(
 
         // container queries (E25-M1)
         "container-type" => {
-            if let Some(t) = container_type_of(comps) {
-                style.container_type = t;
-            }
+            (style.container_type, style.container_scroll) = container_type_of(comps);
         }
         "container-name" => {
             style.container_name = container_name_of(comps);
@@ -2709,9 +2707,9 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "transform-box" => b!(space: transform_box),
         "writing-mode" => c!(writing_mode),
         "text-orientation" => c!(text_orientation),
-        "container-type" => c!(container_type),
+        "container-type" => c!(container_type, container_scroll),
         "container-name" => c!(container_name),
-        "container" => c!(container_type, container_name),
+        "container" => c!(container_type, container_scroll, container_name),
         "content-visibility" => c!(content_visibility),
         "contain" => c!(contain_size, contain_inline_size, contain_layout, contain_paint, contain_style),
         "clip-path" => c!(clip_path, clip_geometry_box),
@@ -6728,17 +6726,15 @@ fn writing_mode_of(comps: &[Component]) -> Option<WritingMode> {
     }
 }
 
-/// `container-type` keyword (E25-M1). `None` for an unrecognized value.
-fn container_type_of(comps: &[Component]) -> Option<ContainerType> {
-    comps.iter().find_map(|c| match c {
-        Component::Keyword(k) => match k.to_ascii_lowercase().as_str() {
-            "normal" => Some(ContainerType::Normal),
-            "inline-size" => Some(ContainerType::InlineSize),
-            "size" => Some(ContainerType::Size),
-            _ => None,
-        },
-        _ => None,
-    })
+/// `container-type` (E25-M1); E225-M1: and whether `scroll-state` is in it.
+fn container_type_of(comps: &[Component]) -> (ContainerType, bool) {
+    let has = |word: &str| comps.iter().any(|c| is_kw(c, word));
+    let size = match (has("size"), has("inline-size")) {
+        (true, _) => ContainerType::Size,
+        (_, true) => ContainerType::InlineSize,
+        _ => ContainerType::Normal,
+    };
+    (size, has("scroll-state"))
 }
 
 /// `container-name` (E25-M1): the names with spaces between, or `None` for
@@ -6761,7 +6757,7 @@ fn apply_container_shorthand(style: &mut ComputedStyle, comps: &[Component]) {
         None => (comps, &[][..]),
     };
     style.container_name = container_name_of(name_part);
-    style.container_type = container_type_of(type_part).unwrap_or(ContainerType::Normal);
+    (style.container_type, style.container_scroll) = container_type_of(type_part);
 }
 
 // --- E25-M3: place-* shorthands ---

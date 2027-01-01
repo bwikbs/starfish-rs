@@ -1341,6 +1341,8 @@ pub struct Page<'a> {
     geometry: std::cell::RefCell<Option<selection::Geometry>>,
     /// E103-M5: the rest of the last frame a paint-only frame builds on.
     kept: std::cell::RefCell<paint_only::Kept>,
+    /// E225-M2: how far the window was scrolled at the last `set_view`.
+    view_scroll: std::cell::Cell<(f32, f32)>,
     /// E108-M8: how far down the window shows the page.
     scroll: f32,
     /// E197-M1: and how far to the right: what is painted starts there.
@@ -1696,6 +1698,7 @@ impl<'a> Page<'a> {
             handles: Default::default(),
             geometry: Default::default(), // E101-M2
             kept: Default::default(), // E103-M5
+            view_scroll: Default::default(),
             scroll: 0.0,
             left: Default::default(),
             focus_request: None, // E114-M4
@@ -2502,7 +2505,17 @@ impl<'a> Page<'a> {
         }
         let viewport = Viewport::new(size.0, prefs);
         let scroll = (self.left.get(), scroll_y);
-        self.dispatch(|s| s.set_view(viewport, scroll, page_height)).1 || taller
+        // E225-M2: unless a script did it, the user scrolled.
+        // shortcut: so did one who went to a fragment of a page without scripts.
+        let was = self.view_scroll.replace(scroll);
+        let by = (scroll.0 - was.0, scroll.1 - was.1);
+        let scripts = || self.session.as_ref().and_then(|s| s.window_scroll()) == Some(scroll);
+        let mut turned = false;
+        if by != (0.0, 0.0) && self.kept.borrow().asks_scroll && !scripts() {
+            let html = self.doc.children(self.doc.root()).into_iter().find(|&c| self.doc.tag_name(c).is_some());
+            turned = self.mutate(|doc| html.into_iter().for_each(|html| doc.scrolled_by(html, by.0, by.1)));
+        }
+        self.dispatch(|s| s.set_view(viewport, scroll, page_height)).1 || taller || turned
     }
 
     /// E185: the window is shown `scale` times as large, from `at` on. Returns whether the
@@ -2538,7 +2551,7 @@ impl<'a> Page<'a> {
 
     fn scrolled(&self) -> bool {
         let kept = self.kept.borrow();
-        kept.follows && kept.scroll != self.scroll || kept.left != self.left.get()
+        (kept.follows || kept.asks_scroll) && kept.scroll != self.scroll || kept.left != self.left.get()
     }
 
     /// Let `seconds` of real time pass for the page's scripts: run the timers
@@ -2831,7 +2844,10 @@ impl<'a> Page<'a> {
         let from = (x.clamp(x_range.0, x_range.1), y.clamp(y_range.0, y_range.1));
         let to = ((from.0 + dx).clamp(x_range.0, x_range.1), (from.1 + dy).clamp(y_range.0, y_range.1));
         // `set_scroll_offset` bumps `mutation_version`, so `mutate` re-syncs.
-        let moved = to != from && self.mutate(|doc| doc.set_scroll_offset(node, to.0, to.1));
+        let moved = to != from && self.mutate(|doc| {
+            doc.scrolled_by(node, to.0 - from.0, to.1 - from.1); // E225-M2
+            doc.set_scroll_offset(node, to.0, to.1)
+        });
         if moved {
             // E105-M3b
             let init = starfish_js::EventInit { no_bubble: true, ..Default::default() };
@@ -3649,6 +3665,8 @@ impl<'a> Page<'a> {
         // trees costs more than the layout it saves.
         let partial = |s: &Stale| starfish_layout::INCREMENTAL && paint.is_none() && s.damage.is_some();
         let mut stale = stale.filter(partial);
+        let shown = self.prefs.height.unwrap_or(f32::INFINITY);
+        let view = Rect { x: self.left.get(), y: self.scroll, width: viewport_width, height: shown };
         let root = if let Some(paint) = &paint {
             if paint.images {
                 decode_images(doc, &styled, vp, &mut images);
@@ -3687,12 +3705,14 @@ impl<'a> Page<'a> {
         // laid out again. E204-M1: until these are what they were measured with, one more
         // time for each container in another.
         lap(&mut clock, "layout");
-        for _ in 0..starfish_layout::MOST_CONTAINER_PASSES {
-            let sizes = starfish_layout::container_sizes(&root, &styled);
-            if !styled.asks_for(&sizes) {
+        for pass in 0..starfish_layout::MOST_CONTAINER_PASSES {
+            // E225-M1: and for how they are scrolled.
+            let scrolled = |b: &LayoutBox| display::scroll_offset_of(b, &styled, doc).unwrap_or_default();
+            let now = starfish_layout::containers(&mut root, &styled, doc, view, &scrolled, pass);
+            if !styled.asks_for(&now) {
                 break;
             }
-            let restyled = style_tree_containers(doc, author, vp, sizes);
+            let restyled = style_tree_containers(doc, author, vp, now);
             let was = std::mem::replace(&mut styled, restyled);
             first_styled.get_or_insert(was);
             let css = !self.scripted(); // E139-M1
@@ -3717,8 +3737,6 @@ impl<'a> Page<'a> {
 
         // E108-M8
         let mut root = root;
-        let shown = self.prefs.height.unwrap_or(f32::INFINITY);
-        let view = Rect { x: self.left.get(), y: self.scroll, width: viewport_width, height: shown };
         let scrolled = |b: &LayoutBox| display::scroll_offset_of(b, &styled, doc).unwrap_or_default();
         let follows = starfish_layout::pin(&mut root, &styled, view, &scrolled);
 
@@ -3905,6 +3923,7 @@ impl<'a> Page<'a> {
         self.fonts_seen.set(self.fonts.changes()); // E152-M3
         self.list.replace(Some((cmds, width, height)));
         self.images.replace(images.into_cache());
+        let asks_scroll = styled.asks_scroll();
         self.kept.replace(paint_only::Kept {
             info: Some(info.clone()),
             focus,
@@ -3912,6 +3931,7 @@ impl<'a> Page<'a> {
             scroll: self.scroll,
             left: self.left.get(),
             follows,
+            asks_scroll,
             framed,
             canvas: Some(canvas),
             band: rows.clone(),
@@ -3919,7 +3939,8 @@ impl<'a> Page<'a> {
             #[cfg(test)]
             reused: reused.clone(),
         });
-        let containers = first_styled.is_some(); // E103-M1
+        // E225-M1: one that depends on the scrolling is made again with it.
+        let containers = first_styled.is_some() || asks_scroll; // E103-M1
         let styled = first_styled.unwrap_or(styled);
         self.frame.replace(Some(Frame {
             containers,
@@ -5799,6 +5820,32 @@ mod tests {
         assert_eq!(rows(&page.render(100.0, 0.0).0, 65), Some((200, 219)), "it stays in its scroller");
         page.scroll_to(0.0);
         assert_eq!(rows(&page.render(100.0, 0.0).0, 25), Some((30, 49)), "and the layout is as it was");
+    }
+
+    /// E225: a page is painted again with the styles for how it is scrolled.
+    #[test]
+    fn styles_go_by_the_scrolling() {
+        let html = "<style>*{margin:0}html{container:r/scroll-state}section{height:300px}\
+            #s{position:sticky;top:0;height:20px;container-type:scroll-state}b{display:block;height:20px;background:red}\
+            @container scroll-state(stuck: top){b{background:lime}}\
+            @container r scroll-state(scrolled: top){b{background:blue}}</style>\
+            <p style='height:50px'></p><div id=s><b></b></div><section></section>";
+        let base = Url::parse("about:blank").unwrap();
+        let prefs = MediaPrefs { height: Some(100.0), ..Default::default() };
+        let mut page = Page::load(html, &base, 100.0, &LocalLoader, prefs);
+        let (mut shown, _) = page.render(100.0, 0.0);
+        let at = |p: &Pixmap, y: u32| {
+            let p = p.pixel(5, y).unwrap().demultiply();
+            (p.red(), p.green(), p.blue())
+        };
+        assert_eq!(at(&shown, 55), (255, 0, 0));
+        for (y, row, want) in [(80.0, 85, (0, 255, 0)), (60.0, 65, (0, 0, 255)), (100.0, 105, (0, 255, 0))] {
+            page.set_view((100.0, 100.0), y, Some(370.0));
+            page.scroll_to(y);
+            page.render_changed_into(100.0, 0.0, Some(0..370), &mut shown).expect("it changed");
+            assert_eq!(at(&shown, row), want, "at {y}");
+            assert_eq!(page.render(100.0, 0.0).0.data(), shown.data());
+        }
     }
 
     /// E108-M6: a sticky box scrolls as far as where it was reaches, an inline

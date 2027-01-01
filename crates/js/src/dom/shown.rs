@@ -13,6 +13,7 @@ use std::rc::Rc;
 
 use starfish_dom::{Document, NodeId};
 use starfish_layout::{damaged_node, relayout, LayoutBox, LayoutDamage, Rect};
+use starfish_style::container::Containers;
 use starfish_style::{apply_overrides, restyle_interaction, Changes, Restyled}; // E139-M2, M10
 use starfish_style::{prepare_restyle, restyle_mutation, style_tree_containers, RestyleDamage, StyledTree};
 
@@ -35,12 +36,14 @@ pub(crate) struct Shown {
     /// E108-M8: the version and the scroll position of the window `root` is
     /// pinned for; `None`: it is not yet.
     pinned: Option<(u64, (f32, f32))>,
+    /// E225-M1: how far the window was scrolled for the styles.
+    scroll: (f32, f32),
 }
 
 impl Shown {
-    /// The scroll offsets changed, which neither styles nor boxes depend on.
+    /// The scroll offsets changed, which boxes do not depend on, nor mostly styles.
     pub fn scrolled(&mut self, from: u64, to: u64) {
-        if self.version == from {
+        if self.version == from && !self.styled.asks_scroll() {
             self.version = to;
         }
     }
@@ -69,8 +72,8 @@ impl Shown {
             restyled.extend(more);
         }
         if starfish_layout::check_incremental() {
-            let sizes = self.styled.container_sizes().clone();
-            let full = style_tree_containers(doc, &self.sheets, vp, sizes);
+            let like = self.styled.containers().clone();
+            let full = style_tree_containers(doc, &self.sheets, vp, like);
             if let Some(d) = self.styled.first_difference(&full) {
                 panic!("STARFISH_CHECK_INCREMENTAL: the styles scripts see: {d}");
             }
@@ -181,8 +184,7 @@ impl DomState {
         // E108-M8
         let now = Some((self.doc.borrow().mutation_version(), self.view.scroll.get()));
         if let Some(s) = self.shown.borrow_mut().as_mut().filter(|s| s.pinned != now) {
-            let (vp, (x, y), doc) = (self.viewport.get(), self.view.scroll.get(), self.doc.borrow());
-            let window = Rect { x, y, width: vp.width, height: vp.height };
+            let (window, doc) = (self.window(), self.doc.borrow());
             let root = s.root.as_mut().expect("laid out above");
             starfish_layout::pin(root, &s.styled, window, &|b| doc.scroll_offset(b.style.node()));
             s.pinned = now;
@@ -214,19 +216,30 @@ impl DomState {
         }
     }
 
-    /// E204-M1: whether the query containers have the sizes the styles are for.
-    fn settled(&self, s: &mut Shown) -> bool {
+    /// What the window shows of the page.
+    fn window(&self) -> Rect {
+        let (vp, (x, y)) = (self.viewport.get(), self.view.scroll.get());
+        Rect { x, y, width: vp.width, height: vp.height }
+    }
+
+    /// E204-M1: what the query containers are like now, if the styles are for another state.
+    fn unsettled(&self, s: &mut Shown, doc: &Document, pass: usize) -> Option<Containers> {
         if !s.styled.has_containers() {
-            return true;
+            return None;
         }
         self.lay_out(s);
-        let sizes = starfish_layout::container_sizes(s.root.as_ref().expect("laid out"), &s.styled);
-        !s.styled.asks_for(&sizes)
+        let root = s.root.as_mut().expect("laid out");
+        s.pinned = None;
+        let scrolled = |b: &LayoutBox| doc.scroll_offset(b.style.node());
+        let now = starfish_layout::containers(root, &s.styled, doc, self.window(), &scrolled, pass);
+        s.styled.asks_for(&now).then_some(now)
     }
 
     fn restyle(&self) {
         let version = self.doc.borrow().mutation_version();
-        if self.shown.borrow().as_ref().is_some_and(|s| s.version == version) {
+        let scroll = self.view.scroll.get();
+        let current = |s: &Shown| s.version == version && (s.scroll == scroll || !s.styled.asks_scroll());
+        if self.shown.borrow().as_ref().is_some_and(current) {
             return;
         }
         let sheets = self.sheets();
@@ -237,38 +250,38 @@ impl DomState {
         let kept = shown.as_mut().filter(|s| Rc::ptr_eq(&s.sheets, &sheets));
         // E139-M10: from the styles without the animations.
         let base = |s: &mut Shown| s.styled.take_off().map(|was| s.changed(was)).is_some();
-        let kept = kept.is_some_and(|s| base(s) && s.restyle(&doc, self) && self.settled(s));
+        let kept = kept.is_some_and(|s| base(s) && s.restyle(&doc, self) && self.unsettled(s, &doc, 0).is_none());
         if !kept {
             let vp = self.viewport.get();
             // E204-M1: with the sizes of the query containers, as `Page::render` does.
             // Those of before are mostly right.
             // shortcut: they are those without the animations; lay the animated styles out
             // when a page animates the size of a container and asks a script about it.
-            let mut sizes = shown.take().map(|s| s.styled.container_sizes().clone()).unwrap_or_default();
-            for _ in 0..starfish_layout::MOST_CONTAINER_PASSES {
+            let mut like = shown.take().map(|s| s.styled.containers().clone()).unwrap_or_default();
+            for pass in 0..starfish_layout::MOST_CONTAINER_PASSES {
                 let mut s = Shown {
                     version,
                     doc: doc.clone(),
-                    styled: style_tree_containers(&doc, &sheets, vp, sizes),
+                    styled: style_tree_containers(&doc, &sheets, vp, like),
                     sheets: sheets.clone(),
                     root: None,
                     stale: None,
                     dirty: None,
                     pinned: None,
+                    scroll,
                 };
                 if s.styled.has_containers() {
                     starfish_layout::want_fonts(&doc, &s.styled, &**self.measurer.borrow());
                 }
-                let settled = self.settled(&mut s);
-                sizes = s.root.as_ref().map(|r| starfish_layout::container_sizes(r, &s.styled)).unwrap_or_default();
+                let now = self.unsettled(&mut s, &doc, pass);
                 *shown = Some(s);
-                if settled {
-                    break;
-                }
+                let Some(now) = now else { break };
+                like = now;
             }
             let s = shown.as_mut().expect("made above");
             prepare_restyle(&doc, &sheets, vp, &mut s.styled);
         }
+        shown.as_mut().expect("made or kept above").scroll = scroll;
         #[cfg(test)]
         super::computed::STYLE_TREE_REBUILDS.with(|c| c.set(c.get() + 1));
         drop(shown);

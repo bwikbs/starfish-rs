@@ -1131,6 +1131,12 @@ impl ScriptSession {
         }
     }
 
+    /// E225-M2: how far the window is scrolled for the scripts.
+    pub fn window_scroll(&self) -> Option<(f32, f32)> {
+        let host = self.ctx.as_ref()?.realm().host_defined();
+        host.get::<dom::DomState>().map(|s| s.view.scroll.get())
+    }
+
     /// Drain what scripts asked the embedder to do since the last call, in
     /// request order (E81).
     pub fn take_requests(&mut self) -> Vec<HostRequest> {
@@ -4954,20 +4960,44 @@ el.remove();\
     #[test]
     fn scripts_see_container_queries() {
         let css = "#a{width:200px;container:N/inline-size} #b{width:50%;container-type:inline-size} p{width:50cqw;margin:0}\
-             @container (width >= 150px) { p { top: 1px } } @container N ( WIDTH>=150px ){ #b { width: 100% } }";
+             @container (width >= 150px) { p { top: 1px } } @container   N ( WIDTH>=150px ){ #b { width: 100% } } @container odd(  x ){ p { top: 9px } }";
         // (The styles come from the second argument, the rules from the first.)
         let html = format!(
             "<style>{css}</style>\
              <div id=a><div id=b><p id=c></p></div></div>\
              <script>const show = () => console.log(getComputedStyle(c).top, c.offsetWidth);\
              show(); a.style.width = '300px'; show(); b.style.containerType = 'normal'; show();\
-             const r = document.styleSheets[0].cssRules, last = r[r.length - 1];\
-             console.log(last.conditionText, last.containerName, last.conditions[0].query)</script>"
+             const r = document.styleSheets[0].cssRules, last = r[r.length - 2];\
+             console.log(last.conditionText, last.containerName, last.conditions[0].query, r[r.length - 1].conditionText)</script>"
         );
         let (_doc, out) = run_with_css(&html, css);
         assert!(out.errors.is_empty(), "{:?}", out.errors);
         let lines: Vec<_> = out.console.iter().map(|l| l.text.as_str()).collect();
-        assert_eq!(lines, ["1px 100", "1px 150", "1px 150", "N (width >= 150px) N (width >= 150px)"]);
+        assert_eq!(lines, ["1px 100", "1px 150", "1px 150", "N (width >= 150px) N (width >= 150px) odd(  x )"]);
+    }
+
+    /// E225: what a container is asked about its scrolling is answered at once.
+    #[test]
+    fn scripts_see_scroll_state_queries() {
+        let css = "#s{overflow:auto;width:100px;height:100px;container-type:scroll-state}\
+             #t{position:sticky;top:0;height:10px;container-type:scroll-state size} #f{height:500px}\
+             @container scroll-state(scrollable: bottom) { #f { left: 1px } }\
+             @container scroll-state(scrollable: block-start) { #f { top: 2px } }\
+             @container scroll-state(scrolled: y) { #f { right: 3px } }\
+             @container scroll-state(stuck: top) { #i { left: 4px } }\
+             @container scroll-state(stuck: none) { #i { left: 5px } }";
+        let html = format!(
+            "<style>{css}</style><div id=s><div id=t><i id=i></i></div><div id=f></div></div>\
+             <script>const of = getComputedStyle;\
+             const show = () => console.log(of(f).left, of(f).top, of(f).right, of(i).left);\
+             show(); s.scrollTop = 50; show(); s.scrollBy(0, 1000); show(); s.scrollTo(0, 0); show();\
+             console.log(of(t).containerType, of(s).containerType)</script>"
+        );
+        let (_doc, out) = run_with_css(&html, css);
+        assert!(out.errors.is_empty(), "{:?}", out.errors);
+        let lines: Vec<_> = out.console.iter().map(|l| l.text.as_str()).collect();
+        let want = ["1px auto auto 5px", "1px 2px auto 4px", "auto 2px 3px 4px", "1px auto 3px 5px", "size scroll-state scroll-state"];
+        assert_eq!(lines, want);
     }
 
     #[test]
