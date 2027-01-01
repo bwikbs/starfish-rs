@@ -13,6 +13,7 @@ mod computed;
 pub mod container;
 mod counters;
 mod custom; // E151-M6
+pub mod registered; // E228-M1
 mod gap_rules; // E214-M1
 mod gradient; // E108-M9
 mod grammar; // E113-M1
@@ -835,7 +836,7 @@ pub fn style_tree_containers(
     let scopes = Rc::new(scopes);
     let mut tree = StyledTree { viewport: Some(vp), shadow_version, raised, scopes, containers, ..StyledTree::default() };
     tree.styles.reserve(doc.node_count() as usize); // E94-M5: no rehash while styling
-    let parent_initial = Rc::new(root_parent_style(doc, author_sheets, vp));
+    let parent_initial = Rc::new(root_parent_style(doc, author_sheets, &tree.scopes, vp));
     let counter_styles = counter_style_map(author_sheets);
     tree.try_rules = Rc::new(anchor::try_rules(author_sheets, &tree.scopes, vp));
     let root_font_size = parent_initial.font_size;
@@ -1085,7 +1086,7 @@ fn restyle_marked(
         out: Vec::new(),
         changed: false,
     };
-    let parent = Rc::new(root_parent_style(doc, author_sheets, vp));
+    let parent = Rc::new(root_parent_style(doc, author_sheets, &tree.scopes, vp));
     for child in doc.children(doc.root()) {
         walk.node(child, &parent, parent.font_size, false).ok()?;
     }
@@ -1439,7 +1440,7 @@ impl Restyle<'_> {
 
 /// The style the root element inherits from (E95-M2: shared with
 /// `restyle_interaction`).
-fn root_parent_style(doc: &Document, author_sheets: &[Stylesheet], vp: Viewport) -> ComputedStyle {
+fn root_parent_style(doc: &Document, author_sheets: &[Stylesheet], scopes: &HashMap<NodeId, scoped::SheetList>, vp: Viewport) -> ComputedStyle {
     let mut parent_initial = ComputedStyle::initial();
     // E149-M5: what `color-scheme: normal` is on this page.
     parent_initial.normal_dark = meta_scheme(doc, vp);
@@ -1448,10 +1449,18 @@ fn root_parent_style(doc: &Document, author_sheets: &[Stylesheet], vp: Viewport)
     // initial-value, so an unresolved `var(--registered)` falls back to it
     // (inherited down the tree). A real `--x` declaration overrides it.
     let mut registered = HashMap::new();
-    for s in author_sheets {
-        for pr in &s.property_rules {
-            registered.insert(pr.name.as_str().into(), (pr.inherits, pr.initial.as_deref().map(Into::into)));
-        }
+    // E228-M2: those in a shadow tree are for the page as well, before its own.
+    let none = HashMap::new();
+    let ctx = properties::EmContext { parent_font_size: 16.0, root_font_size: 16.0, viewport: vp, counter_styles: &none };
+    let shadow = scopes.values().flat_map(|s| s.iter());
+    for pr in shadow.chain(author_sheets).filter(|s| applies(s, vp)).flat_map(|s| &s.property_rules) {
+        let Some(syntax) = registered::registration(&pr.syntax, pr.initial.as_deref()) else { continue };
+        // (`currentcolor` is that of each element.)
+        let current = |v: &&String| v.trim().eq_ignore_ascii_case("currentcolor");
+        let compute = |v| Some(v).filter(current).cloned().or_else(|| syntax.compute(v, &parent_initial, ctx));
+        let initial = pr.initial.as_ref().and_then(compute);
+        let initial = initial.map(|v| Rc::from(starfish_css::parse_custom_value(&v)));
+        registered.insert(pr.name.as_str().into(), custom::Registration { inherits: pr.inherits, initial, syntax });
     }
     if !registered.is_empty() {
         parent_initial.custom_props = std::rc::Rc::new(custom::CustomProps::initial(registered));

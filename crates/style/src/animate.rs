@@ -480,7 +480,7 @@ fn parts<'a>(name: &'a &'a str) -> &'a [&'a str] {
 
 /// Properties whose numbers do not turn into each other.
 fn discrete(name: &str) -> bool {
-    name.starts_with("--") // shortcut: also one an `@property` gives a type
+    name.starts_with("--") // (One with a type is not looked up here: `apply_typed`.)
         || name.starts_with("counter-")
         || name.starts_with("grid-auto")
         || name == "aspect-ratio" // has a way of its own
@@ -511,9 +511,19 @@ fn set(
             None if decl.name.starts_with("--") => {
                 let own = &decl.value.components;
                 let v = match properties::has_var(own) {
-                    true => properties::substitute_vars(own, &style.custom_props, &mut Vec::new()),
+                    true => properties::substitute_vars(own, &style.custom_props, &mut vec![decl.name.clone()]),
                     false => Some(own.clone()),
                 };
+                // E228-M4
+                let v = match style.custom_props.syntax(&decl.name) {
+                    Some(syntax) => v.map(|v| serialize::components(&v)).and_then(|v| syntax.compute(&v, style, ctx.of_font(style, None))),
+                    None => {
+                        Rc::make_mut(&mut style.custom_props).animate(&decl.name, v.as_deref());
+                        continue;
+                    }
+                };
+                let inherited = || parent.custom_props.get(&decl.name).filter(|_| style.custom_props.inherits(&decl.name));
+                let v = v.map(|v| starfish_css::parse_custom_value(&v)).or_else(|| inherited().map(|v| v.to_vec()));
                 Rc::make_mut(&mut style.custom_props).animate(&decl.name, v.as_deref());
                 continue;
             }
@@ -643,6 +653,9 @@ fn apply(
 ) {
     // E139-M11: without a copy of the style, which has all the others.
     if e.property.starts_with("--") {
+        if let Some(syntax) = style.custom_props.syntax(&e.property).cloned() {
+            return apply_typed(style, parent, e, &syntax, ctx);
+        }
         let end = if e.progress < 0.5 { &e.from } else { &e.to };
         if let Some(v) = &end.value {
             set(style, parent, &e.property, v, ctx);
@@ -673,6 +686,60 @@ fn apply(
     for prop in parts(&own) {
         mix(style, prop, &a, &b, e.progress, ctx);
     }
+}
+
+/// E228-M4: `apply` for a custom property with a type.
+fn apply_typed(style: &mut ComputedStyle, parent: &ComputedStyle, e: &OverrideEffect, syntax: &crate::registered::Syntax, ctx: EmContext<'_>) {
+    let text = |s: &ComputedStyle| computed_text(s, &e.property).unwrap_or_default();
+    let under = text(style);
+    let end = |end: &End| {
+        let Some(v) = &end.value else { return under.clone() };
+        let value = |v: &str| {
+            let mut s = style.clone();
+            set(&mut s, parent, &e.property, v, ctx);
+            text(&s)
+        };
+        let add = |a: &str, b: String, sum| syntax.add(a, &b, sum, style, ctx).unwrap_or(b);
+        let v = value(v);
+        match end.composite {
+            Composite::Replace => v,
+            how => add(&under, v, how == Composite::Accumulate),
+        }
+    };
+    let (a, b) = (end(&e.from), end(&e.to));
+    let t = e.progress;
+    let near = || if t < 0.5 { a.clone() } else { b.clone() };
+    let mut now = syntax.mix(&a, &b, (1.0 - t, t), style, ctx).unwrap_or_else(near);
+    // (Added last: a colour between the ends may be one where the sums are not.)
+    if let Some((last, n)) = e.repeat.as_ref().filter(|_| e.from.value.is_some() && e.to.value.is_some()) {
+        let mut s = style.clone();
+        set(&mut s, parent, &e.property, last, ctx);
+        for _ in 0..(*n as usize).min(1000) {
+            now = syntax.add(&text(&s), &now, true, style, ctx).unwrap_or(now);
+        }
+    }
+    let now = Some(starfish_css::parse_custom_value(&now)).filter(|v| !v.is_empty());
+    Rc::make_mut(&mut style.custom_props).animate(&e.property, now.as_deref());
+}
+
+/// E228-M4: two lists of transforms that are not of the same functions.
+pub(crate) fn mix_transforms(a: &str, b: &str, (wa, wb): (f32, f32), style: &ComputedStyle, ctx: EmContext<'_>) -> Option<String> {
+    let of = |v: &str| {
+        let mut s = style.clone();
+        set(&mut s, &ComputedStyle::initial(), "transform", v, ctx);
+        s
+    };
+    let (a, b) = (of(a), of(b));
+    if !interpolate::mixes(&a.transform, &b.transform) {
+        return None;
+    }
+    let mut out = a.clone();
+    if wa + wb == 2.0 {
+        out.transform = interpolate::add_transform(&a.transform, &b.transform)?;
+    } else {
+        mix(&mut out, "transform", &a, &b, wb, ctx);
+    }
+    computed_text(&out, "transform")
 }
 
 /// `prop` of `style` becomes what it is in `under` and its own together.
@@ -929,6 +996,12 @@ fn interpolable(prop: &str, a: &ComputedStyle, b: &ComputedStyle) -> bool {
         }
         "object-view-box" => a.object_view_box.is_some() && b.object_view_box.is_some(),
         "display" => false,
+        p if p.starts_with("--") => {
+            let v = |s| computed_text(s, prop).unwrap_or_default();
+            let none = HashMap::new();
+            let ctx = EmContext { parent_font_size: 16.0, root_font_size: 16.0, viewport: Viewport::default(), counter_styles: &none };
+            b.custom_props.syntax(p).is_some_and(|x| x.mix(&v(a), &v(b), (0.5, 0.5), b, ctx).is_some())
+        }
         _ => {
             let v = |s| computed_text(s, prop).unwrap_or_default();
             !discrete(prop) && mix_text(prop, &v(a), &v(b), (0.5, 0.5)).is_some()
@@ -1178,9 +1251,15 @@ fn mix_text(prop: &str, a: &str, b: &str, (wa, wb): (f32, f32)) -> Option<String
     Some(out)
 }
 
+/// E228-M4: `a` times one weight and `b` times the other, of a registered custom property.
+pub(crate) fn mix_registered(a: &str, b: &str, w: (f32, f32)) -> Option<String> {
+    mix_text("--", a, b, w)
+}
+
 /// Whether `prop` has values below 0.
 fn signed(prop: &str) -> bool {
     const SIGNED: &[&str] = &[
+        "--",
         "margin",
         "top",
         "right",
@@ -1417,10 +1496,13 @@ pub fn apply_overrides(
             .collect();
         // What the others may be in terms of.
         own.sort_by_key(|e| {
-            if e.property.starts_with("--") {
-                0
-            } else {
-                1 + (e.property != "font-size") as u8
+            // E228-M4: one with a type may be in units of the font, or in terms of another.
+            let var = || [&e.from, &e.to].iter().any(|v| v.value.as_ref().is_some_and(|v| v.contains("var(")));
+            match &*e.property {
+                p if style.custom_props.typed(p) => 2 + u8::from(var()),
+                p if p.starts_with("--") => 0,
+                "font-size" => 1,
+                _ => 4,
             }
         });
         let from = doc.flat_parent(id);
@@ -1587,9 +1669,10 @@ fn cascade_animated(
             };
             doc.tag_name(*n).is_some() && !overrides.effects[id].iter().all(has)
         };
-        needed |= deps
+        // E228-M4: (Its own declarations may be in terms of one that is not inherited.)
+        needed |= now.custom_props != base.custom_props
+            || deps
             && (now.font_size != base.font_size
-                || now.custom_props != base.custom_props
                 || doc.composed_children(*id).iter().any(child)
                 // E139-M21: or a pseudo-element of its own.
                 || SIDES[1..].iter().flatten().any(|s| tree.pseudo(*id, s.clone()).is_some()));
@@ -1997,7 +2080,9 @@ impl Found {
             for (property, transition) in moved(&old, &style).unwrap_or_else(|| watched(&style)) {
                 let v = |s| computed_text(s, &property).unwrap_or_default();
                 let (from, to) = (v(&old), v(&style));
-                if from == to || current(&old, &property) && current(&style, &property) {
+                // E228-M4: nor is it another value because of a registration.
+                let registered = property.starts_with("--") && old.custom_props.typed(&property) != style.custom_props.typed(&property);
+                if registered || from == to || current(&old, &property) && current(&style, &property) {
                     continue;
                 }
                 out.push(Changed {
@@ -2052,7 +2137,10 @@ fn named(style: &ComputedStyle) -> HashMap<String, Transition> {
             TransitionProp::All => {
                 let own = serialize::PROPERTIES.iter().map(|p| p.0);
                 own.filter(|n| serialize::physical(style, n).is_none())
-                    .for_each(add);
+                    .for_each(&mut add);
+                // E228-M4
+                let moves = |n: &&str| t.discrete || style.custom_props.typed(n);
+                style.custom_props.names().filter(moves).for_each(add);
             }
             TransitionProp::Name(n) => parts(&n.as_str()).iter().for_each(|n| add(n)),
         }
@@ -2090,7 +2178,8 @@ fn moved(old: &ComputedStyle, style: &ComputedStyle) -> Option<Vec<(String, Tran
 /// The transition for `name`, a longhand that is not a logical one.
 fn for_property<'a>(style: &'a ComputedStyle, name: &str) -> Option<&'a Transition> {
     let named = |t: &&Transition| match &t.property {
-        TransitionProp::All => !name.starts_with("--") && !not_animatable(name),
+        TransitionProp::All if name.starts_with("--") => t.discrete || style.custom_props.typed(name),
+        TransitionProp::All => !not_animatable(name),
         TransitionProp::Name(n) => parts(&n.as_str()).iter().any(|n| {
             let physical = serialize::physical(style, n);
             physical.as_deref().unwrap_or(n) == name

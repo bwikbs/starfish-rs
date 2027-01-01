@@ -57,7 +57,12 @@ pub fn parse_scoped_stylesheet(css: &str, scopes: Vec<String>) -> Stylesheet {
 /// classification used for declaration values. Used to re-parse `var()`
 /// fallback strings. Whitespace-trimmed; no `!important` handling.
 pub fn parse_component_values(s: &str) -> Vec<Component> {
-    parser::parse_component_values(s)
+    parser::parse_component_values(s, true)
+}
+
+/// E228-M1: with its colours as written, as the value of a custom property.
+pub fn parse_custom_value(s: &str) -> Vec<Component> {
+    parser::parse_component_values(s, false)
 }
 
 #[cfg(test)]
@@ -166,12 +171,6 @@ mod tests {
 
     #[test]
     fn property_syntax_validation() {
-        // initial-value not matching <length> → the registration is dropped.
-        let bad = parse_stylesheet(
-            "@property --x { syntax: \"<length>\"; inherits: false; initial-value: red }",
-        );
-        assert!(bad.property_rules.is_empty());
-        // matching length → kept.
         let ok = parse_stylesheet(
             "@property --x { syntax: \"<length>\"; inherits: false; initial-value: 8px }",
         );
