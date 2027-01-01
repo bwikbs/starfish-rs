@@ -239,6 +239,7 @@ pub fn length(l: &Length) -> String {
         Length::Content(ContentSize::Min) => "min-content".into(),
         Length::Content(ContentSize::Max) => "max-content".into(),
         Length::Content(ContentSize::Fit) => "fit-content".into(),
+        Length::Content(ContentSize::Stretch) => "stretch".into(),
         Length::Calc { px, percent } => calc(*px, *percent),
         Length::Math(m) => m.to_css_string(),
     }

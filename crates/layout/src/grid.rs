@@ -1701,10 +1701,11 @@ fn item_widths(
     let pb = extra - resolve_or_zero(&s.margin_left, 0.0) - resolve_or_zero(&s.margin_right, 0.0);
     // A percentage is one of the columns being sized: `auto` / none.
     let px = |l: &Length| match l {
-        Length::Percent(_) | Length::Auto | Length::Content(_) => None,
-        l => resolve(l, cbw).map(|v| content_from_specified(v.max(0.0), s.box_sizing, pb)),
+        Length::Px(v) => Some(content_from_specified(v.max(0.0), s.box_sizing, pb)),
+        _ => None,
     };
     let content = |l: &Length| matches!(l, Length::Content(_));
+    let percent = |l: &Length| !matches!(l, Length::Px(_) | Length::Auto | Length::Content(_));
     // E119-M5: an `auto` width an `aspect-ratio` gives from a length height.
     let ratio_w = || {
         let v_margins = resolve_or_zero(&s.margin_top, cbw) + resolve_or_zero(&s.margin_bottom, cbw);
@@ -1719,7 +1720,7 @@ fn item_widths(
     let own = match px(&s.width).or_else(ratio_w) {
         Some(w) if !content(&s.min_width) && !content(&s.max_width) => ContentWidths { min: w, max: w },
         // E213-M3: without the percentage an image has its natural size.
-        _ if child.replaced_block && child.kind != BoxKind::FormControl && matches!(s.width, Length::Percent(_)) => {
+        _ if child.replaced_block && child.kind != BoxKind::FormControl && percent(&s.width) => {
             let mut auto = s.clone();
             auto.width = Length::Auto;
             let w = crate::inline::replaced_size(child, &auto, cbw, doc, images).0;
@@ -1735,7 +1736,6 @@ fn item_widths(
     };
     let width = (keyword(&s.width, own.min), keyword(&s.width, own.max));
     // An image sized by a percentage can be made as narrow as needed.
-    let percent = |l: &Length| matches!(l, Length::Percent(_));
     let shrinks = child.replaced_block && (percent(&s.width) || percent(&s.max_width));
     let clamp = |v: f32| {
         let v = keyword(&s.max_width, v).map_or(v, |max| v.min(max));
@@ -2001,7 +2001,7 @@ fn size_rows(
         // E213-M2: one that is stacked along the row has its own width.
         let w = if by_row && l.path.is_empty() { lane_width(l.child(children), s, w, styled, doc, m, images, cache) } else { w };
         let extra = item_extras(s, w).1 + l.extra;
-        if need == Need::Minimum && matches!(s.height, Length::Auto | Length::Percent(_)) {
+        if need == Need::Minimum && !matches!(s.height, Length::Px(_) | Length::Content(_)) {
             let edges = resolve_or_zero(&s.margin_top, w) + resolve_or_zero(&s.margin_bottom, w);
             let pb = item_extras(s, w).1 - edges;
             let least = match &s.min_height {

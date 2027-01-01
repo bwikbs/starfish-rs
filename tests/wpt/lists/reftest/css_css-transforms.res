@@ -503,73 +503,73 @@ http://web-platform.test:8000/css/css-transforms/transform-matrix-008.html
 http://web-platform.test:8000/css/css-transforms/transform-matrix-009.html
 http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-001.html
 http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-008.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-003.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-004.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-005.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-006.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-007.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-008.html
 http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-cm-001.html
 http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-cm-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-cm-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-cm-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-cm-005.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-cm-003.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-cm-004.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-cm-005.html
 http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-in-001.html
 http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-in-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-in-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-in-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-in-005.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-in-003.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-in-004.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-in-005.html
 http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-pt-001.html
 http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-pt-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-pt-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-pt-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-pt-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-009.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-010.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-011.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-012.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-014.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-015.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-016.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-017.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-018.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-019.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-020.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-021.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-022.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-023.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-024.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-025.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-026.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-027.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-028.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-029.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-030.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-031.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-032.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-033.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-034.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-035.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-036.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-037.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-038.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-039.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-040.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-041.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-042.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-043.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-044.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-045.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-046.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-pt-003.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-pt-004.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-length-pt-005.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-001.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-002.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-003.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-004.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-005.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-006.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-007.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-008.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-009.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-010.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-011.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-012.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-013.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-014.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-015.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-016.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-017.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-018.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-019.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-020.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-021.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-022.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-023.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-024.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-025.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-026.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-027.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-028.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-029.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-030.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-031.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-032.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-033.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-034.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-035.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-036.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-037.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-038.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-039.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-040.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-041.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-042.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-043.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-044.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-045.html
+http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-046.html
 http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-invalid-001.html
 http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-invalid-002.html
 http://web-platform.test:8000/css/css-transforms/transform-origin/svg-origin-relative-length-invalid-003.html

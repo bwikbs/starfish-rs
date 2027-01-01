@@ -216,7 +216,7 @@ impl ComputedStyle {
 /// The presentation attributes of the SVG element `el` as declarations: those
 /// with a `var()` (the painter takes the others from the document) and, E137-M5,
 /// `color`, `display`, `visibility`, `pointer-events` and `cursor`, and, E160-M3, those
-/// of the font.
+/// of the font, and E221-M1 `transform-origin`.
 // shortcut: a number a `var()` gives (`r="var(--r)"`, `--r: 48`) is no length,
 // as in browsers but for a document in quirks mode.
 pub(crate) fn attributes(doc: &Document, el: NodeId) -> Vec<(&str, Option<String>)> {
@@ -235,7 +235,7 @@ pub(crate) fn attributes(doc: &Document, el: NodeId) -> Vec<(&str, Option<String
     let safe = |v: &str| !v.contains([';', '{', '}', '!']);
     let takes = |a: &&Attr| match a.name.as_str() {
         // (E156-M3: the others say what the pointer finds.)
-        "color" | "display" | "visibility" | "pointer-events" | "cursor" | "clip-path" => safe(&a.value),
+        "color" | "display" | "visibility" | "pointer-events" | "cursor" | "clip-path" | "transform-origin" => safe(&a.value),
         n if FONT.contains(&n) => safe(&a.value),
         n => a.value.contains("var(") && safe(&a.value) && takes(n),
     };
@@ -243,11 +243,16 @@ pub(crate) fn attributes(doc: &Document, el: NodeId) -> Vec<(&str, Option<String
     // A length without a unit is in pixels.
     let value = |a: &Attr| match a.value.trim().parse::<f32>() {
         Ok(n) if matches!(&*a.name, "font-size" | "letter-spacing" | "word-spacing") => format!("{n}px"),
+        _ if a.name == "transform-origin" => {
+            let px = |w: &str| w.parse::<f32>().map_or_else(|_| w.to_string(), |n| format!("{n}px"));
+            a.value.split_whitespace().map(px).collect::<Vec<_>>().join(" ")
+        }
         _ => a.value.clone(),
     };
     // `hidden` is of HTML elements only: undo the UA sheet's `[hidden]`.
     let hidden = doc.get_attribute(el, "hidden").map(|_| ("display", Some("inline".into())));
-    hidden.into_iter().chain(attrs.map(|a| (&*a.name, Some(value(a))))).collect()
+    let attrs = attrs.map(|a| (&*a.name, value(a))).filter(|(n, v)| *n != "transform-origin" || v.contains("var(") || crate::declaration_valid(n, v) != Some(false));
+    hidden.into_iter().chain(attrs.map(|(n, v)| (n, Some(v)))).collect()
 }
 
 #[cfg(test)]

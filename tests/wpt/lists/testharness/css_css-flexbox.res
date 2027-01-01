@@ -279,7 +279,7 @@ http://web-platform.test:8000/css/css-flexbox/percentage-size.html
 http://web-platform.test:8000/css/css-flexbox/position-relative-percentage-top-001.html
 http://web-platform.test:8000/css/css-flexbox/position-relative-percentage-top-004.html
 http://web-platform.test:8000/css/css-flexbox/position-relative-percentage-top-005.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/position-relative-stretch-height-001.html
+http://web-platform.test:8000/css/css-flexbox/position-relative-stretch-height-001.html
 http://web-platform.test:8000/css/css-flexbox/quirks-auto-block-size-with-percentage-item.html
 http://web-platform.test:8000/css/css-flexbox/radiobutton-min-size.html
 http://web-platform.test:8000/css/css-flexbox/relayout-align-items.html

@@ -53,6 +53,8 @@ pub enum ContentSize {
     Min,
     Max,
     Fit,
+    /// E221-M2: `stretch`: as much as there is room for.
+    Stretch,
 }
 
 /// `vertical-align` (E89-M1). Initial `Baseline`; NOT inherited. Applies to

@@ -438,7 +438,9 @@ fn window_body(doc: &Document, styled: &StyledTree, html: NodeId) -> Option<Node
 
 /// E208-M2: the principal writing mode is the `<body>`'s (CSS Writing Modes 4 §8).
 fn principal_styles(doc: &Document, styled: &StyledTree, html: NodeId) -> Option<StyledTree> {
-    styled.with_lines_of(html, window_body(doc, styled, html)?)
+    let lines = window_body(doc, styled, html).and_then(|body| styled.with_lines_of(html, body));
+    // E221-M2
+    lines.as_ref().unwrap_or(styled).with_stretched(doc).or(lines)
 }
 
 /// E103-M3: the layout of `root`, a tree `build_box_tree` made (the part of
@@ -7271,6 +7273,33 @@ mod tests {
         assert_eq!(c.dimensions.content.height, 60.0);
         assert!(!box_for(&root, find_id(&doc, "a")).unwrap().ellipsis_hidden);
         assert_eq!(line_boxes_of(&root, &doc, "p").len(), 2);
+    }
+
+    #[test]
+    fn stretch_fills_the_containing_block() {
+        // E221-M2: the border box of `#c` in a block of 200px by 100px.
+        let size = |css: &str, around: &str| {
+            let (doc, t) = build(
+                "<html><body><div id='a'><div id='c'><p></p></div></div></body></html>",
+                &format!("body{{margin:0}} p{{margin:0;height:10px;width:10px}} #a{{width:200px;height:100px;{around}}} #c{{{css}}}"),
+            );
+            let root = layout(&doc, &t, 800.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+            let r = box_for(&root, find_id(&doc, "c")).unwrap().dimensions.border_box();
+            (r.width, r.height)
+        };
+        let edges = "margin:5px;border:2px solid;padding:3px";
+        assert_eq!(size(&format!("width:stretch;height:stretch;float:left;{edges}"), ""), (190.0, 90.0));
+        assert_eq!(size(&format!("min-width:stretch;max-height:stretch;height:300px;width:0;float:left;{edges}"), ""), (190.0, 90.0));
+        // A margin that can meet that of the block around it is not counted.
+        assert_eq!(size("height:stretch;margin:5px", ""), (190.0, 100.0));
+        assert_eq!(size("height:stretch;margin:5px", "padding-top:1px"), (190.0, 95.0));
+        // Without a height to fill it is `auto`, or no limit.
+        assert_eq!(size("height:stretch;min-height:stretch;max-height:stretch", "height:auto").1, 10.0);
+        // E221-M4: up to the insets, or from where it would be.
+        assert_eq!(size("position:absolute;width:stretch;height:stretch;left:10px", "position:relative;padding:5px"), (200.0, 105.0));
+        // Of a line in a flex container with many.
+        assert_eq!(size("height:stretch;width:10px", "display:flex;flex-wrap:wrap").1, 100.0);
+        assert_eq!(size("flex:0 1 stretch;margin:5px", "display:flex").0, 190.0);
     }
 
     #[test]

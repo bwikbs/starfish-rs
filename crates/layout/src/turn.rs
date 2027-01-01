@@ -121,6 +121,7 @@ impl Turn {
         // The tracks a subgrid across its grid takes are those of its other axis.
         if self.crosses() {
             std::mem::swap(&mut b.subgrid_cols, &mut b.subgrid_rows);
+            b.fill = b.fill.map(|[w, h]| [h, w]); // E221-M4
         }
         let captions = b.captions;
         let old = b.dimensions.content;

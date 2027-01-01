@@ -1729,6 +1729,26 @@ pub(crate) fn replaced_size(
     doc: &Document,
     images: &dyn ImageSource,
 ) -> (f32, f32) {
+    // E221-M5: its content is as large as it is without the sizes of that axis.
+    let keyword = |l: &[&Length]| l.iter().any(|l| matches!(l, Length::Content(_)));
+    let (across, down) = ([&style.width, &style.min_width, &style.max_width], [&style.height, &style.min_height, &style.max_height]);
+    if keyword(&across) || keyword(&down) {
+        let (mut auto, mut s) = (style.clone(), style.clone());
+        let (pb_h, pb_v) = match style.box_sizing {
+            starfish_style::BoxSizing::BorderBox => replaced_pb(style, cbw),
+            _ => (0.0, 0.0),
+        };
+        let wide = keyword(&across);
+        let (size, free, pb) = match wide {
+            true => ([&mut s.width, &mut s.min_width, &mut s.max_width], [&mut auto.width, &mut auto.min_width, &mut auto.max_width], pb_h),
+            false => ([&mut s.height, &mut s.min_height, &mut s.max_height], [&mut auto.height, &mut auto.min_height, &mut auto.max_height], pb_v),
+        };
+        free.into_iter().for_each(|l| *l = Length::Auto);
+        let (w, h) = replaced_size(b, &auto, cbw, doc, images);
+        let content = Length::Px(if wide { w } else { h } + pb);
+        size.into_iter().filter(|l| keyword(&[&**l])).for_each(|l| *l = content.clone());
+        return replaced_size(b, &s, cbw, doc, images);
+    }
     let Natural { mut size, default } = natural_size(b, style, doc, images);
     let mut ratio = replaced_ratio(b, style, doc, images);
     // E212-M6: an SVG document is as large as the window, unless it says else.
@@ -1864,9 +1884,8 @@ fn clamp_replaced(
 /// resolving against `cbw`, so this is only applied on the height axis.
 pub(crate) fn drop_percent(l: &Length, cbh: Option<f32>) -> Length {
     match (l, cbh) {
-        (Length::Percent(p), Some(h)) => Length::Px(p / 100.0 * h),
-        (Length::Percent(_), None) => Length::Auto,
-        _ => l.clone(),
+        (Length::Px(_) | Length::Auto | Length::Content(_), _) => l.clone(),
+        (l, h) => h.and_then(|h| resolve(l, h)).map_or(Length::Auto, Length::Px), // (E221-M3: `calc()` too.)
     }
 }
 
