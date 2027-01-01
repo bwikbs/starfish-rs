@@ -193,12 +193,18 @@ impl Snapper {
             }
             self.best(axis, to[axis], start, onward && start.is_some(), cross)
         };
-        // Each where it is best, and when not both of them can be seen there, the nearer one.
+        // Each where it is best; when not both of them can be seen there, one of them, and the
+        // other where it can be: what is nearer.
         let (mut x, mut y) = (best(0, &any(f32::NAN)), best(1, &any(f32::NAN)));
         match (x, y) {
-            (Some(a), Some(b)) if a.with(&b) => {}
-            (Some(a), Some(b)) if (a.at - to[0]).abs() < (b.at - to[1]).abs() => y = best(1, &a),
-            (Some(_), Some(b)) => x = best(0, &b),
+            // (Others than these two may be there as well.)
+            (Some(a), Some(b)) if self.aligned((a.at, b.at)).iter().all(|on| !on.is_empty()) => {}
+            (Some(a), Some(b)) => {
+                let far = |f: Option<(Found, Found)>| f.map_or(f32::INFINITY, |(x, y)| (x.at - to[0]).hypot(y.at - to[1]));
+                let (with_x, with_y) = (best(1, &a).map(|y| (a, y)), best(0, &b).map(|x| (x, b)));
+                let (first, second) = if far(with_x) < far(with_y) { (with_x, with_y) } else { (with_y, with_x) };
+                (x, y) = first.or(second).unzip();
+            }
             (Some(_), None) => x = best(0, &any(to[1])),
             (None, Some(_)) => y = best(1, &any(to[0])),
             (None, None) => {}
@@ -416,6 +422,18 @@ mod tests {
         // By proximity only from near by.
         let (s, _) = snapper("y", areas);
         assert_eq!((s.snap((0.0, 30.0), None, false).1, s.snap((0.0, 60.0), None, false).1), (0.0, 60.0));
+    }
+
+    #[test]
+    fn both_axes_have_something_to_see() {
+        // Of two at the same place on one axis the other one is seen.
+        let four = [(0, 0), (1000, 0), (0, 1000), (1000, 1000)];
+        let four = four.map(|(x, y)| format!("<i style='left:{x}px;top:{y}px;height:40px;scroll-snap-align:start'></i>"));
+        let (s, _) = snapper("both mandatory", &four.concat());
+        assert_eq!(s.snap((900.0, 800.0), None, false), (1000.0, 1000.0));
+        // With none in the corner, the nearer one.
+        let (s, _) = snapper("both mandatory", &four[..3].concat());
+        assert_eq!(s.snap((900.0, 800.0), None, false), (1000.0, 0.0));
     }
 
     #[test]

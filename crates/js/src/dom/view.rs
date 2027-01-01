@@ -537,6 +537,10 @@ fn snap_to(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
 fn rested(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let id = node_arg(args)?.id;
     let moving = args.get(1).is_some_and(JsValue::to_boolean);
+    if !moving {
+        // (It came from there: a layout that is due must not take it back.)
+        with(ctx, |s| s.doc.borrow_mut().set_snapped(id, None));
+    }
     let now = geometry::with_snapper(ctx, id, |s, _, at| Snapped { at, on: s.aligned(at), moving })?;
     with(ctx, |s| {
         let mut doc = s.doc.borrow_mut();
