@@ -152,7 +152,7 @@ http://web-platform.test:8000/css/css-values/minmax-time-invalid.html
 http://web-platform.test:8000/css/css-values/minmax-time-serialize.html
 http://web-platform.test:8000/css/css-values/percentage-without-context.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/position/position-computed.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/position/position-invalid.tentative.html
+http://web-platform.test:8000/css/css-values/position/position-invalid.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/position/position-valid.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/progress-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-values/progress-invalid.html
@@ -230,7 +230,7 @@ http://web-platform.test:8000/css/css-values/urls/url-request-modifiers-font-fac
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-values/urls/url-request-modifiers-import-parsing.sub.html
 http://web-platform.test:8000/css/css-values/urls/url-request-modifiers-invalid.sub.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/urls/url-request-modifiers-serialize.sub.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/various-values-important.html
+http://web-platform.test:8000/css/css-values/various-values-important.html
 http://web-platform.test:8000/css/css-values/viewport-relative-lengths-scaled-viewport.html
 http://web-platform.test:8000/css/css-values/viewport-units-after-font-load.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/viewport-units-compute.html

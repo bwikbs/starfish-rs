@@ -84,7 +84,7 @@ http://web-platform.test:8000/css/css-tables/tentative/table-minmax.html
 http://web-platform.test:8000/css/css-tables/tentative/table-rows-with-zero-columns.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/tentative/table-width-redistribution-fixed-padding.html
 http://web-platform.test:8000/css/css-tables/tentative/table-width-redistribution-fixed.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/tentative/table-width-redistribution.html
+http://web-platform.test:8000/css/css-tables/tentative/table-width-redistribution.html
 http://web-platform.test:8000/css/css-tables/tentative/tbody-height-redistribution.html
 http://web-platform.test:8000/css/css-tables/tentative/td-box-sizing-001.html
 http://web-platform.test:8000/css/css-tables/tentative/td-box-sizing-002.html

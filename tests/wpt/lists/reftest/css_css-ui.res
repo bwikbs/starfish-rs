@@ -25,25 +25,25 @@ http://web-platform.test:8000/css/css-ui/appearance-textfield-001.html
 http://web-platform.test:8000/css/css-ui/box-sizing-001.html
 http://web-platform.test:8000/css/css-ui/box-sizing-003.html
 http://web-platform.test:8000/css/css-ui/box-sizing-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/box-sizing-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/box-sizing-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/box-sizing-009.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/box-sizing-010.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/box-sizing-011.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/box-sizing-012.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/box-sizing-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/box-sizing-014.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/box-sizing-015.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/box-sizing-016.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/box-sizing-017.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/box-sizing-018.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/box-sizing-019.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/box-sizing-020.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/box-sizing-021.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/box-sizing-022.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/box-sizing-023.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/box-sizing-024.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/box-sizing-025.html
+http://web-platform.test:8000/css/css-ui/box-sizing-007.html
+http://web-platform.test:8000/css/css-ui/box-sizing-008.html
+http://web-platform.test:8000/css/css-ui/box-sizing-009.html
+http://web-platform.test:8000/css/css-ui/box-sizing-010.html
+http://web-platform.test:8000/css/css-ui/box-sizing-011.html
+http://web-platform.test:8000/css/css-ui/box-sizing-012.html
+http://web-platform.test:8000/css/css-ui/box-sizing-013.html
+http://web-platform.test:8000/css/css-ui/box-sizing-014.html
+http://web-platform.test:8000/css/css-ui/box-sizing-015.html
+http://web-platform.test:8000/css/css-ui/box-sizing-016.html
+http://web-platform.test:8000/css/css-ui/box-sizing-017.html
+http://web-platform.test:8000/css/css-ui/box-sizing-018.html
+http://web-platform.test:8000/css/css-ui/box-sizing-019.html
+http://web-platform.test:8000/css/css-ui/box-sizing-020.html
+http://web-platform.test:8000/css/css-ui/box-sizing-021.html
+http://web-platform.test:8000/css/css-ui/box-sizing-022.html
+http://web-platform.test:8000/css/css-ui/box-sizing-023.html
+http://web-platform.test:8000/css/css-ui/box-sizing-024.html
+http://web-platform.test:8000/css/css-ui/box-sizing-025.html
 http://web-platform.test:8000/css/css-ui/box-sizing-026.html
 http://web-platform.test:8000/css/css-ui/caret-color-bar-shape-text-color.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/caret-color-block-shape-text-color-001.html

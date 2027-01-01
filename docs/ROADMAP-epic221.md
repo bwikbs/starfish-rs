@@ -10,11 +10,11 @@
 | **E221-M4** | An absolute box fills up to its insets, or from its static position to the far edge. A flex item fills its line across. | `LayoutBox::fill` | ✅ |
 | **E221-M5** | `min-content`, `max-content` and `fit-content` as a size or a limit of an image. | `replaced_size` in `layout/src/inline.rs` | ✅ |
 
-WPT: 29,910 of 31,511 → @PASS@ of @ALL@. @ON@
+WPT: 29,910 of 31,511 → 30,090 of 31,691. 180 tests are switched on.
 
 ## Not done
 
-- Beside a float, a box that has its own flow fills the whole width and goes below it (`bfc-next-to-float-2`, `replaced-next-to-float-*`).
+- Beside a float, a limit of `stretch`, or an image so wide, is as wide as without the float (`bfc-next-to-float-2`, `replaced-next-to-float-*`).
 - In quirks mode `<html>` and `<body>` do not fill the window (`stretch-quirk-*`).
 - A box with `clear` whose margin meets that of its parent (`block-height-005`).
-- Percentages in the margins and padding over and under a box count as of the height.
+- For `height: stretch`, percentages in the margins and padding over and under the box are taken off as parts of the height, not of the width.
