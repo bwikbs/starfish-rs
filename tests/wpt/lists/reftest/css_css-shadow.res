@@ -2,7 +2,7 @@
 http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-assigned-node-with-before-after.html
 http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-assigned-node-with-rules.html
 http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-host-functional-rule.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-host-namespace.html
+http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-host-namespace.html
 http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-host-rule.html
 http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-host-with-before-after.html
 http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-invisible-slot.html
@@ -17,29 +17,29 @@ http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-slotted-rule.htm
 http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-with-outside-rules.html
 http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-with-rules-no-style-leak.html
 http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-with-rules.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/has-slotted-001.html
-# [vacuous-pass:HAS_SLOTTED_UNIMPLEMENTED] http://web-platform.test:8000/css/css-shadow/has-slotted-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/has-slotted-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/has-slotted-flattened-001.html
-# [vacuous-pass:HAS_SLOTTED_UNIMPLEMENTED] http://web-platform.test:8000/css/css-shadow/has-slotted-flattened-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/has-slotted-flattened-003.html
-# [vacuous-pass:HAS_SLOTTED_UNIMPLEMENTED] http://web-platform.test:8000/css/css-shadow/has-slotted-flattened-004.html
+http://web-platform.test:8000/css/css-shadow/has-slotted-001.html
+http://web-platform.test:8000/css/css-shadow/has-slotted-002.html
+http://web-platform.test:8000/css/css-shadow/has-slotted-003.html
+http://web-platform.test:8000/css/css-shadow/has-slotted-flattened-001.html
+http://web-platform.test:8000/css/css-shadow/has-slotted-flattened-002.html
+http://web-platform.test:8000/css/css-shadow/has-slotted-flattened-003.html
+http://web-platform.test:8000/css/css-shadow/has-slotted-flattened-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/has-slotted-functional-001.tentative.html
-# [vacuous-pass:HAS_SLOTTED_UNIMPLEMENTED] http://web-platform.test:8000/css/css-shadow/has-slotted-functional-002.tentative.html
-# [vacuous-pass:HAS_SLOTTED_UNIMPLEMENTED] http://web-platform.test:8000/css/css-shadow/has-slotted-functional-003.tentative.html
+http://web-platform.test:8000/css/css-shadow/has-slotted-functional-002.tentative.html
+http://web-platform.test:8000/css/css-shadow/has-slotted-functional-003.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/has-slotted-functional-004.tentative.html
-# [vacuous-pass:HAS_SLOTTED_UNIMPLEMENTED] http://web-platform.test:8000/css/css-shadow/has-slotted-functional-005.tentative.html
+http://web-platform.test:8000/css/css-shadow/has-slotted-functional-005.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/has-slotted-functional-006.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/has-slotted-functional-007.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/has-slotted-functional-flattened-001.tentative.html
-# [vacuous-pass:HAS_SLOTTED_UNIMPLEMENTED] http://web-platform.test:8000/css/css-shadow/has-slotted-functional-flattened-002.tentative.html
-# [vacuous-pass:HAS_SLOTTED_UNIMPLEMENTED] http://web-platform.test:8000/css/css-shadow/has-slotted-functional-flattened-003.tentative.html
+http://web-platform.test:8000/css/css-shadow/has-slotted-functional-flattened-002.tentative.html
+http://web-platform.test:8000/css/css-shadow/has-slotted-functional-flattened-003.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/has-slotted-functional-flattened-004.tentative.html
-# [vacuous-pass:HAS_SLOTTED_UNIMPLEMENTED] http://web-platform.test:8000/css/css-shadow/has-slotted-functional-flattened-005.tentative.html
+http://web-platform.test:8000/css/css-shadow/has-slotted-functional-flattened-005.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/has-slotted-functional-flattened-006.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-context-specificity-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-context-specificity-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-context-specificity-003.html
+http://web-platform.test:8000/css/css-shadow/host-context-specificity-001.html
+http://web-platform.test:8000/css/css-shadow/host-context-specificity-002.html
+http://web-platform.test:8000/css/css-shadow/host-context-specificity-003.html
 http://web-platform.test:8000/css/css-shadow/host-defined.html
 http://web-platform.test:8000/css/css-shadow/host-descendant-001.html
 http://web-platform.test:8000/css/css-shadow/host-descendant-002.html
@@ -69,13 +69,13 @@ http://web-platform.test:8000/css/css-shadow/host-specificity-002.html
 http://web-platform.test:8000/css/css-shadow/host-specificity-003.html
 http://web-platform.test:8000/css/css-shadow/host-specificity.html
 http://web-platform.test:8000/css/css-shadow/host-with-default-namespace-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/part/animation-part.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/part/exportparts-different-scope.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/part/exportparts-layered.html
+http://web-platform.test:8000/css/css-shadow/part/animation-part.html
+http://web-platform.test:8000/css/css-shadow/part/exportparts-different-scope.html
+http://web-platform.test:8000/css/css-shadow/part/exportparts-layered.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/part/interaction-with-nested-pseudo-class.html
 http://web-platform.test:8000/css/css-shadow/part/interaction-with-placeholder.html
 http://web-platform.test:8000/css/css-shadow/part/part-after-combinator-invalidation.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/part/part-nested-pseudo.html
+http://web-platform.test:8000/css/css-shadow/part/part-nested-pseudo.html
 http://web-platform.test:8000/css/css-shadow/reslot-text-inheritance.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/scoped-reference-animation-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/scoped-reference-animation-002.html

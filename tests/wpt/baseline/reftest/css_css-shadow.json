@@ -1,539 +1,686 @@
 [
   {
     "kind": "reftest",
-    "ms": 642,
+    "ms": 347,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-assigned-node-with-before-after.html"
   },
   {
     "kind": "reftest",
-    "ms": 567,
+    "ms": 314,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-assigned-node-with-rules.html"
   },
   {
     "kind": "reftest",
-    "ms": 648,
+    "ms": 384,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-host-functional-rule.html"
   },
   {
     "kind": "reftest",
-    "ms": 703,
+    "ms": 305,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-host-namespace.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 304,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-host-rule.html"
   },
   {
     "kind": "reftest",
-    "ms": 550,
+    "ms": 318,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-host-with-before-after.html"
   },
   {
     "kind": "reftest",
-    "ms": 571,
+    "ms": 292,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-invisible-slot.html"
   },
   {
     "kind": "reftest",
-    "ms": 528,
+    "ms": 291,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-nested-slot-display-override.html"
   },
   {
     "kind": "reftest",
-    "ms": 656,
+    "ms": 287,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-root-hides-children.html"
   },
   {
     "kind": "reftest",
-    "ms": 494,
+    "ms": 342,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-slot-display-override.html"
   },
   {
     "kind": "reftest",
-    "ms": 569,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-slot-fallback.html"
   },
   {
     "kind": "reftest",
-    "ms": 677,
+    "ms": 295,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-slot-style.html"
   },
   {
     "kind": "reftest",
-    "ms": 553,
+    "ms": 307,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-slot.html"
   },
   {
     "kind": "reftest",
-    "ms": 563,
+    "ms": 351,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-slotted-nested.html"
   },
   {
     "kind": "reftest",
-    "ms": 517,
+    "ms": 384,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-slotted-rule.html"
   },
   {
     "kind": "reftest",
-    "ms": 764,
+    "ms": 384,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-with-outside-rules.html"
   },
   {
     "kind": "reftest",
-    "ms": 760,
+    "ms": 276,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-with-rules-no-style-leak.html"
   },
   {
     "kind": "reftest",
-    "ms": 565,
+    "ms": 281,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-with-rules.html"
   },
   {
     "kind": "reftest",
-    "ms": 603,
+    "ms": 116,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shadow/has-slotted-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shadow/has-slotted-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shadow/has-slotted-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shadow/has-slotted-flattened-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 96,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shadow/has-slotted-flattened-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 87,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shadow/has-slotted-flattened-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 80,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shadow/has-slotted-flattened-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 82,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shadow/has-slotted-functional-002.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 86,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shadow/has-slotted-functional-003.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 81,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shadow/has-slotted-functional-005.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shadow/has-slotted-functional-flattened-002.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 96,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shadow/has-slotted-functional-flattened-003.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shadow/has-slotted-functional-flattened-005.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shadow/host-context-specificity-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 271,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shadow/host-context-specificity-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 295,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shadow/host-context-specificity-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 330,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-defined.html"
   },
   {
     "kind": "reftest",
-    "ms": 553,
+    "ms": 283,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-descendant-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 535,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-descendant-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 712,
+    "ms": 407,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-descendant-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 160,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-has-001.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 124,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-has-002.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 142,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-has-003.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 119,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-has-internal-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 124,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-has-internal-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 177,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-has-internal-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 135,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-has-internal-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 661,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-is-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 626,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-is-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 652,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-is-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 512,
+    "ms": 277,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-is-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 652,
+    "ms": 277,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-is-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 158,
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-is-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 805,
+    "ms": 289,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-multiple-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 504,
+    "ms": 269,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-multiple-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 700,
+    "ms": 268,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-multiple-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 549,
+    "ms": 273,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-multiple-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 557,
+    "ms": 268,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-multiple-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 653,
+    "ms": 412,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-nested-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 473,
+    "ms": 287,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-not-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 753,
+    "ms": 283,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-slotted-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 526,
+    "ms": 277,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-specificity-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 764,
+    "ms": 281,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-specificity-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 517,
+    "ms": 278,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-specificity.html"
   },
   {
     "kind": "reftest",
-    "ms": 523,
+    "ms": 358,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/host-with-default-namespace-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 157,
+    "ms": 283,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shadow/part/animation-part.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 282,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shadow/part/exportparts-different-scope.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shadow/part/exportparts-layered.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/part/interaction-with-placeholder.html"
   },
   {
     "kind": "reftest",
-    "ms": 535,
+    "ms": 283,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/part/part-after-combinator-invalidation.html"
   },
   {
     "kind": "reftest",
-    "ms": 627,
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shadow/part/part-nested-pseudo.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 276,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/reslot-text-inheritance.html"
   },
   {
     "kind": "reftest",
-    "ms": 748,
+    "ms": 283,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/shadow-assign-dynamic-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 514,
+    "ms": 294,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/shadow-directionality-001.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 706,
+    "ms": 287,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/shadow-directionality-002.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 524,
+    "ms": 274,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/shadow-disabled-sheet-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 781,
+    "ms": 426,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/shadow-fallback-dynamic-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 561,
+    "ms": 272,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/shadow-fallback-dynamic-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 600,
+    "ms": 379,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/shadow-fallback-dynamic-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 741,
+    "ms": 277,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/shadow-fallback-dynamic-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 718,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/shadow-fallback-dynamic-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 549,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/shadow-host-with-before-after.html"
   },
   {
     "kind": "reftest",
-    "ms": 554,
+    "ms": 289,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/shadow-link-rel-stylesheet-no-style-leak.html"
   },
   {
     "kind": "reftest",
-    "ms": 582,
+    "ms": 307,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/shadow-link-rel-stylesheet.html"
   },
   {
     "kind": "reftest",
-    "ms": 513,
+    "ms": 314,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/shadow-reassign-dynamic-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 458,
+    "ms": 307,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/shadow-reassign-dynamic-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 528,
+    "ms": 272,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/shadow-reassign-dynamic-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 557,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/shadow-reassign-dynamic-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 531,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/shadow-root-insert-into-document.html"
   },
   {
     "kind": "reftest",
-    "ms": 599,
+    "ms": 282,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/slotted-file-selector-button.html"
   },
   {
     "kind": "reftest",
-    "ms": 143,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/slotted-has-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 131,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/slotted-has-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 123,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/slotted-has-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 149,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/slotted-has-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 656,
+    "ms": 292,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/slotted-placeholder.html"
   },
   {
     "kind": "reftest",
-    "ms": 547,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/slotted-specificity-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 517,
+    "ms": 355,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/slotted-specificity.html"
   },
   {
     "kind": "reftest",
-    "ms": 547,
+    "ms": 298,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/slotted-with-pseudo-element.html"
   },
   {
     "kind": "reftest",
-    "ms": 527,
+    "ms": 288,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/stylesheet-title-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 710,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shadow/whitespace-crash-001.html"
