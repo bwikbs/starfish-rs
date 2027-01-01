@@ -1,567 +1,588 @@
 [
   {
     "kind": "reftest",
-    "ms": 342,
+    "ms": 442,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/highlight-text-across-elements.html"
   },
   {
     "kind": "reftest",
-    "ms": 311,
+    "ms": 401,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/highlight-text-cascade.html"
   },
   {
     "kind": "reftest",
-    "ms": 290,
+    "ms": 351,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/highlight-text-decorations.html"
   },
   {
     "kind": "reftest",
-    "ms": 286,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/highlight-text-dynamic.html"
   },
   {
     "kind": "reftest",
-    "ms": 294,
+    "ms": 482,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/css-highlight-painting-underline-offset-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 421,
+    "ms": 321,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/css-target-text-decoration-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 364,
+    "ms": 470,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-container-metrics-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 261,
+    "ms": 343,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-container-metrics-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 263,
+    "ms": 409,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-container-metrics-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 271,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-container-metrics-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 366,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-container-metrics-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 425,
+    "ms": 313,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-container-metrics-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 567,
+    "ms": 780,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-dynamic-container-metrics-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 444,
+    "ms": 441,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-dynamic-container-metrics-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 319,
+    "ms": 440,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-dynamic-container-metrics-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 289,
+    "ms": 392,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-dynamic-container-metrics-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 318,
+    "ms": 302,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-dynamic-container-metrics-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 378,
+    "ms": 302,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-dynamic-font-metrics-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 838,
+    "ms": 617,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-dynamic-viewport-metrics-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 592,
+    "ms": 669,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-dynamic-viewport-metrics-first-line-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 298,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-font-metrics-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 281,
+    "ms": 371,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-font-metrics-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 465,
+    "ms": 543,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-font-metrics-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 317,
+    "ms": 297,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-font-metrics-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 316,
+    "ms": 328,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-font-metrics-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 251,
+    "ms": 369,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-logical-metrics-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 271,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 409,
+    "ms": 356,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 430,
+    "ms": 335,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 280,
+    "ms": 287,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-004-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 283,
+    "ms": 369,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 277,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 271,
+    "ms": 431,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 334,
+    "ms": 453,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 413,
+    "ms": 309,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 288,
+    "ms": 354,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 259,
+    "ms": 286,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-010.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-011.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 371,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 272,
+    "ms": 299,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-013.html"
   },
   {
     "kind": "reftest",
-    "ms": 276,
+    "ms": 291,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 314,
+    "ms": 464,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-015.html"
   },
   {
     "kind": "reftest",
-    "ms": 316,
+    "ms": 372,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-016.html"
   },
   {
     "kind": "reftest",
-    "ms": 271,
+    "ms": 327,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-017.html"
   },
   {
     "kind": "reftest",
-    "ms": 271,
+    "ms": 309,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-018.html"
   },
   {
     "kind": "reftest",
-    "ms": 276,
+    "ms": 478,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-019.html"
   },
   {
     "kind": "reftest",
-    "ms": 560,
+    "ms": 727,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-020.html"
   },
   {
     "kind": "reftest",
-    "ms": 279,
+    "ms": 277,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-021.html"
   },
   {
     "kind": "reftest",
-    "ms": 410,
+    "ms": 339,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-below-grammar.html"
   },
   {
     "kind": "reftest",
-    "ms": 531,
+    "ms": 544,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-below-selection-transparency.html"
   },
   {
     "kind": "reftest",
-    "ms": 526,
+    "ms": 528,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-below-selection.html"
   },
   {
     "kind": "reftest",
-    "ms": 288,
+    "ms": 462,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-display-types.html"
   },
   {
     "kind": "reftest",
-    "ms": 287,
+    "ms": 428,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-iframe-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 359,
+    "ms": 349,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-iframe-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 287,
+    "ms": 478,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-inheritance-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 272,
+    "ms": 435,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-inheritance-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 262,
+    "ms": 312,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-inheritance-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 263,
+    "ms": 297,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-insert-node-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 421,
+    "ms": 294,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-insert-node-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 282,
+    "ms": 294,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-invalidation-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 334,
+    "ms": 357,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-invalidation-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 287,
+    "ms": 459,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-invalidation-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 310,
+    "ms": 318,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-invalidation-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 260,
+    "ms": 359,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-invalidation-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 355,
+    "ms": 449,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-invalidation-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 291,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-invalidation-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 286,
+    "ms": 298,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-line-wrap-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 261,
+    "ms": 389,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-overlapping-highlights-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 336,
+    "ms": 302,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-overlapping-highlights-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 414,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-prioritization-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 349,
+    "ms": 436,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-prioritization-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 278,
+    "ms": 399,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-prioritization-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 308,
+    "ms": 373,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-priority-text-decoration-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 274,
+    "ms": 281,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-selection-text-decoration-currentcolor.html"
   },
   {
     "kind": "reftest",
-    "ms": 369,
+    "ms": 394,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-staticrange-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 328,
+    "ms": 294,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-staticrange-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 347,
+    "ms": 277,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-staticrange-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 280,
+    "ms": 317,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-staticrange-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 278,
+    "ms": 433,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-staticrange-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 477,
+    "ms": 625,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-text-decoration-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 557,
+    "ms": 611,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-text-decoration-dynamic-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 293,
+    "ms": 317,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-text-shadow-invalidation.html"
   },
   {
     "kind": "reftest",
-    "ms": 264,
+    "ms": 271,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-text-shadow.html"
   },
   {
     "kind": "reftest",
-    "ms": 369,
+    "ms": 354,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-highlight-api/painting/invalidation/css-highlight-invalidation-001.html"

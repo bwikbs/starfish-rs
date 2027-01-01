@@ -39,10 +39,8 @@
 
   // E108-M5: the comparison and insertion members of Range (DOM §5.5), over
   // `n.cmp`; `undefined` from it means the two points are in different trees.
-  // shortcut: ranges are not live, so only this range follows the splits and
-  // insertions of `insertNode`; make them live when a site keeps ranges over
-  // edits.
   const index = (v) => n.index(v);
+  const isText = (v) => v.nodeType === 3 || v.nodeType === 4;
   const how = { START_TO_START: 0, START_TO_END: 1, END_TO_END: 2, END_TO_START: 3 };
   for (const [k, v] of Object.entries(how)) {
     defineProperty(Range, k, { value: v, enumerable: true });
@@ -97,14 +95,14 @@
     }
     if (child && child.parentNode !== parent) fail('NotFoundError', 'The child is not in the parent');
     const k = v.nodeType;
-    if (![1, 3, 4, 7, 8, 10, 11].includes(k) || (k === 3 && t === 9) || (k === 10 && t !== 9)) {
+    if (![1, 3, 4, 7, 8, 10, 11].includes(k) || (isText(v) && t === 9) || (k === 10 && t !== 9)) {
       fail('HierarchyRequestError', 'The node cannot be inserted here');
     }
     if (t !== 9) return;
     const kids = Array.from(parent.childNodes);
     const after = child ? kids.slice(kids.indexOf(child)) : [];
     const elements = k === 11 ? Array.from(v.childNodes).filter((c) => c.nodeType === 1).length : k === 1 ? 1 : 0;
-    if (k === 11 && Array.from(v.childNodes).some((c) => c.nodeType === 3)) fail('HierarchyRequestError', 'Text in a document');
+    if (k === 11 && Array.from(v.childNodes).some(isText)) fail('HierarchyRequestError', 'Text in a document');
     if (elements > 1 || (elements && (parent.documentElement || after.some((c) => c.nodeType === 10)))) {
       fail('HierarchyRequestError', 'A document has one element, after its doctype');
     }
@@ -144,35 +142,20 @@
     insertNode(v) {
       node(v);
       const start = this.startContainer, so = this.startOffset;
-      const t = start.nodeType;
-      if (t === 7 || t === 8 || (t === 3 && !start.parentNode) || start === v) {
+      const t = start.nodeType, text = isText(start);
+      if (t === 7 || t === 8 || (text && !start.parentNode) || start === v) {
         fail('HierarchyRequestError', 'Cannot insert here');
       }
-      let ref = t === 3 ? start : start.childNodes[so] || null;
+      let ref = text ? start : start.childNodes[so] || null;
       const parent = ref ? ref.parentNode : start;
       insertable(v, parent, ref);
-      // This range's points, moved as a live range's would be.
-      const pts = [[start, so], [this.endContainer, this.endOffset]];
-      const shift = (p, i, d) => { for (const q of pts) if (q[0] === p && q[1] > i) q[1] += d; };
-      if (t === 3) {
-        ref = start.splitText(so);
-        for (const q of pts) if (q[0] === start && q[1] > so) [q[0], q[1]] = [ref, q[1] - so];
-        shift(parent, index(start), 1);
-      }
+      if (text) ref = start.splitText(so);
       if (v === ref) ref = v.nextSibling;
-      if (v.parentNode) {
-        const p = v.parentNode, i = index(v);
-        v.remove();
-        shift(p, i, -1);
-      }
+      if (v.parentNode) v.parentNode.removeChild(v);
       const at = ref ? index(ref) : parent.childNodes.length;
       const count = v.nodeType === 11 ? v.childNodes.length : 1;
       parent.insertBefore(v, ref);
-      const wasCollapsed = pts[0][0] === pts[1][0] && pts[0][1] === pts[1][1];
-      shift(parent, at, count);
-      if (wasCollapsed) pts[1] = [parent, at + count];
-      this.setStart(...pts[0]);
-      this.setEnd(...pts[1]);
+      if (this.collapsed) this.setEnd(parent, at + count);
     },
     surroundContents(v) {
       node(v);
@@ -180,7 +163,7 @@
       const holds = (a, c) => a === c || a.contains(c);
       for (const [x, y] of [[this.startContainer, this.endContainer], [this.endContainer, this.startContainer]]) {
         for (let a = x; a; a = a.parentNode) {
-          if (a.nodeType !== 3 && !holds(a, y)) fail('InvalidStateError', 'The range partially selects a non-Text node');
+          if (!isText(a) && !holds(a, y)) fail('InvalidStateError', 'The range partially selects a non-Text node');
         }
       }
       const k = v.nodeType;
@@ -338,7 +321,7 @@
     rangeCount: (s) => (s ? 1 : 0),
     type: (s) => (!s ? 'None' : collapsed(s) ? 'Caret' : 'Range'),
     direction: (s) => (!s || collapsed(s) ? 'none'
-      : n.cmp(s[0], s[1], s[2], s[3]) > 0 ? 'backward' : 'forward'),
+      : n.cmp(s[0], s[1], s[2], s[3], true) > 0 ? 'backward' : 'forward'),
   };
   for (const k of Object.keys(getters)) {
     defineProperty(Selection.prototype, k, {

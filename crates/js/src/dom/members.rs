@@ -11,7 +11,7 @@ use boa_engine::object::builtins::JsArray;
 use boa_engine::object::{FunctionObjectBuilder, ObjectInitializer};
 use boa_engine::property::{PropertyDescriptor, PropertyKey};
 use boa_engine::{js_string, Context, JsObject, JsResult, JsString, JsValue};
-use starfish_dom::{Document, NodeId, NodeKind};
+use starfish_dom::{Document, NodeId, NodeKind, Position};
 
 use super::interfaces::{
     dom_err, element_ns, proto, split_qname, SVG_NS, XHTML_NS, XMLNS_NS, XML_NS,
@@ -276,6 +276,12 @@ pub(crate) fn write_data(ctx: &mut Context, h: &NodeHandle, data: &str) {
     super::observer::record_character_data(ctx, h.id);
 }
 
+/// E223-M1: `write_data` for a part of it.
+pub(crate) fn replace_units(ctx: &mut Context, h: &NodeHandle, offset: u32, count: u32, data: &[u16]) {
+    h.shared.borrow_mut().replace_data(h.id, offset, count, data);
+    super::observer::record_character_data(ctx, h.id);
+}
+
 fn units(s: &str) -> Vec<u16> {
     s.encode_utf16().collect()
 }
@@ -295,18 +301,15 @@ fn replace(
     data: &[u16],
     ctx: &mut Context,
 ) -> JsResult<()> {
-    let mut cur = units(&char_data(h).unwrap_or_default());
-    let offset = offset as usize;
-    if offset > cur.len() {
+    let len = units(&char_data(h).unwrap_or_default()).len();
+    if offset as usize > len {
         return Err(dom_err(
             ctx,
             "IndexSizeError",
             "The offset is greater than the length.",
         ));
     }
-    let end = offset + (count as usize).min(cur.len() - offset);
-    cur.splice(offset..end, data.iter().copied());
-    write_data(ctx, h, &String::from_utf16_lossy(&cur));
+    replace_units(ctx, h, offset, count, data);
     Ok(())
 }
 
@@ -405,13 +408,20 @@ fn split_text(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<J
         if let Some(p) = parent {
             let next = doc.next_sibling(h.id);
             let _ = doc.insert_before(p, new, next);
+            // E223-M1: the points in the tail go with it.
+            let (at, after) = (offset as u32, doc.index_of(new));
+            doc.move_points(|q| match q.node == h.id && q.offset > at {
+                true => Position { node: new, offset: q.offset - at },
+                false if q.node == p && q.offset == after => Position { offset: after + 1, ..q },
+                false => q,
+            });
         }
         (new, parent)
     };
     if let Some(p) = parent {
         super::observer::record_childlist(ctx, p, vec![new], Vec::new());
     }
-    write_data(ctx, &h, &String::from_utf16_lossy(&cur[..offset]));
+    replace_units(ctx, &h, offset as u32, u32::MAX, &[]);
     Ok(wrap_node(new, ctx)?.into())
 }
 
@@ -464,13 +474,8 @@ fn get_doctype_system(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsR
 pub(crate) fn element_names(ctx: &Context, h: &NodeHandle) -> (String, Option<String>, String) {
     let doc = h.shared.borrow();
     let name = doc.tag_name(h.id).unwrap_or_default().to_string();
-    with_state(ctx, |state| {
-        // E157-M3: what scripts said is known by node id, of this realm's document alone.
-        // shortcut: of another's, what its document says; ask its realm when that matters.
-        if !std::rc::Rc::ptr_eq(&state.doc, &h.shared) {
-            let (p, l) = split_qname(&name, doc.has_own_namespace(h.id));
-            return (doc.namespace(h.id).to_string(), p.map(str::to_string), l.to_string());
-        }
+    // E157-M3: what scripts said is known by node id, in the realm of its document.
+    crate::frames::with_owner(ctx, &h.shared, |state| {
         let ns = element_ns(state, &doc, h.id);
         let namespaced = state.element_ns.borrow().contains_key(&h.id.index()) || doc.has_own_namespace(h.id);
         let (p, l) = split_qname(&name, namespaced);
@@ -542,12 +547,11 @@ pub(crate) fn note_attr_without_ns(ctx: &Context, id: NodeId, name: &str) {
 pub(crate) fn attrs_with_ns(ctx: &Context, h: &NodeHandle) -> Vec<(String, String, String)> {
     let doc = h.shared.borrow();
     let names = doc.attribute_names(h.id);
-    with_state(ctx, |state| {
+    crate::frames::with_owner(ctx, &h.shared, |state| {
         names
             .iter()
             .map(|n| {
-                let own = std::rc::Rc::ptr_eq(&state.doc, &h.shared);
-                let ns = if own { attr_namespace(state, &doc, h.id, n) } else { String::new() };
+                let ns = attr_namespace(state, &doc, h.id, n);
                 let v = doc.get_attribute(h.id, n).unwrap_or_default().to_string();
                 (n.clone(), ns, v)
             })
@@ -1205,7 +1209,7 @@ fn equal(ctx: &Context, a: &NodeHandle, b: &NodeHandle) -> bool {
             let (x, y) = (attrs(a), attrs(b));
             element_names(ctx, a) == element_names(ctx, b) && x == y
         }
-        (NodeKind::Text(_), NodeKind::Text(_)) if super::is_cdata(ctx, a.id) != super::is_cdata(ctx, b.id) => false,
+        (NodeKind::Text(_), NodeKind::Text(_)) if super::is_cdata(ctx, &a.shared, a.id) != super::is_cdata(ctx, &b.shared, b.id) => false,
         (NodeKind::Text(x), NodeKind::Text(y)) | (NodeKind::Comment(x), NodeKind::Comment(y)) => {
             x == y
         }
@@ -1238,11 +1242,11 @@ fn normalize(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsVa
         while i < kids.len() {
             let k = kids[i];
             let text = match h.shared.borrow().kind(k) {
-                _ if super::is_cdata(ctx, k) => None, // E198-M5
+                _ if super::is_cdata(ctx, &h.shared, k) => None, // E198-M5
                 NodeKind::Text(t) => Some(t.clone()),
                 _ => None,
             };
-            let Some(mut data) = text else {
+            let Some(data) = text else {
                 stack.push(k);
                 i += 1;
                 continue;
@@ -1254,32 +1258,35 @@ fn normalize(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsVa
                 i += 1;
                 continue;
             }
-            let mut removed = Vec::new();
+            let own = units(&data).len() as u32;
+            let (mut more, mut removed) = (Vec::new(), Vec::new());
             let mut j = i + 1;
             while j < kids.len() {
                 let next = match h.shared.borrow().kind(kids[j]) {
-                    _ if super::is_cdata(ctx, kids[j]) => None,
+                    _ if super::is_cdata(ctx, &h.shared, kids[j]) => None,
                     NodeKind::Text(t) => Some(t.clone()),
                     _ => None,
                 };
                 let Some(t) = next else { break };
-                data.push_str(&t);
-                removed.push(kids[j]);
+                removed.push((kids[j], own + more.len() as u32));
+                more.extend(t.encode_utf16());
                 j += 1;
             }
             if !removed.is_empty() {
-                write_data(
-                    ctx,
-                    &NodeHandle {
-                        shared: h.shared.clone(),
-                        id: k,
-                    },
-                    &data,
-                );
+                replace_units(ctx, &NodeHandle { shared: h.shared.clone(), id: k }, own, 0, &more);
             }
             if !removed.is_empty() {
-                for r in removed {
-                    h.shared.borrow_mut().detach(r); // E198-M1: a record for each
+                for (r, at) in removed {
+                    let mut doc = h.shared.borrow_mut();
+                    // E223-M1: the points in it go to the text that takes it in.
+                    let index = doc.index_of(r);
+                    doc.move_points(|p| match p.node {
+                        m if m == r => Position { node: k, offset: at + p.offset },
+                        m if m == n && p.offset == index => Position { node: k, offset: at },
+                        _ => p,
+                    });
+                    doc.detach(r); // E198-M1: a record for each
+                    drop(doc);
                     super::observer::record_childlist(ctx, n, Vec::new(), vec![r]);
                 }
             }

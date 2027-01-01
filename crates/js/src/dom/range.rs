@@ -23,6 +23,7 @@ use boa_engine::{
 };
 use starfish_dom::{Document, NodeId, NodeKind, Position}; // E101-M2: Document
 use std::cmp::Ordering; // E101-M2
+use std::sync::Arc;
 
 use super::interfaces::dom_err; // E101-M2
 use super::{accessor, method, wrap_node, DomState, NodeHandle, SharedDoc};
@@ -114,11 +115,21 @@ pub(crate) fn compare_points(
     a: (NodeId, u32),
     b: (NodeId, u32),
 ) -> Option<Ordering> {
+    compare_in(doc, a, b, false)
+}
+
+/// E223-M2: the same, but over the edges of shadow trees if `composed`: a selection may cross them.
+pub(crate) fn compare_in(
+    doc: &Document,
+    a: (NodeId, u32),
+    b: (NodeId, u32),
+    composed: bool,
+) -> Option<Ordering> {
     // (root, child indices from the root down to the node, then the offset):
     // boundary points order like these paths, a prefix first.
     let path = |(node, offset): (NodeId, u32)| {
         let (mut path, mut cur) = (vec![offset], node);
-        while let Some(parent) = doc.parent(cur) {
+        while let Some(parent) = doc.parent(cur).filter(|_| composed || doc.shadow_mode(cur).is_none()) {
             let index = doc.children(parent).iter().position(|&c| c == cur);
             path.push(index.unwrap_or(0) as u32);
             cur = parent;
@@ -211,6 +222,9 @@ fn common_ancestor(shared: &SharedDoc, a: NodeId, b: NodeId) -> NodeId {
 pub(crate) struct Range {
     #[unsafe_ignore_trace]
     id: u32,
+    /// E223-M1: as long as this is there the document keeps its points.
+    #[unsafe_ignore_trace]
+    _object: Arc<()>,
 }
 
 impl Class for Range {
@@ -219,7 +233,7 @@ impl Class for Range {
 
     // E101-M2: `new Range()` — collapsed at (document, 0).
     fn data_constructor(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<Self> {
-        Ok(Range { id: register(ctx)? })
+        register(ctx)
     }
 
     fn init(class: &mut ClassBuilder<'_>) -> JsResult<()> {
@@ -348,40 +362,38 @@ fn node_index_in_parent(shared: &SharedDoc, node: NodeId) -> Option<(NodeId, u32
     Some((parent, idx))
 }
 
+/// E223-M2: `node_index_in_parent` of an argument, which must have a parent.
+fn place(ctx: &mut Context, node: &NodeHandle) -> JsResult<(NodeId, u32)> {
+    let at = node_index_in_parent(&node.shared, node.id);
+    at.ok_or_else(|| dom_err(ctx, "InvalidNodeTypeError", "The node has no parent."))
+}
+
 fn r_set_start_before(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let id = range_id(this)?;
     let node = arg_node(ctx, args)?;
-    let shared = dom_shared(ctx).ok_or_else(|| JsNativeError::typ().with_message("DOM not initialized"))?;
-    if let Some((p, i)) = node_index_in_parent(&shared, node.id) {
-        set_start(ctx, id, p.index(), i);
-    }
+    let (p, i) = place(ctx, &node)?;
+    set_start(ctx, id, p.index(), i);
     Ok(JsValue::undefined())
 }
 fn r_set_start_after(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let id = range_id(this)?;
     let node = arg_node(ctx, args)?;
-    let shared = dom_shared(ctx).ok_or_else(|| JsNativeError::typ().with_message("DOM not initialized"))?;
-    if let Some((p, i)) = node_index_in_parent(&shared, node.id) {
-        set_start(ctx, id, p.index(), i + 1);
-    }
+    let (p, i) = place(ctx, &node)?;
+    set_start(ctx, id, p.index(), i + 1);
     Ok(JsValue::undefined())
 }
 fn r_set_end_before(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let id = range_id(this)?;
     let node = arg_node(ctx, args)?;
-    let shared = dom_shared(ctx).ok_or_else(|| JsNativeError::typ().with_message("DOM not initialized"))?;
-    if let Some((p, i)) = node_index_in_parent(&shared, node.id) {
-        set_end(ctx, id, p.index(), i);
-    }
+    let (p, i) = place(ctx, &node)?;
+    set_end(ctx, id, p.index(), i);
     Ok(JsValue::undefined())
 }
 fn r_set_end_after(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let id = range_id(this)?;
     let node = arg_node(ctx, args)?;
-    let shared = dom_shared(ctx).ok_or_else(|| JsNativeError::typ().with_message("DOM not initialized"))?;
-    if let Some((p, i)) = node_index_in_parent(&shared, node.id) {
-        set_end(ctx, id, p.index(), i + 1);
-    }
+    let (p, i) = place(ctx, &node)?;
+    set_end(ctx, id, p.index(), i + 1);
     Ok(JsValue::undefined())
 }
 
@@ -389,10 +401,8 @@ fn r_set_end_after(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRes
 fn r_select_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let id = range_id(this)?;
     let node = arg_node(ctx, args)?;
-    let shared = dom_shared(ctx).ok_or_else(|| JsNativeError::typ().with_message("DOM not initialized"))?;
-    if let Some((p, i)) = node_index_in_parent(&shared, node.id) {
-        update(ctx, id, Some((p.index(), i)), Some((p.index(), i + 1)));
-    }
+    let (p, i) = place(ctx, &node)?;
+    update(ctx, id, Some((p.index(), i)), Some((p.index(), i + 1)));
     Ok(JsValue::undefined())
 }
 
@@ -401,6 +411,9 @@ fn r_select_node_contents(this: &JsValue, args: &[JsValue], ctx: &mut Context) -
     let id = range_id(this)?;
     let node = arg_node(ctx, args)?;
     let shared = dom_shared(ctx).ok_or_else(|| JsNativeError::typ().with_message("DOM not initialized"))?;
+    if matches!(shared.borrow().kind(node.id), NodeKind::Doctype(_)) {
+        return Err(dom_err(ctx, "InvalidNodeTypeError", "The node is a doctype."));
+    }
     let count = node_length(&shared.borrow(), node.id);
     update(ctx, id, Some((node.id.index(), 0)), Some((node.id.index(), count)));
     Ok(JsValue::undefined())
@@ -519,11 +532,10 @@ fn part(ctx: &mut Context, shared: &SharedDoc, n: NodeId, from: u32, to: u32, in
 
 /// Drop the code units `from..to` of `n`'s data.
 fn cut(ctx: &mut Context, shared: &SharedDoc, n: NodeId, from: u32, to: u32) {
-    let Some(mut units) = chars(shared, n) else { return };
-    let to = (to as usize).min(units.len());
-    units.drain((from as usize).min(to)..to);
-    let h = NodeHandle { shared: shared.clone(), id: n };
-    super::members::write_data(ctx, &h, &String::from_utf16_lossy(&units));
+    if chars(shared, n).is_some() {
+        let h = NodeHandle { shared: shared.clone(), id: n };
+        super::members::replace_units(ctx, &h, from, to.saturating_sub(from), &[]);
+    }
 }
 
 /// Where a range is once its contents are gone.
@@ -670,26 +682,27 @@ pub(crate) fn new_range(
     start: (NodeId, u32),
     end: (NodeId, u32),
 ) -> JsResult<boa_engine::JsObject> {
-    let id = register(ctx)?;
+    let range = register(ctx)?;
     let point = |p: (NodeId, u32)| Some((p.0.index(), p.1));
-    set_points(ctx, id, point(start), point(end));
-    Range::from_data(Range { id }, ctx)
+    set_points(ctx, range.id, point(start), point(end));
+    Range::from_data(range, ctx)
 }
 
 // --- factory --------------------------------------------------------------
 
-/// `document.createRange()` — register a collapsed range at `(document, 0)`.
-pub(crate) fn create_range(_this: &JsValue, _args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let id = register(ctx)?;
-    Ok(Range::from_data(Range { id }, ctx)?.into())
+/// `document.createRange()`: a collapsed range at `(document, 0)`.
+pub(crate) fn create_range(this: &JsValue, _args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let document = NodeHandle::from_this(this)?.id; // (E223-M2: one a script made, maybe.)
+    Ok(new_range(ctx, (document, 0), (document, 0))?.into())
 }
 
 /// E101-M2 (was in `create_range`): register a collapsed range at
-/// `(document, 0)`; its id.
-fn register(ctx: &mut Context) -> JsResult<u32> {
+/// `(document, 0)`.
+fn register(ctx: &mut Context) -> JsResult<Range> {
     let shared = dom_shared(ctx).ok_or_else(|| JsNativeError::typ().with_message("DOM not initialized"))?;
-    let id = shared.borrow_mut().add_range();
-    Ok(id)
+    let object = Arc::new(());
+    let id = shared.borrow_mut().add_range(&object);
+    Ok(Range { id, _object: object })
 }
 
 #[cfg(test)]
@@ -716,6 +729,45 @@ mod e157_tests {
                  console.log(f.firstChild === p, f.lastChild.outerHTML, e.innerHTML, r.collapsed, r.startOffset);\
                  r.selectNodeContents(two); console.log(r.endOffset)"),
             "<i></i>|<p><span id=\"s\"><i>ew</i></span></p><p>t</p>|true <p>t</p> <p>wo</p> true 0|2"
+        );
+    }
+
+    #[test]
+    fn ranges_follow_the_document() {
+        // E223-M1: by `show`, where the range is.
+        assert_eq!(
+            one("const d = document.implementation.createHTMLDocument(''), r = d.createRange();\
+                 console.log(r.startContainer === d); r.selectNode(d.body); console.log(r.startContainer === d.documentElement);\
+                 try { r.selectNode(d) } catch (e) { console.log(e.name) }"),
+            "true|true|InvalidNodeTypeError"
+        );
+        let after = |js: &str| one(&format!(
+            "const P = e.firstChild, two = e.lastChild, T = two.firstChild, r = new Range();\
+             const name = (n) => n.id || n.data || n.nodeName;\
+             const show = () => console.log(name(r.startContainer), r.startOffset, name(r.endContainer), r.endOffset);\
+             {js}; show()"
+        ));
+        // Removed and inserted around it, and it with what it is in.
+        assert_eq!(after("r.setStart(e, 1); r.setEnd(e, 2); P.remove()"), "e 0 e 1");
+        assert_eq!(after("r.setStart(e, 1); r.setEnd(e, 2); e.prepend('a', 'b')"), "e 3 e 4");
+        assert_eq!(after("r.setStart(s, 1); r.setEnd(T, 2); P.remove()"), "e 0 two 2");
+        assert_eq!(after("r.selectNodeContents(T); e.textContent = ''"), "e 0 e 0");
+        // Data.
+        assert_eq!(after("r.setStart(T, 1); r.setEnd(T, 3); T.insertData(1, 'xy')"), "txywo 1 txywo 5");
+        assert_eq!(after("r.setStart(T, 1); r.setEnd(T, 3); T.deleteData(0, 2)"), "o 0 o 1");
+        assert_eq!(after("r.setStart(T, 1); r.setEnd(T, 3); T.data = 'four'"), "four 0 four 0");
+        // Split, and put together again.
+        assert_eq!(after("r.setStart(T, 1); r.setEnd(T, 3); T.splitText(2)"), "tw 1 o 1");
+        assert_eq!(after("r.setStart(T, 1); r.setEnd(T, 3); T.splitText(2); r.setStart(two, 1); two.normalize()"), "two 2 two 3");
+        // The selection, too.
+        assert_eq!(one("getSelection().collapse(e, 2); e.firstChild.remove(); console.log(getSelection().anchorOffset)"), "1");
+        // A shadow tree is another tree, which a selection may go into.
+        assert_eq!(
+            one("const h = document.createElement('div'), r = new Range(); e.append(h);\
+                 const t = h.attachShadow({ mode: 'open' }).appendChild(document.createTextNode('abc'));\
+                 r.selectNode(e); getSelection().setBaseAndExtent(t, 2, e, 0);\
+                 console.log(r.intersectsNode(h), r.intersectsNode(t), getSelection().direction)"),
+            "true false backward"
         );
     }
 

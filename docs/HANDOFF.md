@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 PR: Epic 222. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
-- **Epic 1–222 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: Epic 223. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–223 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -470,7 +470,10 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
       백분율이 든 `calc()`의 높이 처리도 함께 고쳤습니다(`drop_percent`). 남은 것은 `docs/ROADMAP-epic221.md`.
     - 222: CSS 커스텀 하이라이트(`CSS.highlights`, `::highlight(이름)`). `Range`의 양 끝은 이제 `Document`에 있습니다(`add_range`/`range`).
       스타일은 `style/src/highlight.rs`가 칠할 때 글이 강조된 요소만 계산하고(`::selection`도 같은 길), 칠하기는 `paint/src/selection.rs`의
-      `layers_of`(단어마다 겹친 층)와 `backgrounds`/`text`. 문서가 바뀌어도 `Range`는 따라가지 않습니다. 남은 것은 `docs/ROADMAP-epic222.md`.
+      `layers_of`(단어마다 겹친 층)와 `backgrounds`/`text`. 남은 것은 `docs/ROADMAP-epic222.md`.
+    - 223: 살아 있는 `Range`. 노드 삽입·제거(`insert_before`, `detach`)와 글자 변경(`replace_data`)이 `Document::move_points`로 모든 `Range`와
+      선택의 점을 옮깁니다. 글자 일부만 바꿀 때는 `set_character_data`(점을 0으로 보냄)가 아니라 `replace_data`를 써야 합니다.
+      버려진 `Range`는 `Weak`로 알아내 비웁니다. 다른 프레임 노드의 이름은 `frames::with_owner`로 찾습니다. 남은 것은 `docs/ROADMAP-epic223.md`.
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.
@@ -589,7 +592,7 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
   레이아웃을 `Page`가 보관). 편집은 `dom/src/editing.rs`의 순수 함수를 호스트(`Page::insert_text` 등)와 `execCommand`가 같이 씀.
 - **셸:** `cli/src/select.rs`(포인터 선택), `clipboard.rs`(`SystemClipboard`는 `wl-copy`/`xclip`/`xsel` 실행, 없으면 메모리),
   `popup.rs`(`<select>` 목록 오버레이, composition). `Input`에 `ctrl`, `composition`; `Key`에 `A/C/X/V/Escape`.
-- **알려진 한계:** 라이브 Range 아님, 선택 변경마다 재동기화·재렌더(큰 페이지 비용 미측정), iframe 안 선택 없음,
+- **알려진 한계:** 선택 변경마다 재동기화·재렌더(큰 페이지 비용 미측정), iframe 안 선택 없음,
   선택 여부는 `selected` 속성 하나, 실제 IME 없음(minifb), `createProcessingInstruction` 없음, 통합 후 WPT 미측정.
 - **수동 확인 절차(아직 아무도 해 보지 않음):** `xclip`·`xsel`·`wl-clipboard` 중 하나를 설치한 뒤
   `cargo run -- open docs/examples/e101.html`.

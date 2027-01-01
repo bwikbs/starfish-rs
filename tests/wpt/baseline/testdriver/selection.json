@@ -1,25 +1,25 @@
 [
   {
     "kind": "testdriver",
-    "ms": 357,
-    "outcome": "fail",
+    "ms": 816,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: anchorNode snaps up to parent expected Element node <div id=\"parentDiv\"> <div id=\"childDiv\"> <... but got null",
+        "message": null,
         "name": "anchorNode snaps up to parent when removed (no asserts)",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: anchorNode snaps up to parent expected Element node <div id=\"parentDiv\"> <div id=\"childDiv\"> <... but got null",
+        "message": null,
         "name": "anchorNode snaps up to parent when removed (with asserts)",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/selection/anchor-removal.html"
   },
   {
     "kind": "testdriver",
-    "ms": 460,
+    "ms": 790,
     "outcome": "pass",
     "subtests": [
       {
@@ -32,7 +32,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 432,
+    "ms": 555,
     "outcome": "pass",
     "subtests": [
       {
@@ -45,7 +45,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 402,
+    "ms": 1095,
     "outcome": "pass",
     "subtests": [
       {
@@ -58,7 +58,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 407,
+    "ms": 653,
     "outcome": "pass",
     "subtests": [
       {
@@ -71,7 +71,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 345,
+    "ms": 604,
     "outcome": "fail",
     "subtests": [
       {
@@ -134,7 +134,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 447,
+    "ms": 733,
     "outcome": "fail",
     "subtests": [
       {
@@ -217,7 +217,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 300,
+    "ms": 743,
     "outcome": "pass",
     "subtests": [
       {
@@ -240,7 +240,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 279,
+    "ms": 1553,
     "outcome": "pass",
     "subtests": [
       {
@@ -253,7 +253,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 453,
+    "ms": 674,
     "outcome": "pass",
     "subtests": [
       {
@@ -266,7 +266,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 315,
+    "ms": 617,
     "outcome": "fail",
     "subtests": [
       {
@@ -289,11 +289,11 @@
   },
   {
     "kind": "testdriver",
-    "ms": 270,
+    "ms": 497,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "assert_equals: expected \"some text\" but got \"\"",
+        "message": "assert_equals: expected \"some text\" but got \"\\n \\n\\n\\n const selection = document.getSelection();\\n const div1 = document.getElementById(\\\"div1\\\");\\n const div2 = div1.shadowRoot.getElementById(\\\"div2\\\");\\n generateShadowRootClickSequence = () => new test_driver.Actions()\\n .pointerMove(div2.offsetLeft, div2.offsetTop)\\n .pointerDown()\\n .pointerUp()\\n\\n promise_test(async () => {\\n await generateShadowRootClickSequence().send();\\n selection.extend(div2.firstChild, 9); // select \\\"some text\\\"\\n ",
         "name": "Extend selection in shadow tree",
         "pass": false
       }
@@ -302,7 +302,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 941,
+    "ms": 1300,
     "outcome": "pass",
     "subtests": [
       {
@@ -325,7 +325,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 690,
+    "ms": 880,
     "outcome": "pass",
     "subtests": [
       {
@@ -343,7 +343,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 580,
+    "ms": 766,
     "outcome": "fail",
     "subtests": [
       {
@@ -356,7 +356,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 468,
+    "ms": 644,
     "outcome": "fail",
     "subtests": [
       {
@@ -384,7 +384,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 300,
+    "ms": 794,
     "outcome": "pass",
     "subtests": [
       {
@@ -422,7 +422,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 412,
+    "ms": 861,
     "outcome": "fail",
     "subtests": [
       {
@@ -580,7 +580,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 579,
+    "ms": 829,
     "outcome": "fail",
     "subtests": [
       {
@@ -738,7 +738,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 442,
+    "ms": 709,
     "outcome": "pass",
     "subtests": [
       {
@@ -751,7 +751,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 290,
+    "ms": 818,
     "outcome": "fail",
     "subtests": [
       {
@@ -769,7 +769,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 348,
+    "ms": 589,
     "outcome": "fail",
     "subtests": [
       {
@@ -782,7 +782,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 479,
+    "ms": 739,
     "outcome": "pass",
     "subtests": [
       {
@@ -805,7 +805,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 299,
+    "ms": 654,
     "outcome": "pass",
     "subtests": [
       {
@@ -828,7 +828,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 330,
+    "ms": 506,
     "outcome": "pass",
     "subtests": [
       {
@@ -851,7 +851,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 862,
+    "ms": 1812,
     "outcome": "pass",
     "subtests": [
       {

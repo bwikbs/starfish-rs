@@ -402,10 +402,19 @@ pub struct DocHighlight {
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum HighlightRange {
-    /// A `Range`: what `Document::range` has under this number now.
+    /// A `Range`: what [`Document::range`] has under this number now.
     Live(u32),
     /// A `StaticRange`.
     Static(Position, Position),
+}
+
+/// E223-M1: a `Range` object.
+#[derive(Clone, Debug)]
+struct LiveRange {
+    id: u32,
+    points: (Position, Position),
+    /// Gone with the object.
+    object: std::sync::Weak<()>,
 }
 
 /// E101-M3: the selection of a text control (`<input>` / `<textarea>`):
@@ -487,8 +496,9 @@ pub struct Document {
     interaction: Interaction,
     /// E101-M1: see [`DocSelection`].
     selection: Option<DocSelection>,
-    /// E222-M1: the points of every `Range` a script made, by its number.
-    ranges: Vec<(Position, Position)>,
+    /// E222-M1: the points of every `Range` a script has, by their numbers.
+    ranges: Vec<LiveRange>,
+    next_range: u32,
     /// The custom highlights, the lowest first.
     highlights: Vec<DocHighlight>,
     /// E101-M4: `document.designMode` is "on" (see `editing`).
@@ -624,6 +634,7 @@ impl Document {
             interaction: Interaction::default(),
             selection: None,
             ranges: Vec::new(),
+            next_range: 0,
             highlights: Vec::new(),
             design_mode: false, // E101-M4
             text_selections: std::collections::HashMap::new(), // E101-M3
@@ -945,6 +956,7 @@ impl Document {
             interaction,
             selection,
             ranges,
+            next_range,
             highlights,
             design_mode,
             text_selections,
@@ -985,7 +997,8 @@ impl Document {
         set(top_layer, &src.top_layer);
         set(scroll_offsets, &src.scroll_offsets);
         (*interaction, *selection, *design_mode) = (src.interaction, src.selection, src.design_mode);
-        set(ranges, &src.ranges);
+        ranges.clone_from(&src.ranges);
+        *next_range = src.next_range;
         set(highlights, &src.highlights);
         set(text_selections, &src.text_selections);
         (*mode, *encoding) = (src.mode, src.encoding);
@@ -1019,26 +1032,82 @@ impl Document {
         }
     }
 
-    /// E222-M1: a new `Range`, at the start of the document; its number.
-    // shortcut: kept as long as the document; free those of dead `Range` objects when a
-    // page makes millions.
-    pub fn add_range(&mut self) -> u32 {
+    /// E222-M1: a new `Range`, at the start of the document; its number. It is there as long
+    /// as `object`.
+    pub fn add_range(&mut self, object: &std::sync::Arc<()>) -> u32 {
+        if self.ranges.len() == self.ranges.capacity() {
+            self.ranges.retain(|r| r.object.strong_count() > 0);
+        }
         let at = Position { node: self.root, offset: 0 };
-        self.ranges.push((at, at));
-        self.ranges.len() as u32 - 1
+        let id = self.next_range;
+        self.next_range += 1;
+        self.ranges.push(LiveRange { id, points: (at, at), object: std::sync::Arc::downgrade(object) });
+        id
     }
 
     pub fn range(&self, id: u32) -> Option<(Position, Position)> {
-        self.ranges.get(id as usize).copied()
+        let i = self.ranges.binary_search_by_key(&id, |r| r.id).ok()?;
+        Some(self.ranges[i].points)
     }
 
     pub fn set_range(&mut self, id: u32, points: (Position, Position)) {
-        if let Some(r) = self.ranges.get_mut(id as usize).filter(|r| **r != points) {
-            *r = points;
+        let Ok(i) = self.ranges.binary_search_by_key(&id, |r| r.id) else { return };
+        if self.ranges[i].points != points {
+            self.ranges[i].points = points;
             if !self.highlights.is_empty() {
                 self.mutation_version += 1;
             }
         }
+    }
+
+    /// E223-M1: whether `is` holds for a point of a `Range` or of the selection.
+    fn any_point(&self, is: impl Fn(Position) -> bool) -> bool {
+        let of = self.selection.iter().flat_map(|s| [s.anchor, s.focus]);
+        self.ranges.iter().flat_map(|r| [r.points.0, r.points.1]).chain(of).any(is)
+    }
+
+    /// Every point of a `Range` and of the selection is where `to` says.
+    pub fn move_points(&mut self, to: impl Fn(Position) -> Position) {
+        for r in &mut self.ranges {
+            r.points = (to(r.points.0), to(r.points.1));
+        }
+        if let Some(s) = &mut self.selection {
+            *s = DocSelection { anchor: to(s.anchor), focus: to(s.focus) };
+        }
+    }
+
+    /// How many siblings are before `n`.
+    pub fn index_of(&self, n: NodeId) -> u32 {
+        std::iter::successors(self.prev_sibling(n), |&p| self.prev_sibling(p)).count() as u32
+    }
+
+    /// DOM §4.2.3 "insert": the points after `child`, which is new in `parent`.
+    fn points_after_insert(&mut self, parent: NodeId, child: NodeId) {
+        if self.any_point(|p| p.node == parent && p.offset > 0) {
+            let index = self.index_of(child);
+            self.move_points(|p| match p.node == parent && p.offset > index {
+                true => Position { offset: p.offset + 1, ..p },
+                false => p,
+            });
+        }
+    }
+
+    /// DOM "live range pre-remove steps": the points in and after `child`, still in `parent`.
+    fn points_before_remove(&mut self, parent: NodeId, child: NodeId) {
+        let up = |n: &NodeId| self.parent(*n).filter(|_| self.shadow_mode(*n).is_none());
+        let inside = |n: NodeId| std::iter::successors(Some(n), up).any(|n| n == child);
+        if !self.any_point(|p| p.node == parent && p.offset > 0 || inside(p.node)) {
+            return;
+        }
+        let index = self.index_of(child);
+        let nodes = self.ranges.iter().flat_map(|r| [r.points.0.node, r.points.1.node]);
+        let nodes = nodes.chain(self.selection.iter().flat_map(|s| [s.anchor.node, s.focus.node]));
+        let gone: std::collections::HashSet<NodeId> = nodes.filter(|&n| inside(n)).collect();
+        self.move_points(|p| match p {
+            _ if gone.contains(&p.node) => Position { node: parent, offset: index },
+            _ if p.node == parent && p.offset > index => Position { offset: p.offset - 1, ..p },
+            _ => p,
+        });
     }
 
     pub fn highlights(&self) -> &[DocHighlight] {
@@ -1592,6 +1661,7 @@ impl Document {
             open.retain(|&p| !std::iter::successors(Some(p), |&n| self.parent(n)).any(|n| n == id));
             self.popover_open = open;
         }
+        self.points_before_remove(parent, id);
         self.relist(parent);
         self.note(|_| Some(Change::Detached { parent, node: id, prev, next })); // E109-M2
         match prev {
@@ -1665,6 +1735,7 @@ impl Document {
                     Some(p) => self.node_mut(p).next_sibling = Some(child),
                     None => self.node_mut(parent).first_child = Some(child),
                 }
+                self.points_after_insert(parent, child);
                 self.select_inserted(child); // E114-M2
                 Ok(())
             }
@@ -1831,6 +1902,29 @@ impl Document {
 
     /// E107-M4: replace a text / comment node's data (`CharacterData.data`).
     pub fn set_character_data(&mut self, id: NodeId, data: &str) {
+        self.write_data(id, data.to_string(), |_| 0);
+    }
+
+    /// E223-M1: DOM §4.10 "replace data": `with` is there for `count` UTF-16 units at `offset`.
+    pub fn replace_data(&mut self, id: NodeId, offset: u32, count: u32, with: &[u16]) {
+        let (NodeKind::Text(t) | NodeKind::Comment(t) | NodeKind::ProcessingInstruction(_, t)) = self.kind(id) else { return };
+        let mut units: Vec<u16> = t.encode_utf16().collect();
+        let from = (offset as usize).min(units.len());
+        let to = from + (count as usize).min(units.len() - from);
+        units.splice(from..to, with.iter().copied());
+        let (from, to, added) = (from as u32, to as u32, with.len() as u32);
+        self.write_data(id, String::from_utf16_lossy(&units), |at| match at {
+            _ if at <= from => at,
+            _ if at <= to => from,
+            _ => at - (to - from) + added,
+        });
+    }
+
+    /// The data of `id`; the points in it are where `to` says.
+    fn write_data(&mut self, id: NodeId, data: String, to: impl Fn(u32) -> u32) {
+        if self.any_point(|p| p.node == id) {
+            self.move_points(|p| if p.node == id { Position { offset: to(p.offset), ..p } } else { p });
+        }
         self.mutation_version += 1;
         self.note(|d| match &d.node(id).kind {
             NodeKind::Text(t) | NodeKind::Comment(t) | NodeKind::ProcessingInstruction(_, t) => {
@@ -1841,7 +1935,7 @@ impl Document {
         if let NodeKind::Text(t) | NodeKind::Comment(t) | NodeKind::ProcessingInstruction(_, t) =
             &mut self.node_mut(id).kind
         {
-            *t = data.to_string();
+            *t = data;
         }
     }
 
@@ -3424,6 +3518,17 @@ mod tests {
     }
 
     // --- E33-M2: <slot> distribution ---
+
+    #[test]
+    fn a_range_is_kept_as_long_as_its_object() {
+        // E223-M1
+        let mut doc = Document::new();
+        let kept = std::sync::Arc::new(());
+        let id = doc.add_range(&kept);
+        (0..1000).for_each(|_| { doc.add_range(&std::sync::Arc::new(())); });
+        assert!(doc.ranges.len() < 10);
+        assert!(doc.range(id).is_some());
+    }
 
     #[test]
     fn slot_distribution_assigns_by_name() {

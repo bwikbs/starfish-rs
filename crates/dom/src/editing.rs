@@ -146,10 +146,8 @@ fn tag_is(doc: &Document, n: NodeId, tag: &str) -> bool {
 
 /// Replace the UTF-16 units `from..to` of a text node.
 fn splice(doc: &mut Document, n: NodeId, from: usize, to: usize, with: &str) {
-    let mut u = units(doc, n);
-    let to = to.min(u.len());
-    u.splice(from.min(to)..to, with.encode_utf16());
-    doc.set_character_data(n, &String::from_utf16_lossy(&u));
+    let with: Vec<u16> = with.encode_utf16().collect();
+    doc.replace_data(n, from as u32, to.saturating_sub(from) as u32, &with);
 }
 
 fn index_of(doc: &Document, n: NodeId) -> usize {

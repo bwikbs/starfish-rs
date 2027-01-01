@@ -41,8 +41,8 @@ http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-pa
 http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-007.html
 http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-008.html
 http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-009.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-010.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-011.html
+http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-010.html
+http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-011.html
 http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-012.html
 http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-013.html
 http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-014.html
@@ -74,7 +74,7 @@ http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-pa
 http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-invalidation-003.html
 http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-invalidation-004.html
 http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-invalidation-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-invalidation-006.html
+http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-invalidation-006.html
 http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-invalidation-007.html
 http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-line-wrap-001.html
 http://web-platform.test:8000/css/css-highlight-api/painting/custom-highlight-painting-overlapping-highlights-001.html

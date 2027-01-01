@@ -388,7 +388,11 @@ fn grow(
             w.made.insert(b, node);
             match (old.0.kind(a), new.kind(b)) {
                 (NodeKind::Text(a), NodeKind::Text(b)) if a != b => {
-                    doc.set_character_data(node, b);
+                    match b.strip_prefix(a.as_str()) {
+                        // (E223-M1: a range in it stays where it is.)
+                        Some(more) => doc.replace_data(node, a.encode_utf16().count() as u32, 0, &more.encode_utf16().collect::<Vec<_>>()),
+                        None => doc.set_character_data(node, b),
+                    }
                     changes.texts.push(node);
                 }
                 (NodeKind::Element(a), NodeKind::Element(b)) => {

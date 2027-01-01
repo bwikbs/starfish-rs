@@ -98,7 +98,7 @@ impl Writer<'_> {
         let kind = h.shared.borrow().kind(h.id).clone();
         match kind {
             NodeKind::Element(_) => self.element(h, inherited, prefixes, depth),
-            NodeKind::Text(t) if super::is_cdata(self.ctx, h.id) => {
+            NodeKind::Text(t) if super::is_cdata(self.ctx, &h.shared, h.id) => {
                 self.out.push_str(&format!("<![CDATA[{t}]]>"));
             }
             NodeKind::Text(t) => escape(&t, false, &mut self.out),
