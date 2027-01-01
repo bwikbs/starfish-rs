@@ -20,6 +20,14 @@ use crate::tokenizer::{Token, Tokenizer};
 use std::collections::HashMap;
 use std::rc::Rc;
 
+static SNAP_SEEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// E226-M2: whether any `scroll-snap-type` was parsed yet: without one, no layout has to be
+/// made to know how far something is scrolled.
+pub fn snap_seen() -> bool {
+    SNAP_SEEN.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// A token paired with the byte span `[start, end)` it covers in the source.
 struct Spanned {
     tok: Token,
@@ -1982,6 +1990,9 @@ impl<'a> Parser<'a> {
         // E126-M2: no grammar takes a bad url, a custom property's neither.
         if self.toks[val_start..val_end].iter().any(|t| t.tok == Token::BadUrl) {
             return None;
+        }
+        if name.eq_ignore_ascii_case("scroll-snap-type") {
+            SNAP_SEEN.store(true, std::sync::atomic::Ordering::Relaxed);
         }
         Some(Declaration {
             name,

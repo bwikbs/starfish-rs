@@ -175,6 +175,13 @@ fn box_property(prop: &str, w: &[&str]) -> Option<bool> {
         "padding-block" | "padding-inline" => (2, nonneg_lp),
         "margin" | "inset" => (4, offset),
         "margin-block" | "margin-inline" | "inset-block" | "inset-inline" => (2, offset),
+        // E226-M1
+        "scroll-margin" => (4, |t| length(t, false, false) == Some(true)),
+        "scroll-margin-block" | "scroll-margin-inline" => (2, |t| length(t, false, false) == Some(true)),
+        "scroll-padding" => (4, |t| t == "auto" || nonneg_lp(t)),
+        "scroll-padding-block" | "scroll-padding-inline" => (2, |t| t == "auto" || nonneg_lp(t)),
+        _ if prop.starts_with("scroll-margin-") => (1, |t| length(t, false, false) == Some(true)),
+        _ if prop.starts_with("scroll-padding-") => (1, |t| t == "auto" || nonneg_lp(t)),
         "border-width" => (4, border_width),
         "border-block-width" | "border-inline-width" => (2, border_width),
         "border-style" => (4, border_style),

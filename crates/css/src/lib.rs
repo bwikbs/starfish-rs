@@ -16,7 +16,7 @@ pub use color::{dark_system_color, parse_wide_color, WideColor}; // E149
 mod math;
 pub use math::{math_types, media_px, serialize_specified_math}; // E109-M3, E110-M5
 pub mod parser;
-pub use parser::{parse_media_query, parse_scope, register_layer};
+pub use parser::{snap_seen, parse_media_query, parse_scope, register_layer};
 pub use parser::{absolute_urls, font_format_supported, font_tech_supported}; // E152-M1
 pub use parser::{font_descriptor, font_face, font_faces}; // E152-M3
 pub mod selector;

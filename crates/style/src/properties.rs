@@ -1738,6 +1738,22 @@ pub(crate) fn apply_declaration(
         // E60-M2: scroll-padding (LengthPct, `auto`/0 default) + scroll-margin
         // (px). Parse-and-store only; M3 snap geometry consumes them. NOT
         // inherited. Each writes into the boxed `scroll_inset`.
+        // E226-M1
+        "scroll-snap-stop" => {
+            style.scroll_snap.get_or_insert_with(Default::default).always = matches!(comps, [c] if is_kw(c, "always"));
+        }
+        name if scroll_side(name).is_some() => {
+            let (margin, inline, ends) = scroll_side(name).expect("asked above");
+            for (i, &start) in ends.iter().enumerate() {
+                let side = map_side(style.writing_mode, style.direction, inline, start) as usize;
+                // (The end of a pair of one value is that one.)
+                let Some(c) = comps.get(i).or(comps.first()) else { break };
+                match margin {
+                    true => set_scroll_margin(std::slice::from_ref(c), em_basis, rem, vp, style, side),
+                    false => set_scroll_pad(std::slice::from_ref(c), em_basis, rem, vp, style, side),
+                }
+            }
+        }
         "scroll-padding-top" => set_scroll_pad(comps, em_basis, rem, vp, style, 0),
         "scroll-padding-right" => set_scroll_pad(comps, em_basis, rem, vp, style, 1),
         "scroll-padding-bottom" => set_scroll_pad(comps, em_basis, rem, vp, style, 2),
@@ -2828,6 +2844,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "scrollbar-color" => c!(scrollbar_color),
         "scroll-snap-type" => b!(scroll_snap: snap_type),
         "scroll-snap-align" => b!(scroll_snap: snap_align),
+        "scroll-snap-stop" => b!(scroll_snap: always),
         "scroll-behavior" => b!(scroll_snap: behavior),
         "scroll-padding-top" => b!(scroll_inset: padding[0]),
         "scroll-padding-right" => b!(scroll_inset: padding[1]),
@@ -7946,6 +7963,24 @@ fn scroll_pad_shorthand(
         vals.push(scroll_pad_value(c, em, rem, vp)?);
     }
     expand4(&vals)
+}
+
+/// E226-M1: of a logical `scroll-margin-*` or `scroll-padding-*`: whether it is the margin,
+/// of the inline axis, and which ends (the start?).
+fn scroll_side(name: &str) -> Option<(bool, bool, &'static [bool])> {
+    let (margin, rest) = match name.strip_prefix("scroll-margin-") {
+        Some(rest) => (true, rest),
+        None => (false, name.strip_prefix("scroll-padding-")?),
+    };
+    Some(match rest {
+        "block" => (margin, false, &[true, false]),
+        "inline" => (margin, true, &[true, false]),
+        "block-start" => (margin, false, &[true]),
+        "block-end" => (margin, false, &[false]),
+        "inline-start" => (margin, true, &[true]),
+        "inline-end" => (margin, true, &[false]),
+        _ => return None,
+    })
 }
 
 /// E60-M2: write one `scroll-padding-<side>` longhand into the boxed inset.

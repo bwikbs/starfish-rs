@@ -19,6 +19,10 @@ fn ordered(words: &[&str], slots: &[&[&str]]) -> Option<String> {
     (!all.is_empty()).then(|| all.join(" "))
 }
 
+fn one_of_align(word: &str) -> bool {
+    ["none", "start", "end", "center"].contains(&word)
+}
+
 /// `value` of `prop` as CSSOM writes it. `None`: not a property of here; `Some(None)`: not a
 /// value of it.
 pub fn specified(prop: &str, value: &str) -> Option<Option<String>> {
@@ -41,6 +45,21 @@ pub fn specified(prop: &str, value: &str) -> Option<Option<String>> {
     };
     let sized = |word: &[&str]| one(word).or_else(|| if let [w] = words { size(w, true) } else { None });
     Some(match prop {
+        // E226-M1
+        "scroll-snap-align" => match words {
+            [a] => one_of_align(a).then(|| a.to_string()),
+            [a, b] => (one_of_align(a) && one_of_align(b)).then(|| if a == b { a.to_string() } else { format!("{a} {b}") }),
+            _ => None,
+        },
+        "scroll-snap-stop" => one(&["normal", "always"]),
+        "scroll-snap-type" => one(&["none"]).or_else(|| match words {
+            [axis, rest @ ..] if ["x", "y", "block", "inline", "both"].contains(axis) => match rest {
+                [] | ["proximity"] => Some(axis.to_string()),
+                ["mandatory"] => Some(format!("{axis} mandatory")),
+                _ => None,
+            },
+            _ => None,
+        }),
         // E225-M1
         "container-type" => one(&["normal"]).or_else(|| ordered(words, &[&["size", "inline-size"], &["scroll-state"]])),
         "ruby-align" => one(&["space-around", "start", "center", "space-between"]),

@@ -116,8 +116,8 @@ http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state
 http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/at-container-scrollable-serialization.html
 http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/at-container-scrolled-parsing.html
 http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/at-container-scrolled-serialization.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/at-container-snapped-parsing.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/at-container-snapped-serialization.html
+http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/at-container-snapped-parsing.html
+http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/at-container-snapped-serialization.html
 http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/at-container-stuck-parsing.html
 http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/at-container-stuck-serialization.html
 http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/container-type-scroll-state-computed.html
@@ -125,7 +125,7 @@ http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state
 http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/container-type-scroll-state-parsing.html
 http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/multiple-scroll-state-containers-comma-separated-queries.html
 http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-initially-scrollable.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-initially-snapped.html
+http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-initially-snapped.html
 http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-initially-stuck.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-query-with-var.html
 http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-scrollable-axis.html
@@ -142,13 +142,13 @@ http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state
 http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-scrolled-programmatic-absolute-scrolls.html
 http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-scrolled-programmatic-relative-scrolls.html
 http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-scrolled-wm.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-snapped-both.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-snapped-change.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-snapped-container-type-change.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-snapped-layout-change.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-snapped-none.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-snapped-pseudo.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-snapped-wm.html
+http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-snapped-both.html
+http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-snapped-change.html
+http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-snapped-container-type-change.html
+http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-snapped-layout-change.html
+http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-snapped-none.html
+http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-snapped-pseudo.html
+http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-snapped-wm.html
 http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-stuck-container-type-change.html
 http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-stuck-layout-change.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-stuck-pseudo.html

@@ -53,6 +53,7 @@ use starfish_style::Viewport;
 pub use boxtree::{takes_emphasis_mark, transform_node_text, transform_text}; // E105-M5
 pub use boxtree::{parse_view_box, BoxKind, BoxStyleRef, LayoutBox, ViewBox};
 mod containers;
+pub mod snap; // E226-M1
 mod turn;
 pub use containers::{containers, MOST_CONTAINER_PASSES}; // E204-M1
 pub use dimensions::{Dimensions, EdgeSizes, Rect};
@@ -191,7 +192,8 @@ impl LayoutBox {
         let from = if !self.overflow(styled).scrolls() { (never, never) } else { (if far[0] { -pad.x - pad.width } else { pad.x }, if far[1] { -pad.y - pad.height } else { pad.y }) };
         let toward = Toward { far, from };
         let at = Place { space: lens(self, styled, (0.0, 0.0)), plane: None }; // E148-M3
-        self.reach(styled, self.holds(styled), at, toward, &mut to);
+        let holds = self.holds(styled);
+        self.reach(styled, [true, holds.0, holds.1], at, toward, &mut to);
         // The end padding comes after what flows in it (E207-M4: also in a box that does
         // not scroll).
         if !matches!(self.kind, BoxKind::InlineBox | BoxKind::TextRun | BoxKind::LineBox) {
@@ -291,7 +293,7 @@ impl LayoutBox {
         let margin = self.dimensions.margin_box();
         let mut to = (min.0, min.1.max(margin.y + margin.height));
         // The root's own `overflow` is the window's.
-        self.reach(styled, (true, false), Place::default(), Toward::default(), &mut to);
+        self.reach(styled, [true, true, false], Place::default(), Toward::default(), &mut to);
         to
     }
 
@@ -308,13 +310,14 @@ impl LayoutBox {
     }
 
     /// Grow `to` to the `ends` of everything in the box that it
-    /// would scroll to; `held`: an ancestor up to it is the containing
-    /// block of absolutely positioned boxes, of fixed ones. E142-M2: `at`: the
+    /// would scroll to; `moves`: whether it scrolls what is in the flow here, the absolutely
+    /// positioned and the fixed boxes (E226-M2: those leave a scroll container that is not
+    /// their containing block). E142-M2: `at`: the
     /// place of what is in the box, seen from the scroll container.
     fn reach(
         &self,
         styled: &StyledTree,
-        held: (bool, bool),
+        moves: [bool; 3],
         at: Place,
         toward: Toward,
         to: &mut (f32, f32),
@@ -324,11 +327,11 @@ impl LayoutBox {
             // A line, a text or an anonymous box borrows its element's style.
             let own = !matches!(c.kind, BoxKind::LineBox | BoxKind::AnonymousBlock | BoxKind::TextRun);
             let style = c.style(styled).filter(|_| own);
-            match style.map(|s| s.position) {
-                Some(starfish_style::Position::Fixed) if !held.1 => continue,
-                Some(starfish_style::Position::Absolute) if !held.0 => continue,
-                _ => {}
-            }
+            let mine = match style.map(|s| s.position) {
+                Some(starfish_style::Position::Fixed) => moves[2],
+                Some(starfish_style::Position::Absolute) => moves[1],
+                _ => moves[0],
+            };
             // E108-M6: a stuck box overflows from where it was (Chrome).
             let (sx, sy) = (if far[0] { -c.stuck.0 } else { c.stuck.0 }, if far[1] { -c.stuck.1 } else { c.stuck.1 });
             let at = at.of(c, styled, None);
@@ -343,17 +346,17 @@ impl LayoutBox {
             // (E207-M4: on either axis).
             let end = ends(b, far);
             let past = |size: f32, end: f32, from: f32| end > from || size <= 0.0 && end == from;
-            if (b.width > 0.0 || b.height > 0.0) && past(b.width, end.0, from.0) && past(b.height, end.1, from.1) {
+            if mine && (b.width > 0.0 || b.height > 0.0) && past(b.width, end.0, from.0) && past(b.height, end.1, from.1) {
                 *to = (to.0.max(end.0 - sx), to.1.max(end.1 - sy));
             }
             let overflow = if own { c.overflow(styled) } else { Overflows::VISIBLE };
             // E142-M1: what overflows a box with layout containment is only seen.
             let whole = c.seen_to.is_none_or(|y| y == f32::NEG_INFINITY);
-            if !overflow.scrolls() && !c.contained(styled).0 && whole {
-                let holds = c.holds(styled);
+            let (holds, inner) = (c.holds(styled), mine && !overflow.scrolls());
+            let moves = [inner, if holds.0 { inner } else { moves[1] }, if holds.1 { inner } else { moves[2] }];
+            if moves != [false; 3] && !c.contained(styled).0 && whole {
                 let mut inner = (to.0 + sx, to.1 + sy);
-                let held = (held.0 || holds.0, held.1 || holds.1);
-                c.reach(styled, held, at.inside(c, styled), toward, &mut inner);
+                c.reach(styled, moves, at.inside(c, styled), toward, &mut inner);
                 let edge = ends(seen_at(c.clip_edge(styled)), far);
                 // E142-M1: what is clipped is scrolled to as far as it is seen.
                 let seen = |o, inner: f32, to: f32, edge: f32| match o {
@@ -850,8 +853,8 @@ mod tests {
 
     /// Fixed-width measurer: each char advances `per` px regardless of font.
     /// Makes wrap assertions exact.
-    struct FixedMeasurer {
-        per: f32,
+    pub(crate) struct FixedMeasurer {
+        pub(crate) per: f32,
     }
     impl TextMeasurer for FixedMeasurer {
         fn measure(&self, text: &str, _font: &FontQuery) -> f32 {
@@ -859,7 +862,7 @@ mod tests {
         }
     }
 
-    fn build(html: &str, css: &str) -> (Document, StyledTree) {
+    pub(crate) fn build(html: &str, css: &str) -> (Document, StyledTree) {
         let doc = parse(html);
         let sheet = parse_stylesheet(css);
         let tree = style_tree(&doc, &[sheet]);
@@ -881,7 +884,7 @@ mod tests {
 
     /// Find the first layout box whose style ref is `id` (pre-order, excluding
     /// LineBox wrappers which borrow the container's style ref).
-    fn box_for(b: &LayoutBox, id: NodeId) -> Option<&LayoutBox> {
+    pub(crate) fn box_for(b: &LayoutBox, id: NodeId) -> Option<&LayoutBox> {
         if b.style.node() == id && b.kind != BoxKind::LineBox {
             return Some(b);
         }
@@ -2352,7 +2355,7 @@ mod tests {
         assert_eq!(root.kind, BoxKind::BlockContainer);
     }
 
-    fn find_id(doc: &Document, id: &str) -> NodeId {
+    pub(crate) fn find_id(doc: &Document, id: &str) -> NodeId {
         let mut stack = vec![doc.root()];
         while let Some(n) = stack.pop() {
             if doc.get_attribute(n, "id") == Some(id) {

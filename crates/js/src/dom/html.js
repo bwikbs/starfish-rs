@@ -1178,6 +1178,8 @@
     hideUntil(nearest(d), false); // E154-M4
     focusDialog(d);
   };
+  // E226-M4: dialogs and popovers move the focus without scrolling.
+  const still = { preventScroll: true };
   // The dialog focusing steps: its autofocus element, else its first
   // focusable one, else the dialog itself.
   const focusDialog = (d) => {
@@ -1187,7 +1189,7 @@
       const all = within(d, '*');
       to = all.find((e) => hasAttribute.call(e, 'autofocus') && focusable(e)) || all.find((e) => focusable(e) || delegate(e)) || d;
     }
-    if (to === d) nativeFocus.call(d); else focus.call(to);
+    if (to === d) nativeFocus.call(d, still); else focus.call(to, still);
   };
   const close = (d, result, source = null) => {
     if (!hasAttribute.call(d, 'open')) return;
@@ -1204,7 +1206,7 @@
     flag(d, BEFORE, null);
     const now = seenFrom(doc);
     if (before && connected(before) && (now === doc.body || now === null || contains.call(d, now))) {
-      focus.call(before);
+      focus.call(before, still);
     }
     task(() => fire(d, new Event('close')));
   };
@@ -1341,7 +1343,7 @@
       INVOKER.set(e, invoker);
       native.popover(e, true);
       const to = localName(e) === 'dialog' ? e : hasAttribute.call(e, 'autofocus') ? e : within(e, '[autofocus]').find(focusable);
-      if (to) { if (localName(to) === 'dialog') focusDialog(to); else focus.call(to); }
+      if (to) { if (localName(to) === 'dialog') focusDialog(to); else focus.call(to, still); }
       RESTORE.delete(e);
       if (first && before) RESTORE.set(e, before);
       queueToggle(e, 'closed', 'open', invoker);
@@ -1360,7 +1362,7 @@
     INVOKER.delete(e);
     RESTORE.delete(e);
     queueToggle(e, 'open', 'closed', source);
-    if (back && before && connected(before) && (within || !now || now === doc.body)) focus.call(before);
+    if (back && before && connected(before) && (within || !now || now === doc.body)) focus.call(before, still);
     if (within) g.requestAnimationFrame(() => { const a = seenFrom(doc); if (a && contains.call(e, a) && !isOpen(e)) a.blur(); });
   };
   const sourceOf = (o) => {
@@ -1652,7 +1654,7 @@
       const c = controlOf(t); // a label passes the focus to its control
       t = c && focusable(c) ? c : null;
     } else if (!focusable(t)) t = null;
-    if (t) nativeFocus.call(t);
+    if (t) nativeFocus.call(t, arguments[0]);
   };
   for (const k of ['HTMLElement', 'SVGElement', 'MathMLElement']) if (g[k]) methods(g[k].prototype, { focus });
   // `activeElement`: the focused element as seen from a tree, its host when

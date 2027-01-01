@@ -279,8 +279,11 @@ impl Doc for PageDoc {
     fn slide_by_key(&mut self, node: NodeId, key: &str) -> Option<bool> {
         self.page.slide_by_key(node, key)
     }
-    fn scroll_ended(&mut self, node: NodeId) {
-        self.page.scroll_ended(node)
+    fn scroll_ended(&mut self, node: Option<NodeId>, onward: bool) {
+        self.page.scroll_ended(node, onward)
+    }
+    fn hold_page(&mut self) {
+        self.page.hold_page()
     }
     fn set_pointer(&mut self, pointer: Pointer, pointer_only: bool) {
         self.page.set_pointer(pointer, pointer_only)

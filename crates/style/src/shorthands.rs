@@ -101,6 +101,10 @@ pub fn longhands(name: &str) -> Option<&'static [&'static str]> {
         "padding-inline" => names!["padding-inline-start", "padding-inline-end"],
         "inset-block" => names!["inset-block-start", "inset-block-end"],
         "inset-inline" => names!["inset-inline-start", "inset-inline-end"],
+        "scroll-margin-block" => names!["scroll-margin-block-start", "scroll-margin-block-end"],
+        "scroll-margin-inline" => names!["scroll-margin-inline-start", "scroll-margin-inline-end"],
+        "scroll-padding-block" => names!["scroll-padding-block-start", "scroll-padding-block-end"],
+        "scroll-padding-inline" => names!["scroll-padding-inline-start", "scroll-padding-inline-end"],
         _ => return None,
     })
 }
@@ -144,6 +148,7 @@ const ALL: &[&str] = &[
     "columns", "line-clamp", "text-box", "flex", "flex-flow", "gap", "place-content", "place-items", "place-self", "overflow", "list-style",
     "text-decoration", "background", "background-position", "transition", "animation", "grid", "grid-template", "grid-area", "grid-row",
     "grid-column", "font", "margin-block", "margin-inline", "padding-block", "padding-inline", "inset-block", "inset-inline",
+    "scroll-margin-block", "scroll-margin-inline", "scroll-padding-block", "scroll-padding-inline",
 ];
 
 fn is_length(t: &str) -> bool {
@@ -286,7 +291,7 @@ pub fn expand(name: &str, value: &str) -> Option<Vec<(&'static str, String)>> {
         name,
         "margin" | "padding" | "inset" | "scroll-margin" | "scroll-padding" | "border-width" | "border-style" | "border-color"
             | "gap" | "place-content" | "place-items" | "place-self" | "overflow" | "margin-block" | "margin-inline"
-            | "padding-block" | "padding-inline" | "inset-block" | "inset-inline" | "background-position"
+            | "padding-block" | "padding-inline" | "inset-block" | "inset-inline" | "scroll-margin-block" | "scroll-margin-inline" | "scroll-padding-block" | "scroll-padding-inline" | "background-position"
     );
     // An initial value is valid (the engine's probe cannot see it change).
     let initial = |n: &str, v: &str| v == "initial" || crate::serialize::initial(n) == Some(v);
@@ -407,7 +412,7 @@ fn split(name: &str, value: &str) -> Option<Vec<(&'static str, String)>> {
             }
         }
         "gap" | "overflow" | "margin-block" | "margin-inline" | "padding-block"
-        | "padding-inline" | "inset-block" | "inset-inline" | "background-position" => match t.as_slice() {
+        | "padding-inline" | "inset-block" | "inset-inline" | "scroll-margin-block" | "scroll-margin-inline" | "scroll-padding-block" | "scroll-padding-inline" | "background-position" => match t.as_slice() {
             [a] => all(vec![a.to_string(), a.to_string()]),
             [a, b] => all(vec![a.to_string(), b.to_string()]),
             _ => None,

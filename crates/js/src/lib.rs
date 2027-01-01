@@ -1131,6 +1131,25 @@ impl ScriptSession {
         }
     }
 
+    /// E226-M3: the user is done scrolling `id` (`None`: the window) in the frame at `path`;
+    /// `onward`: by keys.
+    pub fn scroll_ended(&mut self, path: &[NodeId], id: Option<NodeId>, onward: bool) -> EventOutcome {
+        let (mut out, mut errors) = (EventOutcome::default(), Vec::new());
+        self.in_frame(path, &mut out, |ctx| {
+            dom::view::scroll_ended(ctx, id, onward);
+            run_microtasks(ctx, &mut errors);
+        });
+        out.errors = errors;
+        out
+    }
+
+    /// E226-M3: a finger scrolls the window, until `scroll_ended`.
+    pub fn hold_page(&mut self) -> EventOutcome {
+        let Some(ctx) = self.ctx.as_mut() else { return EventOutcome::default() };
+        dom::view::hold_page(ctx);
+        EventOutcome { default_prevented: false, console: self.console.take(), errors: Vec::new() }
+    }
+
     /// E225-M2: how far the window is scrolled for the scripts.
     pub fn window_scroll(&self) -> Option<(f32, f32)> {
         let host = self.ctx.as_ref()?.realm().host_defined();
@@ -1619,6 +1638,7 @@ fn animation_frame(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
         }
         in_realms(ctx, |ctx| {
             dom::animation::frame(ctx);
+            dom::view::snap_again(ctx);
             run_microtasks(ctx, errors);
         });
     }

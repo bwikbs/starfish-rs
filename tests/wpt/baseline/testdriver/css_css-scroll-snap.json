@@ -1,0 +1,259 @@
+[
+  {
+    "kind": "testdriver",
+    "ms": 824,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "scrollsnapchange event fires after snap target changes on touch scroll",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollsnapchange event fires after snap target changes on wheel scroll",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollsnapchange event fires after snap target changes on scrollbar drag",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollsnapchange event fires after snap target changes on keydown press",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document.scrollsnapchange event fires after snap target changes on touch scroll",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollsnapchange is not fired if snap target doesn't change on user scroll",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-scroll-snap/snap-events/scrollsnapchange/scrollsnapchange-on-user-root-scroll.tentative.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 1762,
+    "outcome": "timeout",
+    "subtests": [
+      {
+        "message": null,
+        "name": "scrollsnapchange event fires after snap target changes on touch scroll",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollsnapchange event fires after snap target changes on wheel scroll",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollsnapchange event fires after snap target changes on scrollbar drag",
+        "pass": true
+      },
+      {
+        "message": "Test timed out",
+        "name": "scrollsnapchange event fires after snap target changes on keydown press",
+        "pass": false
+      },
+      {
+        "message": "NOTRUN",
+        "name": "Element.onscrollsnapchange event fires after snap target changes on touch scroll",
+        "pass": false
+      },
+      {
+        "message": "NOTRUN",
+        "name": "scrollsnapchange is not fired if snap target doesn't change on user scroll",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-scroll-snap/snap-events/scrollsnapchange/scrollsnapchange-on-user-scroll.tentative.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 1747,
+    "outcome": "timeout",
+    "subtests": [
+      {
+        "message": "Test timed out",
+        "name": "keyboard scroll on non-snapping axis doesn't trigger scrollsnapchange",
+        "pass": false
+      },
+      {
+        "message": "NOTRUN",
+        "name": "wheel scroll on non-snapping axis doesn't trigger scrollsnapchange",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-scroll-snap/snap-events/scrollsnapchange/scrollsnapchange-scrolling-non-snapping-axis.tentative.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 483,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "scrollsnapchanging fires after layout change",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-scroll-snap/snap-events/scrollsnapchanging/scrollsnapchanging-after-layout-change.tentative.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 392,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "scrollsnapchanging fires on programmatic scrolls that changes a scroller's snap targets.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document.scrollsnapchanging fires on programmatic scrolls that changes ascroller's snap targets.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollsnapchanging does not fire on programmatic scrolls that don't trigger a change in snap targets.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-scroll-snap/snap-events/scrollsnapchanging/scrollsnapchanging-on-programmatic-root-scroll.tentative.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 392,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "scrollsnapchanging fires on programmatic scrolls that changes a scroller's snap targets.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Element.onscrollsnapchanging fires on programmatic scrolls that changes a scroller's snap targets.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollsnapchanging should not fire since the snap target doesn't change.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-scroll-snap/snap-events/scrollsnapchanging/scrollsnapchanging-on-programmatic-scroll.tentative.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 651,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "touch scrolling fires scrollsnapchanging.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "mouse wheel scroll triggers scrollsnapchanging.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollbar dragging fires scrollsnapchanging.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "keyboard scroll triggers scrollsnapchanging.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "touch scrolling fires Document.onscrollsnapchanging.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollsnapchanging fires as scroll moves through different snap targets.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollsnapchanging doesn't fire if scroll doesn't reach different snap targets.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-scroll-snap/snap-events/scrollsnapchanging/scrollsnapchanging-on-user-root-scroll.tentative.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 1701,
+    "outcome": "timeout",
+    "subtests": [
+      {
+        "message": null,
+        "name": "touch scrolling fires scrollsnapchanging.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "mouse wheel scroll triggers scrollsnapchanging.",
+        "pass": true
+      },
+      {
+        "message": "Test timed out",
+        "name": "scrollbar dragging fires scrollsnapchanging.",
+        "pass": false
+      },
+      {
+        "message": "NOTRUN",
+        "name": "keyboard scroll triggers scrollsnapchanging.",
+        "pass": false
+      },
+      {
+        "message": "NOTRUN",
+        "name": "scrollsnapchanging fires as scroll moves through different snap targets.",
+        "pass": false
+      },
+      {
+        "message": "NOTRUN",
+        "name": "touch scrolling fires Element.onscrollsnapchanging.",
+        "pass": false
+      },
+      {
+        "message": "NOTRUN",
+        "name": "scrollsnapchanging doesn't fire if scroll doesn't reach different snap targets.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-scroll-snap/snap-events/scrollsnapchanging/scrollsnapchanging-on-user-scroll.tentative.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 463,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "snapTarget for scrollsnapchange is the owning element when a snap area belongs to a pseudo-element",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "snapTarget for scrollsnapchanging is the owning element when a snap area belongs to a pseudo-element",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-scroll-snap/snap-events/snap-events-with-pseudo-target.tentative.html"
+  }
+]

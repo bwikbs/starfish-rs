@@ -261,7 +261,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 let c = &mut self.contacts[j];
                 c.moved = true;
                 if let Pan::Scroller(n) = std::mem::replace(&mut c.pan, Pan::Pinch) {
-                    self.doc.scroll_ended(n);
+                    self.doc.scroll_ended(Some(n), false);
                 }
             }
         }
@@ -293,6 +293,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             self.dirty = true;
             return Pan::Scroller(n);
         }
+        self.doc.hold_page();
         self.pan_page(by);
         Pan::Page
     }
@@ -385,7 +386,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         let Some(f) = self.fling.take() else { return false };
         if let Pan::Scroller(n) = f.of {
             if self.doc.connected(n) {
-                self.doc.scroll_ended(n);
+                self.doc.scroll_ended(Some(n), false);
             }
         }
         true
@@ -397,8 +398,10 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         if let Some(slid) = c.slider.take() {
             self.slid(slid);
         }
-        if let Pan::Scroller(n) = c.pan {
-            self.doc.scroll_ended(n);
+        match c.pan {
+            Pan::Scroller(n) => self.doc.scroll_ended(Some(n), false),
+            Pan::Page => self.doc.scroll_ended(None, false),
+            _ => {}
         }
         c
     }

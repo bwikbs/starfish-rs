@@ -203,6 +203,14 @@ impl ScriptSession {
         match *self {}
     }
 
+    pub fn scroll_ended(&mut self, _: &[NodeId], _: Option<NodeId>, _: bool) -> EventOutcome {
+        match *self {}
+    }
+
+    pub fn hold_page(&mut self) -> EventOutcome {
+        match *self {}
+    }
+
     pub fn window_scroll(&self) -> Option<(f32, f32)> {
         match *self {}
     }

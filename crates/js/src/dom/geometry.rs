@@ -16,6 +16,7 @@ use std::rc::Rc;
 
 use boa_engine::{Context, JsNativeError, JsResult, JsValue};
 use starfish_dom::{Document, DocumentMode, NodeId, NodeKind};
+use starfish_layout::snap::Snapper;
 use starfish_layout::{
     has_plane, preserves_3d, transform_of, BoxKind, BoxStyleRef, Contents, DefaultMeasurer,
     Dimensions, LayoutBox, Line, Place, Rect, Rects,
@@ -88,9 +89,9 @@ fn with_layout<R>(ctx: &mut Context, f: impl FnOnce(&Boxes) -> R) -> JsResult<R>
 }
 
 /// The root box of a document. E146-M4: with that, [`box_for`] knows the way.
-struct Boxes<'a> {
-    root: &'a LayoutBox,
-    doc: &'a Document,
+pub(super) struct Boxes<'a> {
+    pub root: &'a LayoutBox,
+    pub doc: &'a Document,
 }
 
 impl std::ops::Deref for Boxes<'_> {
@@ -111,6 +112,11 @@ fn with_tree<R>(ctx: &mut Context, f: impl FnOnce(&Boxes, &StyledTree) -> R) -> 
     let shown = state.laid_out();
     let root = shown.root.as_ref().expect("laid out");
     Ok(f(&Boxes { root, doc: &shown.doc }, &shown.styled))
+}
+
+/// The boxes are up to date, and what snaps is where it does.
+pub(crate) fn laid_out(ctx: &mut Context) -> JsResult<()> {
+    with_tree(ctx, |_, _| ())
 }
 
 /// E108-M7: the rectangles of `id` (one per line for an inline element) on the
@@ -150,7 +156,7 @@ fn padding_rect_of(root: &Boxes, styled: &StyledTree, id: starfish_dom::NodeId) 
 }
 
 /// First layout box whose style ref is `id` (pre-order, excluding `LineBox`).
-fn box_for<'a>(root: &Boxes<'a>, id: starfish_dom::NodeId) -> Option<&'a LayoutBox> {
+pub(super) fn box_for<'a>(root: &Boxes<'a>, id: starfish_dom::NodeId) -> Option<&'a LayoutBox> {
     fn find<'a>(b: &'a LayoutBox, id: NodeId, line: &Line) -> Option<&'a LayoutBox> {
         if b.style.node() == id && b.kind() != BoxKind::LineBox {
             return Some(b);
@@ -394,6 +400,26 @@ pub(crate) fn scroll_to(ctx: &mut Context, id: NodeId, to: (f32, f32), only_ask:
         s.scrolled(old, now);
     }
     Ok(Some(to))
+}
+
+/// E226-M1: what `f` says of the scroll container `id` that snaps, in the document, scrolled
+/// by this much. `None`: it does not snap.
+pub(crate) fn with_snapper<R>(
+    ctx: &mut Context,
+    id: NodeId,
+    f: impl FnOnce(&Snapper, &Document, (f32, f32)) -> R,
+) -> JsResult<Option<R>> {
+    if !starfish_css::snap_seen() {
+        return Ok(None);
+    }
+    super::animation::flush(ctx);
+    let host = ctx.realm().host_defined();
+    let Some(state) = host.get::<DomState>() else { return Ok(None) };
+    let shown = state.laid_out();
+    let (root, doc) = (shown.root.as_ref().expect("laid out"), state.doc.borrow());
+    let Some(snapper) = state.snapper(root, &shown.styled, &shown.doc, id) else { return Ok(None) };
+    let at = if id == root.style.node() { state.view.scroll.get() } else { doc.scroll_offset(id) };
+    Ok(Some(f(&snapper, &doc, at)))
 }
 
 /// E207-M4: the scroll offset `at` of `id` within what there is to scroll now.
