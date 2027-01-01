@@ -58,6 +58,17 @@ pub(crate) struct EmContext<'a> {
     pub counter_styles: &'a HashMap<String, crate::CounterStyleData>,
 }
 
+impl EmContext<'_> {
+    /// E218-M4: with the units of the font that `style` has; `lh`: if it is not that of `style`.
+    pub(crate) fn of_font(mut self, style: &ComputedStyle, lh: Option<f32>) -> Self {
+        let lh = lh.unwrap_or_else(|| crate::line_px(style, self.viewport.line.unwrap_or(style.line_height)));
+        let own = crate::font_units(style);
+        let root = self.viewport.root.unwrap_or_else(|| crate::RootUnits::of(own, style.font_size, lh));
+        self.viewport.font = crate::FontUnits { lh, root, ..own };
+        self
+    }
+}
+
 /// Resolve a `content` declaration's value to a [`Content`], given the
 /// originating element so `attr()` can look up an attribute (E7-M2). Grammar:
 /// `none`/`normal` → no box; `<string>+` / `attr(name)` / their concatenation →
@@ -536,13 +547,7 @@ pub(crate) fn apply_declaration(
     let mut ctx = ctx;
     if comps.iter().any(in_font_units) {
         // E218-M4: (in what makes the height of a line, those of the parent: `apply_cascaded`.)
-        let lh = match lines(&decl.name) {
-            true => ctx.viewport.font.lh,
-            false => crate::line_px(style, ctx.viewport.line.unwrap_or(style.line_height)),
-        };
-        let own = crate::font_units(style);
-        let root = ctx.viewport.root.unwrap_or_else(|| crate::RootUnits::of(own, style.font_size, lh));
-        ctx.viewport.font = crate::FontUnits { lh, root, ..own };
+        ctx = ctx.of_font(style, Some(ctx.viewport.font.lh).filter(|_| lines(&decl.name)));
     }
     let vp = ctx.viewport;
     let u = grid::Units { em: em_basis, rem, vp }; // E108-M7
@@ -4030,6 +4035,22 @@ fn resolve_current_color(comps: &[Component], color: Rgba) -> Option<Vec<Compone
     Some(out)
 }
 
+/// E228-M3: the value of a custom property that is not known before the font is.
+pub(crate) const CYCLE: &str = "\0";
+
+/// A colour of a custom property, which has it as written, as the other properties read it.
+fn colored(c: &mut Component) {
+    let text = match c {
+        Component::Keyword(k) => k.clone(),
+        Component::Raw(h) if h.starts_with('#') => h.clone(),
+        Component::Function { name, raw_args } if name != "url" => format!("{name}({raw_args})"),
+        _ => return,
+    };
+    if let [now @ (Component::Color(_) | Component::Function { .. })] = &starfish_css::parse_component_values(&text)[..] {
+        *c = now.clone();
+    }
+}
+
 /// Replace every `var(--name[, fallback])` in `comps` with the custom property's
 /// value (or, failing that, its parsed fallback). Returns `None` if any var is
 /// unresolved with no fallback. Non-var components are cloned through
@@ -4060,6 +4081,10 @@ pub(crate) fn substitute_vars(
                 };
                 // In a cycle (its fallback too): the property being resolved fails.
                 if stack.contains(&var_name) {
+                    return None;
+                }
+                // E228-M3: (Nor is there a fallback for one that is in a cycle with the font.)
+                if custom.get(var_name.as_str()).is_some_and(|v| **v == [Component::Raw(CYCLE.into())]) {
                     return None;
                 }
                 let resolved = custom.get(var_name.as_str()).and_then(|v| {
@@ -4093,6 +4118,10 @@ pub(crate) fn substitute_vars(
             }
             other => out.push(other.clone()),
         }
+    }
+    // E228-M1: where a custom property ends up in another one.
+    if stack.is_empty() {
+        out.iter_mut().for_each(colored);
     }
     Some(out)
 }
@@ -4137,7 +4166,7 @@ fn substitute_text(
 
 // --- value helpers ---
 
-fn as_length(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport) -> Option<Length> {
+pub(crate) fn as_length(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport) -> Option<Length> {
     if comps.len() != 1 {
         return None;
     }

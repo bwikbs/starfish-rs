@@ -53,6 +53,11 @@ pub fn value(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<Strin
     shorthand(name, &|n| longhand(c, used, n).unwrap_or_default())
 }
 
+/// E228-M2: the custom properties with a value.
+pub fn custom_names(c: &ComputedStyle) -> Vec<&str> {
+    c.custom_props.names().filter(|n| value(c, None, n).is_some_and(|v| !v.is_empty())).collect()
+}
+
 /// A longhand's value: what the engine computes, or Chrome's initial one.
 fn longhand(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String> {
     // E140-M8: a legacy name alias (CSS Text 3 §5.5); E200-M2: and CSS Box Alignment 3 §8.4.

@@ -182,6 +182,17 @@ fn collect_author_sheets(
     // E108-M3: the adopted sheets come after the document's own.
     let adopted = doc.cssom().adopted.get(&doc.root()).into_iter().flatten();
     sheets.extend(adopted.map(|css| starfish_css::parse_stylesheet(css)));
+    // E228-M2: what scripts registered wins over any `@property`.
+    if !doc.cssom().registered.is_empty() {
+        let mut sheet = starfish_css::parse_stylesheet("");
+        sheet.property_rules.extend(doc.cssom().registered.iter().cloned().map(|p| starfish_css::PropertyRule {
+            name: p.name,
+            syntax: p.syntax,
+            inherits: p.inherits,
+            initial: p.initial,
+        }));
+        sheets.push(sheet);
+    }
     sheets
 }
 

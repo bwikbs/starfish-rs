@@ -23,7 +23,8 @@
     // An unknown pseudo-element: an empty declaration (Chrome).
     const known = native.pseudo(pseudo);
     // E182-M2: none while the element is in no page.
-    const names = () => (known && native.shown(element) ? NAMES : []);
+    const names = () => (known && native.shown(element) ? NAMES.concat(native.custom(element, pseudo)) : []);
+    const nth = (i) => (i < NAMES.length ? known && native.shown(element) && NAMES[i] || undefined : names()[i]);
     const get = (name) => (known ? native.value(element, pseudo, name) : NAMES.includes(name) ? '' : undefined);
     const methods = {
       getPropertyValue(name) {
@@ -31,7 +32,7 @@
         return v === undefined ? '' : v;
       },
       getPropertyPriority() { return ''; },
-      item(i) { return names()[i >>> 0] || ''; },
+      item(i) { return nth(i >>> 0) || ''; },
       setProperty(name) { throw readOnly(String(name)); },
       removeProperty(name) { throw readOnly(String(name)); },
       [Symbol.iterator]: function* () { yield* names(); },
@@ -45,7 +46,7 @@
         if (k in own) return own[k];
         if (Object.prototype.hasOwnProperty.call(methods, k)) return methods[k];
         const i = index(k);
-        if (i >= 0) return names()[i];
+        if (i >= 0) return nth(i);
         if (k !== 'constructor' && NAME.test(k)) {
           const v = get(kebab(k));
           if (v !== undefined) return v;
@@ -67,7 +68,7 @@
       ownKeys(t) { return names().map((_, i) => String(i)).concat(Reflect.ownKeys(t)); },
       getOwnPropertyDescriptor(t, k) {
         const i = index(k);
-        const name = i >= 0 && names()[i];
+        const name = i >= 0 && nth(i);
         if (name) return { value: name, writable: false, enumerable: true, configurable: true };
         return Reflect.getOwnPropertyDescriptor(t, k);
       },

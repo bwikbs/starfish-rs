@@ -34,6 +34,7 @@ pub(crate) fn install(ctx: &mut Context) {
             .function(super::on_arg(pseudo), js_string!("pseudo"), 1)
             .function(super::on_arg(element), js_string!("element"), 1)
             .function(super::on_arg(shown), js_string!("shown"), 1)
+            .function(super::on_arg(custom), js_string!("custom"), 2)
             .property(js_string!("names"), names, Attribute::all())
             .build();
         shim.call(&JsValue::undefined(), &[native.into()], ctx).map(drop)
@@ -88,6 +89,20 @@ fn element(_t: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsVal
 fn shown(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let el = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
     Ok(page_of(&el, ctx).is_some().into())
+}
+
+/// E228-M2: `custom(el, pseudo)`: the names of its custom properties.
+fn custom(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let el = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
+    let pseudo = args.get(1).map(|a| a.to_string(ctx)).transpose()?.unwrap_or_default();
+    let pseudo = pseudo_of(&pseudo.to_std_string_escaped()).unwrap_or(None);
+    let Some(realm) = page_of(&el, ctx) else { return Ok(JsArray::new(ctx)?.into()) };
+    let old = ctx.enter_realm(realm);
+    super::animation::flush(ctx);
+    let style = style_of(&el, pseudo, ctx);
+    ctx.enter_realm(old);
+    let names: Vec<JsValue> = style.iter().flat_map(|s| serialize::custom_names(&s.0)).map(|n| JsString::from(n).into()).collect();
+    Ok(JsArray::from_iter(names, ctx).into())
 }
 
 /// E182: the realm whose page shows `el`: this one's, or a frame's. `None` when `el` is

@@ -38,7 +38,7 @@ struct Spanned {
 /// Tokenize `s` and classify it into a list of [`Component`]s, reusing the same
 /// value-building logic as declaration values. Used to re-parse value strings
 /// (e.g. `var()` fallbacks). Whitespace-trimmed; no `!important` handling.
-pub(crate) fn parse_component_values(s: &str) -> Vec<Component> {
+pub(crate) fn parse_component_values(s: &str, colors: bool) -> Vec<Component> {
     let mut tz = Tokenizer::new(s);
     let mut toks: Vec<Spanned> = Vec::new();
     loop {
@@ -63,7 +63,7 @@ pub(crate) fn parse_component_values(s: &str) -> Vec<Component> {
         owner: Owner::default(),
         place: Place::default(),
     };
-    p.classify_components(0, hi)
+    p.classify_components(0, hi, colors)
 }
 
 pub(crate) fn parse(css: &str, scopes: Vec<String>) -> Stylesheet {
@@ -796,7 +796,7 @@ impl<'a> Parser<'a> {
                 // Custom properties keep case; others lowercased (like decls).
                 let name = property_name(name);
                 // build_value strips a trailing `!important` into the flag.
-                let (value, important) = self.build_value(j + 1, ihi);
+                let (value, important) = self.build_value(j + 1, ihi, !name.starts_with("--"));
                 // E121-M2: a `;` ends a declaration: `(margin: 0;)` is not one
                 // (`[;]` is a block, which holds it).
                 let mut depth = 0usize;
@@ -847,45 +847,34 @@ impl<'a> Parser<'a> {
         if matches!(self.peek(), Token::Eof) {
             return None;
         }
-        let name = self.css[self.toks[pstart].start..self.toks[self.pos].start]
-            .trim()
-            .to_string();
+        let prelude = &self.toks[pstart..self.pos];
+        let mut prelude = prelude.iter().map(|t| &t.tok).filter(|t| !matches!(t, Token::Whitespace));
+        let name = match (prelude.next(), prelude.next()) {
+            (Some(Token::Ident(n)), None) => Some(n.clone()).filter(|n| n.starts_with("--") && n.len() > 2),
+            _ => None,
+        };
         let decls = self.parse_declaration_block();
-        if !name.starts_with("--") {
-            return None;
-        }
+        let name = name?;
         let mut syntax = None;
         let mut inherits = None;
         let mut initial = None; // E151-M6
         for d in &decls {
-            match d.name.as_str() {
-                "syntax" => {
-                    syntax = Some(
-                        d.value
-                            .raw
-                            .trim()
-                            .trim_matches(['"', '\''])
-                            .trim()
-                            .to_string(),
-                    )
-                }
-                "inherits" => inherits = Some(d.value.raw.trim().eq_ignore_ascii_case("true")),
-                "initial-value" => initial = Some(d.value.components.clone()),
+            match (d.name.as_str(), &d.value.components[..]) {
+                ("syntax", [Component::Str(s)]) => syntax = Some(s.clone()),
+                ("inherits", [Component::Keyword(k)]) => match k.to_ascii_lowercase().as_str() {
+                    "true" => inherits = Some(true),
+                    "false" => inherits = Some(false),
+                    _ => {}
+                },
+                ("initial-value", _) => initial = Some(d.value.raw.clone()),
                 _ => {}
             }
         }
-        let syntax = syntax?;
-        let inherits = inherits?;
-        // E30-M3: the initial value must parse against the (subset) syntax,
-        // unless syntax is the universal `*` (which needs no initial).
-        let value = initial.as_deref().unwrap_or_default();
-        if syntax != "*" && (value.is_empty() || !initial_matches_syntax(&syntax, value)) {
-            return None;
-        }
+        // (E228-M1: the crate for styles looks whether the syntax takes the value.)
         Some(PropertyRule {
             name,
-            syntax,
-            inherits,
+            syntax: syntax?,
+            inherits: inherits?,
             initial,
         })
     }
@@ -1981,7 +1970,7 @@ impl<'a> Parser<'a> {
         }
         let val_end = self.pos;
 
-        let (mut value, important) = self.build_value(val_start, val_end);
+        let (mut value, important) = self.build_value(val_start, val_end, !name.starts_with("--"));
         if let ([Component::Number(v)], true) = (value.components.as_slice(), unitless) {
             value.components = vec![Component::Dimension { value: *v, unit: "px".into() }];
             value.raw += "px";
@@ -2046,7 +2035,8 @@ impl<'a> Parser<'a> {
 
     /// Build a `Value` from the token range `[start, end)`, detecting and
     /// stripping a trailing `!important`.
-    fn build_value(&self, start: usize, end: usize) -> (Value, bool) {
+    /// `colors`: a colour is made one; what a custom property has stays as written (E228-M1).
+    fn build_value(&self, start: usize, end: usize, colors: bool) -> (Value, bool) {
         // Trim trailing/leading whitespace token indices.
         let mut lo = start;
         let mut hi = end;
@@ -2113,7 +2103,7 @@ impl<'a> Parser<'a> {
             }
         }
         raw.extend(open.into_iter().rev());
-        let components = self.classify_components(lo, value_hi);
+        let components = self.classify_components(lo, value_hi, colors);
         (Value { raw, components }, important)
     }
 
@@ -2144,7 +2134,7 @@ impl<'a> Parser<'a> {
     /// Classify value tokens `[lo, hi)` into `Component`s (§1.1). A `Function(`
     /// token's argument tokens (up to the matching `RightParen`) are folded
     /// into one `Function`/`Color` component and skipped.
-    fn classify_components(&self, lo: usize, hi: usize) -> Vec<Component> {
+    fn classify_components(&self, lo: usize, hi: usize, colors: bool) -> Vec<Component> {
         let mut out = Vec::new();
         let mut i = lo;
         while i < hi {
@@ -2162,19 +2152,19 @@ impl<'a> Parser<'a> {
                     unit: unit.clone(),
                 }),
                 Token::Str(text) => out.push(Component::Str(text.clone())),
-                Token::Hash(text) => match color::parse_hex(text) {
+                Token::Hash(text) => match color::parse_hex(text).filter(|_| colors) {
                     Some(rgba) => out.push(Component::Color(rgba)),
                     None => out.push(Component::Raw(format!("#{text}"))),
                 },
                 Token::Ident(name) => {
                     let lower = name.to_ascii_lowercase();
-                    match color::named(&lower) {
+                    match color::named(&lower).filter(|_| colors) {
                         Some(rgba) => out.push(Component::Color(rgba)),
                         None => out.push(Component::Keyword(name.clone())),
                     }
                 }
                 Token::Function(name) => {
-                    let (component, next) = self.parse_function(name.clone(), i, hi);
+                    let (component, next) = self.parse_function(name.clone(), i, hi, colors);
                     out.push(component);
                     i = next;
                     continue;
@@ -2189,7 +2179,7 @@ impl<'a> Parser<'a> {
     /// Build a `Function`/`Color` component for the `Function(` token at index
     /// `idx`. Returns the component and the token index just past the matching
     /// `RightParen` (or `hi` at EOF). `raw_args` is sliced from the source.
-    fn parse_function(&self, name: String, idx: usize, hi: usize) -> (Component, usize) {
+    fn parse_function(&self, name: String, idx: usize, hi: usize, colors: bool) -> (Component, usize) {
         let open_end = self.toks[idx].end; // byte offset just after `(`
                                            // Walk tokens to find the matching RightParen (balanced).
         let mut depth = 1;
@@ -2220,7 +2210,8 @@ impl<'a> Parser<'a> {
         if lower == "url" && !raw_args.starts_with(['"', '\'']) && raw_args.contains('\\') {
             raw_args = unescape(&raw_args);
         }
-        if lower == "rgb" || lower == "rgba" {
+        if !colors {
+        } else if lower == "rgb" || lower == "rgba" {
             // E26-M3: `rgb(from <c> …)` relative color, else the plain form.
             if let Some(rgba) = color::parse_relative_color("rgb", &raw_args) {
                 return (Component::Color(rgba), next);
@@ -2268,7 +2259,8 @@ impl<'a> Parser<'a> {
         }
         (
             Component::Function {
-                name: lower,
+                // E228-M1: `translateX()` stays so in a custom property.
+                name: if colors || matches!(&*lower, "var" | "env" | "attr" | "url") { lower } else { name },
                 raw_args,
             },
             next,
@@ -2794,30 +2786,6 @@ fn selector_parser(s: &str) -> Parser<'_> {
         in_has: Default::default(),
         owner: Owner::default(),
         place: Place::default(),
-    }
-}
-
-/// Whether a single-component `initial-value` matches a subset `syntax` keyword
-/// (E30-M3). Unknown syntaxes are accepted (lenient).
-fn initial_matches_syntax(syntax: &str, comps: &[Component]) -> bool {
-    let one = comps
-        .iter()
-        .find(|c| !matches!(c, Component::Comma | Component::Raw(_)));
-    let is_zero = matches!(one, Some(Component::Number(n)) if *n == 0.0);
-    match syntax {
-        "<length>" => {
-            matches!(one, Some(Component::Dimension { unit, .. })
-                if matches!(unit.as_str(), "px" | "em" | "rem" | "vw" | "vh" | "vmin" | "vmax"
-                    // E107-M5
-                    | "in" | "cm" | "mm" | "q" | "pt" | "pc" | "ex" | "ch" | "vi" | "vb"))
-                || is_zero
-        }
-        "<percentage>" => matches!(one, Some(Component::Dimension { unit, .. }) if unit == "%"),
-        "<color>" => matches!(one, Some(Component::Color(_))),
-        "<number>" => matches!(one, Some(Component::Number(_))),
-        "<integer>" => matches!(one, Some(Component::Number(n)) if n.fract() == 0.0),
-        // Unknown / unsupported syntax → accept the registration as-is.
-        _ => true,
     }
 }
 
@@ -3655,11 +3623,11 @@ pub fn font_face(
     let of = |name: &str, value| Declaration { name: name.into(), value, important: false };
     let mut decls = vec![
         of("font-family", own(family, vec![Component::Str("-".into())])),
-        of("src", own(src, parse_component_values(src))),
+        of("src", own(src, parse_component_values(src, true))),
     ];
     for (name, value) in descriptors {
         let value = font_descriptor(name, value)?;
-        let components = parse_component_values(&value);
+        let components = parse_component_values(&value, true);
         decls.push(of(name, own(&value, components)));
     }
     // (Its own name may be any string.)
@@ -3669,7 +3637,7 @@ pub fn font_face(
 /// E152-M4: the value of a descriptor of `@font-face` as scripts read it, if it is valid.
 pub fn font_descriptor(name: &str, value: &str) -> Option<String> {
     let value = value.trim();
-    let comps = parse_component_values(value);
+    let comps = parse_component_values(value, true);
     let word = |c: &Component| match c {
         Component::Keyword(k) => Some(k.to_ascii_lowercase()),
         _ => None,

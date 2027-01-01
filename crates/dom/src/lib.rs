@@ -620,6 +620,17 @@ pub struct Cssom {
     pub disabled: std::collections::HashSet<NodeId>,
     /// `adoptedStyleSheets` as text, by document or shadow root.
     pub adopted: std::collections::HashMap<NodeId, Vec<String>>,
+    /// E228-M2: what `CSS.registerProperty()` was given.
+    pub registered: Vec<RegisteredProperty>,
+}
+
+/// E228-M2: see [`Cssom::registered`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct RegisteredProperty {
+    pub name: String,
+    pub syntax: String,
+    pub inherits: bool,
+    pub initial: Option<String>,
 }
 
 impl Default for Document {

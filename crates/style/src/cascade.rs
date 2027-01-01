@@ -1,6 +1,8 @@
 //! The cascade (§4): collect matching declarations, order by precedence, apply.
 
 use std::collections::HashMap;
+
+use crate::custom::{Reading, Stage};
 use std::rc::Rc;
 
 use starfish_css::{
@@ -1223,6 +1225,7 @@ fn apply_rules(
     // one custom prop is declared on this element; otherwise the inherited Rc is
     // shared unchanged (the common, byte-identical case).
     let mut custom_map: Option<crate::custom::CustomProps> = None;
+    let mut waiting = None; // E228-M3
     let mut before = Before::new(&matched, |d| d.name.starts_with("--"));
     for m in matched
         .iter()
@@ -1242,9 +1245,14 @@ fn apply_rules(
     if let Some(map) = custom_map {
         let names = matched.iter().map(|m| m.declaration.name.as_str());
         let names = names.filter(|n| n.starts_with("--"));
-        style.custom_props = map.declared(&style.custom_props, names, &before.fallbacks);
+        let from = style.custom_props.clone();
+        let raw = names.clone().any(|n| map.typed(n)).then(|| map.clone());
+        let reading = Reading { stage: Stage::First, style, ctx, root: doc.parent(element) == Some(doc.root()), font: &[] };
+        let (props, later) = map.declared(&from, names, &before.fallbacks, reading);
+        style.custom_props = props;
+        waiting = raw.map(|raw| (raw, from, std::mem::take(&mut before.fallbacks), later, style.dark));
     }
-    let custom = style.custom_props.clone();
+    let mut custom = style.custom_props.clone();
 
     // E149-M5: the initial `color` is CanvasText, which the scheme of the root decides.
     let of_scheme;
@@ -1283,7 +1291,21 @@ fn apply_rules(
         crate::anchor::from_tree(style, &m.declaration.name, m.context, doc, element);
     }
     monospace_size(style, parent);
-    let ctx = with_line(style, &matched, ctx, &custom, parent);
+    let mut of_line = custom.clone();
+    // (A system colour depends on the scheme, which may be set by now.)
+    if let Some((raw, from, back, ..)) = waiting.filter(|w| w.3 || w.4 != style.dark) {
+        let names = matched.iter().map(|m| m.declaration.name.as_str()).filter(|n| n.starts_with("--"));
+        let sizes = matched.iter().filter(|m| crate::properties::lines(&m.declaration.name));
+        let sizes: Vec<_> = sizes.map(|m| (m.declaration.name == "line-height", &m.declaration.value.components[..])).collect();
+        let root = doc.parent(element) == Some(doc.root());
+        let reading = Reading { stage: Stage::Line, style, ctx, root, font: &sizes };
+        of_line = raw.clone().declared(&from, names.clone(), &back, reading).0;
+        let ctx = with_line(style, &matched, ctx, &of_line, parent);
+        let reading = Reading { stage: Stage::All, style, ctx, root, font: &sizes };
+        custom = raw.declared(&from, names, &back, reading).0;
+        style.custom_props = custom.clone();
+    }
+    let ctx = with_line(style, &matched, ctx, &of_line, parent);
     before.again();
     // E215-M8: `currentcolor` is the colour that wins, also in a rule before that one.
     // shortcut: not where there is an `all`, which sets the colour again; have the first pass
@@ -1295,8 +1317,9 @@ fn apply_rules(
         .filter(|m| all || m.declaration.name != "color")
         .filter(|m| !m.declaration.name.starts_with("--"))
     {
+        let custom = if crate::properties::lines(&m.declaration.name) { &of_line } else { &custom };
         before.keep(m, || (style.clone(), border_color_set));
-        if before.revert(style, m, &custom, &mut border_color_set) {
+        if before.revert(style, m, custom, &mut border_color_set) {
             continue;
         }
         // E24-M3: expand `attr()` against this element before applying.
@@ -1308,7 +1331,7 @@ fn apply_rules(
             style,
             decl,
             ctx,
-            &custom,
+            custom,
             parent,
             &mut border_color_set,
         );
@@ -1648,6 +1671,7 @@ pub(crate) fn cascade_pseudo(
     // Custom properties declared on the pseudo (E13-M2), resolved before any
     // `var()`. The pseudo inherits the element's custom props via `inherit_from`.
     let mut custom_map: Option<crate::custom::CustomProps> = None;
+    let mut waiting = None; // E228-M3
     let mut before = Before::new(&matched, |d| d.name.starts_with("--"));
     for m in matched
         .iter()
@@ -1667,9 +1691,14 @@ pub(crate) fn cascade_pseudo(
     if let Some(map) = custom_map {
         let names = matched.iter().map(|m| m.declaration.name.as_str());
         let names = names.filter(|n| n.starts_with("--"));
-        style.custom_props = map.declared(&style.custom_props, names, &before.fallbacks);
+        let from = style.custom_props.clone();
+        let raw = names.clone().any(|n| map.typed(n)).then(|| map.clone());
+        let reading = Reading { stage: Stage::First, style: &style, ctx: pctx, root: false, font: &[] };
+        let (props, later) = map.declared(&from, names, &before.fallbacks, reading);
+        style.custom_props = props;
+        waiting = raw.map(|raw| (raw, from, std::mem::take(&mut before.fallbacks), later, style.dark));
     }
-    let custom = style.custom_props.clone();
+    let mut custom = style.custom_props.clone();
 
     apply_scheme(&mut style, &matched, pctx, &custom, element_style); // E149-M5
 
@@ -1699,7 +1728,21 @@ pub(crate) fn cascade_pseudo(
         crate::anchor::from_tree(&mut style, &m.declaration.name, m.context, doc, element);
     }
     monospace_size(&mut style, element_style);
-    let pctx = with_line(&mut style, &matched, pctx, &custom, element_style);
+    let mut of_line = custom.clone();
+    // (A system colour depends on the scheme, which may be set by now.)
+    if let Some((raw, from, back, ..)) = waiting.filter(|w| w.3 || w.4 != style.dark) {
+        let names = matched.iter().map(|m| m.declaration.name.as_str()).filter(|n| n.starts_with("--"));
+        let sizes = matched.iter().filter(|m| crate::properties::lines(&m.declaration.name));
+        let sizes: Vec<_> = sizes.map(|m| (m.declaration.name == "line-height", &m.declaration.value.components[..])).collect();
+        let root = false;
+        let reading = Reading { stage: Stage::Line, style: &style, ctx: pctx, root, font: &sizes };
+        of_line = raw.clone().declared(&from, names.clone(), &back, reading).0;
+        let ctx = with_line(&mut style, &matched, pctx, &of_line, element_style);
+        let reading = Reading { stage: Stage::All, style: &style, ctx, root, font: &sizes };
+        custom = raw.declared(&from, names, &back, reading).0;
+        style.custom_props = custom.clone();
+    }
+    let pctx = with_line(&mut style, &matched, pctx, &of_line, element_style);
     before.again();
     let all = matched.iter().any(|m| m.declaration.name == "all");
     for m in matched
@@ -1708,16 +1751,17 @@ pub(crate) fn cascade_pseudo(
         .filter(|m| all || m.declaration.name != "color")
         .filter(|m| !m.declaration.name.starts_with("--"))
     {
+        let custom = if crate::properties::lines(&m.declaration.name) { &of_line } else { &custom };
         before.keep(m, || (style.clone(), border_color_set));
         // shortcut: not `content`, which is no part of the style here; keep it when a page
         // reverts one.
-        if m.declaration.name != "content" && before.revert(&mut style, m, &custom, &mut border_color_set) {
+        if m.declaration.name != "content" && before.revert(&mut style, m, custom, &mut border_color_set) {
             continue;
         }
         if m.declaration.name == "content" {
             // E127-M3: its `var()`s substituted; one that does not resolve
             // makes it `normal`.
-            let decl = crate::properties::substitute_var_decl(m.declaration, &custom);
+            let decl = crate::properties::substitute_var_decl(m.declaration, custom);
             // E120-M3: an invalid one is dropped.
             match decl {
                 Some(decl) if content_valid(&decl) => {
@@ -1737,7 +1781,7 @@ pub(crate) fn cascade_pseudo(
                 &mut style,
                 decl,
                 pctx,
-                &custom,
+                custom,
                 element_style,
                 &mut border_color_set,
             );

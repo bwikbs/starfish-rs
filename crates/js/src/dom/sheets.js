@@ -299,12 +299,33 @@
     Object.defineProperty(CSSCounterStyleRule.prototype, n, { get() { return this._desc(n.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())); }, enumerable: true, configurable: true });
   }
   class CSSPropertyRule extends CSSRule {
-    get name() { return this._name; }
-    get syntax() { return CSSCounterStyleRule.prototype._desc.call(this, 'syntax').replace(/^['"]|['"]$/g, ''); }
-    get inherits() { return CSSCounterStyleRule.prototype._desc.call(this, 'inherits') === 'true'; }
-    get initialValue() { return CSSCounterStyleRule.prototype._desc.call(this, 'initial-value') || null; }
-    _css() { return '@property ' + this._name + ' {' + block(this) + '}'; }
+    get name() { return this._is[0]; }
+    get syntax() { return this._is[1]; }
+    get inherits() { return this._is[2]; }
+    get initialValue() { return this._is[3]; }
+    _css() {
+      const quoted = '"' + this._is[1].replace(/["\\]/g, '\\$&') + '"';
+      const initial = this._is[3] === null ? '' : ' initial-value: ' + this._is[3] + ';';
+      return '@property ' + g.CSS.escape(this._is[0]) + ' { syntax: ' + quoted + '; inherits: ' + this._is[2] + ';' + initial + ' }';
+    }
   }
+  for (const n of ['name', 'syntax', 'inherits', 'initialValue']) Object.defineProperty(CSSPropertyRule.prototype, n, { enumerable: true });
+  for (const n of ['escape', 'supports']) Object.defineProperty(g.CSS, n, { enumerable: true });
+  // E228-M2
+  Object.defineProperty(g.CSS, 'registerProperty', {
+    value: { registerProperty(definition) {
+      if (definition === null || typeof definition !== 'object' && typeof definition !== 'function') {
+        throw new TypeError("Failed to execute 'registerProperty' on 'CSS': parameter 1 is not of type 'PropertyDefinition'.");
+      }
+      const { inherits, initialValue, name, syntax = '*' } = definition;
+      for (const [k, v] of [['inherits', inherits], ['name', name]]) {
+        if (v === undefined) throw new TypeError("Failed to execute 'registerProperty' on 'CSS': Failed to read the '" + k + "' property from 'PropertyDefinition': Required member is undefined.");
+      }
+      const why = native.registerProperty(g.document, String(name), String(syntax), !!inherits, initialValue === undefined ? undefined : String(initialValue));
+      if (why) throw new DOMException("Failed to execute 'registerProperty' on 'CSS': " + (why === 'SyntaxError' ? 'The name, the syntax or the initial value is invalid.' : 'The name provided has already been registered.'), why);
+    } }.registerProperty,
+    enumerable: true, writable: true, configurable: true,
+  });
   // E227-M4: as a declaration, but with the properties it takes alone.
   // shortcut: no `CSSStyleDeclaration`, whose prototype has all of them here; let it be one
   // when they move to `CSSStyleProperties`.
@@ -400,7 +421,10 @@
       case 'font-face': return body === null ? null : set(new CSSFontFaceRule(KEY), { _text: body });
       case 'page': return body === null ? null : set(new CSSPageRule(KEY), { _selector: rest, _text: body, _rules: [] });
       case 'counter-style': return body === null || !rest ? null : set(new CSSCounterStyleRule(KEY), { _name: rest, _text: body });
-      case 'property': return body === null || !rest.startsWith('--') ? null : set(new CSSPropertyRule(KEY), { _name: rest, _text: body });
+      case 'property': {
+        const is = body === null ? null : native.propertyRule(rest, body);
+        return is && set(new CSSPropertyRule(KEY), { _is: is, _text: body });
+      }
       case 'position-try': return body === null || !/^--(?:[\w-]|[^\x00-\x7f]|\\.)+$/.test(rest) ? null : set(new CSSPositionTryRule(KEY), { _name: rest, _text: body });
       case 'import': {
         const u = body === null && quoteUrl(rest);

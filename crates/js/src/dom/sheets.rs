@@ -31,6 +31,8 @@ pub(crate) fn install(ctx: &mut Context) {
             .function(NativeFunction::from_fn_ptr(block), js_string!("block"), 1)
             .function(NativeFunction::from_fn_ptr(position_try), js_string!("positionTry"), 1)
             .function(NativeFunction::from_fn_ptr(position_try_names), js_string!("positionTryNames"), 0)
+            .function(NativeFunction::from_fn_ptr(property_rule), js_string!("propertyRule"), 2)
+            .function(NativeFunction::from_fn_ptr(register_property), js_string!("registerProperty"), 5)
             .function(NativeFunction::from_fn_ptr(container), js_string!("container"), 1)
             .function(NativeFunction::from_fn_ptr(scope), js_string!("scope"), 1)
             .build();
@@ -264,6 +266,38 @@ fn position_try(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<J
 fn position_try_names(_t: &JsValue, _args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let names = super::style::STYLE_PROPS.iter().filter(|n| starfish_css::in_position_try(n));
     Ok(JsArray::from_iter(names.map(|n| JsString::from(*n).into()), ctx).into())
+}
+
+/// E228-M2: `propertyRule(name, text)`: the name, syntax, inheritance and initial value of an
+/// `@property`, or null if it is invalid.
+fn property_rule(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let (name, text) = (str_arg(args, 0, ctx)?, str_arg(args, 1, ctx)?);
+    let sheet = starfish_css::parse_stylesheet(&format!("@property {name} {{{text}}}"));
+    let valid = |p: &&starfish_css::PropertyRule| starfish_style::registered::registration(&p.syntax, p.initial.as_deref()).is_some();
+    let Some(p) = sheet.property_rules.first().filter(valid) else { return Ok(JsValue::null()) };
+    let text = |s: &str| JsValue::from(JsString::from(s));
+    let initial = p.initial.as_deref().map_or(JsValue::null(), text);
+    Ok(JsArray::from_iter([text(&p.name), text(&p.syntax), p.inherits.into(), initial], ctx).into())
+}
+
+/// `registerProperty(document, name, syntax, inherits, initial)`: '', or the name of the
+/// `DOMException` it is refused with.
+fn register_property(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = handle(args, 0)?;
+    let (name, syntax) = (str_arg(args, 1, ctx)?, str_arg(args, 2, ctx)?);
+    let inherits = args.get(3).is_some_and(JsValue::to_boolean);
+    let initial = args.get(4).filter(|v| !v.is_undefined()).map(|_| str_arg(args, 4, ctx)).transpose()?;
+    if !name.starts_with("--") || name == "--" || starfish_style::registered::registration(&syntax, initial.as_deref()).is_none() {
+        return Ok(js_string!("SyntaxError").into());
+    }
+    let mut known = false;
+    with_cssom(&h, |c, _| {
+        known = c.registered.iter().any(|p| p.name == name);
+        if !known {
+            c.registered.push(starfish_dom::RegisteredProperty { name, syntax, inherits, initial });
+        }
+    });
+    Ok(if known { js_string!("InvalidModificationError") } else { js_string!("") }.into())
 }
 
 /// `block(text, font)`: declarations as a declaration block keeps them; `font`: those of
