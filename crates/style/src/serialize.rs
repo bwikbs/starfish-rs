@@ -537,6 +537,11 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         }
         "display" if c.grid_lanes && c.display == Display::InlineGrid => "inline-grid-lanes".into(),
         "display" if c.grid_lanes => "grid-lanes".into(),
+        // E217-M1
+        "display" if c.ruby.is_some() => {
+            let name = RubyPart::NAMES.iter().find(|n| Some(n.2) == c.ruby)?;
+            (if name.0 == "ruby" && c.display == Display::Block { "block ruby" } else { name.0 }).into()
+        }
         "display" => kw(&c.display)?,
         "fit-tolerance" | "flow-tolerance" => match &c.fit_tolerance {
             FitTolerance::Normal => "normal".into(),

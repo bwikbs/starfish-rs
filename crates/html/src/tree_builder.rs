@@ -696,6 +696,19 @@ impl TreeBuilder {
         if let Some(i) = open.filter(|i| !items.is_empty() && is_item(i)) {
             self.open.truncate(i);
         }
+        // E217-M1: the part of a ruby before this one ends (HTML §13.2.6.4.7).
+        if matches!(name, "rb" | "rt" | "rtc" | "rp") {
+            let scope = self.innermost(&["ruby", "applet", "caption", "table", "td", "th", "marquee", "object", "template"]);
+            if scope.is_some_and(|i| self.doc.tag_name(self.open[i]) == Some("ruby")) {
+                let ends = |t: &str| {
+                    matches!(t, "dd" | "dt" | "li" | "optgroup" | "option" | "p" | "rb" | "rp" | "rt")
+                        || t == "rtc" && matches!(name, "rb" | "rtc")
+                };
+                while self.doc.tag_name(self.current()).is_some_and(ends) {
+                    self.open.pop();
+                }
+            }
+        }
         if name == "option" && self.open_has("option") {
             self.close_element("option");
         }
@@ -958,6 +971,15 @@ mod e92_tests {
             id = doc.parent(id).unwrap();
         }
         chain
+    }
+
+    /// E217-M1
+    #[test]
+    fn parts_of_a_ruby_end_the_one_before() {
+        let doc = parse("<ruby><rb>a<rb>b<rt>c<rt>d<rtc>e<rt>f<rtc>g</ruby><rb><rt>h");
+        let shape = |n: NodeId| doc.outer_html(n);
+        let body = doc.first_child(doc.root()).and_then(|h| doc.last_child(h)).unwrap();
+        assert_eq!(shape(body), "<body><ruby><rb>a</rb><rb>b</rb><rt>c</rt><rt>d</rt><rtc>e<rt>f</rt></rtc><rtc>g</rtc></ruby><rb><rt>h</rt></rb></body>");
     }
 
     /// E92-M5: `button` / `object` bound the `p` button scope, so a `<p>` in

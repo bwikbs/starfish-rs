@@ -35,11 +35,12 @@ slot { display: contents } /* E34-M1: slotted content lays out in the parent flo
 details, summary { display: block } /* E36-M1 */
 summary { counter-increment: list-item 0 } /* HTML §15.5.5: no number in a list around it */
 
-/* E56-M1: <ruby> is an atomic inline box stacking its <rt> annotation (smaller,
-   centered) above the base text; <rp> parenthesis fallback is not rendered. */
-ruby { display: inline-block; text-align: center }
-rb   { display: inline }
-rt, rtc { display: block; font-size: 50%; text-align: center; line-height: normal; text-emphasis: none }
+/* E217-M1: `layout/src/ruby.rs` pairs them; <rp> parenthesis fallback is not rendered. */
+ruby { display: ruby }
+rb   { display: ruby-base }
+rtc  { display: ruby-text-container }
+rt   { display: ruby-text }
+rt, rtc { font-size: 50%; line-height: normal; text-emphasis: none }
 rp   { display: none }
 
 /* E36-M2: a <dialog> is block when open, hidden otherwise; the global `hidden`

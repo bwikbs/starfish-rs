@@ -144,6 +144,27 @@ impl Display {
     }
 }
 
+/// E217-M1: which part of a ruby a box is (CSS Ruby 1 §2.1). Its `display` is `Inline` for a
+/// ruby and what is on its line, `Block` for annotations and a `block ruby`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RubyPart {
+    Ruby,
+    Base,
+    Text,
+    BaseContainer,
+    TextContainer,
+}
+
+impl RubyPart {
+    pub(crate) const NAMES: [(&'static str, Display, RubyPart); 5] = [
+        ("ruby", Display::Inline, RubyPart::Ruby),
+        ("ruby-base", Display::Inline, RubyPart::Base),
+        ("ruby-text", Display::Block, RubyPart::Text),
+        ("ruby-base-container", Display::Inline, RubyPart::BaseContainer),
+        ("ruby-text-container", Display::Block, RubyPart::TextContainer),
+    ];
+}
+
 /// `border-collapse`. Initial `Separate`; INHERITED. M3 implements only
 /// `Separate`; `Collapse` is parsed but falls back to the separate model.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -2654,6 +2675,8 @@ pub struct ComputedStyle {
     // list (M1)
     /// E108-M7: `display: list-item` (`display` is `Block`): the box has a marker.
     pub list_item: bool,
+    /// E217-M1
+    pub ruby: Option<RubyPart>,
     pub list_style_type: ListStyleType,
     pub list_style_position: ListStylePosition,
 
@@ -3646,6 +3669,7 @@ impl ComputedStyle {
             user_select: 0,                      // E107-M5: auto
             touch_action: crate::TouchAction::AUTO,
             list_item: false,
+            ruby: None,
             list_style_type: ListStyleType::Disc, // CSS initial is `disc`
             list_style_position: ListStylePosition::Outside,
             position: Position::Static,

@@ -69,7 +69,7 @@ pub use computed::{
     JustifyContent, Length, LengthPct,
     LineHeight, LinearGradient, ListStylePosition, ListStyleType, MaskComposite,
     MaskMode, MaskSpec, MinMaxSize, ObjectFit, OffsetAnchor, OffsetPath, OffsetPathValue, OffsetRotate, Outline, Overflow, Overflows, OverflowWrap, PointerEvents, Position,
-    RadialGradient, RadialSize,
+    RadialGradient, RadialSize, RubyPart,
     ScrollbarGutter, ScrollbarWidth, TabSize, TableLayout, TextAlign,
     TextDecorationLine, UnderlinePosition, DecorationPaint, TextDecorationStyle, TextJustify, TextOrientation, TextOverflow, TextShadow,
     TextTransform, TextWrap,
@@ -3719,16 +3719,15 @@ mod tests {
 
     #[test]
     fn ua_ruby_rt_rp() {
-        // E56-M1: ruby → inline-block centered; rt → block, ~50% font-size,
-        // centered; rp → display:none.
-        let doc = parse("<body><ruby>X<rt>ann</rt><rp>(</rp></ruby></body>");
-        let t = style_tree(&doc, &[]);
+        // E217-M1: they are parts of a ruby, but not when out of flow or in a grid.
+        let doc = parse("<body><ruby>X<rt>ann</rt><rp>(</rp></ruby><rtc></rtc><rb></rb><div><i></i></div></body>");
+        let t = style_tree(&doc, &[parse_stylesheet("rtc { float: left } rb { display: ruby block } div { display: grid } i { display: ruby }")]);
         let ruby = t.computed(find(&doc, "ruby"));
-        assert_eq!(ruby.display, Display::InlineBlock);
-        assert_eq!(ruby.text_align, TextAlign::Center);
+        assert_eq!(ruby.display, Display::Inline);
         let rt = t.computed(find(&doc, "rt"));
-        assert_eq!(rt.display, Display::Block);
-        assert_eq!(rt.text_align, TextAlign::Center);
+        let item = find(&doc, "i");
+        let shown = |s: &ComputedStyle| computed_text(s, "display").unwrap();
+        assert_eq!([ruby, rt, t.computed(find(&doc, "rtc")), t.computed(find(&doc, "rb")), t.computed(item)].map(shown), ["ruby", "ruby-text", "block", "block ruby", "block ruby"]);
         // 50% of the inherited 16px base.
         assert_eq!(rt.font_size, 8.0);
         assert_eq!(t.computed(find(&doc, "rp")).display, Display::None);

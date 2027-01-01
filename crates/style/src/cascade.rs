@@ -1015,6 +1015,8 @@ pub(crate) fn cascade_shared(
                 Display::InlineFlex => Display::Flex,
                 Display::InlineGrid => Display::Grid,
                 Display::InlineTable => Display::Table,
+                // E217-M1
+                _ if style.ruby == Some(crate::RubyPart::Ruby) => Display::Block,
                 d => d,
             };
         }
@@ -1285,11 +1287,19 @@ fn apply_rules(
     finish_webkit_box(style);
     finish_writing_mode(style, parent);
     match_parent(style, parent, doc.parent(element) == Some(doc.root()));
+    // E217-M1: what is out of flow, or the root, is a block; and no part of a ruby.
+    let out = style.float != crate::Float::None || matches!(style.position, crate::Position::Absolute | crate::Position::Fixed);
+    if style.ruby.is_some() && (out || doc.parent(element) == Some(doc.root())) {
+        style.display = crate::Display::Block;
+        style.ruby = style.ruby.filter(|&r| r == crate::RubyPart::Ruby);
+    }
     style.overflow = style.overflow.computed();
     // E142-M1: containment has no effect on the parts of a ruby (CSS Contain 2 §3).
-    // shortcut: `getComputedStyle` has none there either; upgrade with ruby boxes.
-    if matches!(doc.tag_name(element), Some("rt" | "rb" | "rtc" | "rbc" | "rp")) {
+    // shortcut: `getComputedStyle` has none there either; upgrade when a page asks for it.
+    if style.ruby.is_some_and(|r| r != crate::RubyPart::Ruby) {
         (style.contain_size, style.contain_inline_size) = (false, false);
+        // E217-M1: nor have transforms.
+        style.transform.clear();
         (style.contain_layout, style.contain_paint, style.contain_style) = (false, false, false);
     }
     finish_images(style, parent);
