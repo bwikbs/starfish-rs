@@ -288,7 +288,12 @@
     if (!args.length) return undefined;
     const [x, y] = at(el);
     const to = (v, from) => (v === undefined ? from : num(v) + (by ? from : 0));
-    return scrollTo(el, to(left, x), to(top, y), behavior)[0];
+    const [done, end] = scrollTo(el, to(left, x), to(top, y), behavior);
+    if (by) { // E225-M2
+      const [a, b] = end || at(el);
+      native.scrolledBy(isWindow(el) ? ROOT() : el, a - x, b - y);
+    }
+    return done;
   };
   const DONE = { interrupted: false };
   const scrollMethods = (of) => ({

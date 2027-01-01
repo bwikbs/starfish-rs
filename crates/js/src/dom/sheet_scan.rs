@@ -57,7 +57,10 @@ pub(super) fn rules(css: &str) -> Vec<(String, Option<&str>)> {
             b'}' => {
                 depth -= 1;
                 if depth == 0 {
-                    out.push((strip(prelude), Some(slice(open, i))));
+                    // E225-M1: a condition that is not known is shown as it was written.
+                    let whole = prelude.trim().starts_with("@container") && !prelude.contains("/*");
+                    let prelude = if whole { prelude.trim().to_string() } else { strip(prelude) };
+                    out.push((prelude, Some(slice(open, i))));
                     start = i + 1;
                 }
             }

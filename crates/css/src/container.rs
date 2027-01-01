@@ -28,6 +28,10 @@ pub enum ContainerCondition {
     Style(ContainerFeature),
     /// `style(…)` around one feature (without parentheses of its own) or a condition.
     StyleFunction(Box<ContainerCondition>),
+    /// E225-M1: `(stuck: top)` in a `scroll-state()`.
+    Scroll(ContainerFeature),
+    /// `scroll-state(…)`, as `StyleFunction`.
+    ScrollFunction(Box<ContainerCondition>),
     /// What is not known, as it is written: nothing it is in ever holds.
     Unknown(String),
 }
@@ -51,6 +55,14 @@ pub struct ContainerFeature {
     pub ops: Vec<Comparison>,
 }
 
+/// What a condition stands in.
+#[derive(Clone, Copy, PartialEq)]
+enum In {
+    Prelude,
+    Style,
+    ScrollState,
+}
+
 /// More parentheses in each other than any page has.
 const DEEPEST: u32 = 32;
 
@@ -72,7 +84,7 @@ fn query(items: &[Item]) -> Option<ContainerQuery> {
         _ => None,
     };
     let rest = &items[usize::from(name.is_some())..];
-    let condition = if rest.is_empty() { None } else { Some(condition(rest, false, 0)?) };
+    let condition = if rest.is_empty() { None } else { Some(condition(rest, In::Prelude, 0)?) };
     Some(ContainerQuery { name, condition })
 }
 
@@ -144,11 +156,11 @@ fn items(text: &str) -> Option<Vec<Item<'_>>> {
     Some(out)
 }
 
-/// `not x`, `x and y …`, `x or y …` or `x`; `style`: in a `style()`.
-fn condition(items: &[Item], style: bool, deep: u32) -> Option<ContainerCondition> {
+/// `not x`, `x and y …`, `x or y …` or `x`.
+fn condition(items: &[Item], within: In, deep: u32) -> Option<ContainerCondition> {
     let word = |i: &Item, w: &str| matches!(i, Item::Word(x) if x.eq_ignore_ascii_case(w));
     let one = |i: &Item| match i {
-        Item::Block(name, inner, all) => Some(block(name, inner, all, style, deep + 1)),
+        Item::Block(name, inner, all) => Some(block(name, inner, all, within, deep + 1)),
         _ => None,
     };
     match items {
@@ -168,35 +180,39 @@ fn condition(items: &[Item], style: bool, deep: u32) -> Option<ContainerConditio
 }
 
 /// A function, or parentheses.
-fn block(name: &str, inner: &str, all: &str, style: bool, deep: u32) -> ContainerCondition {
+fn block(name: &str, inner: &str, all: &str, within: In, deep: u32) -> ContainerCondition {
     let unknown = || ContainerCondition::Unknown(all.to_string());
     if deep > DEEPEST {
         return unknown();
     }
-    let nested = |style: bool| {
+    let nested = |within: In| {
         let items = items(inner)?;
         let is_condition = match items.first()? {
             Item::Word(w) => w.eq_ignore_ascii_case("not"),
             // (`calc(1px) < 2px` is a feature.)
-            Item::Block(name, ..) => name.is_empty() || !style,
+            Item::Block(name, ..) => name.is_empty() || within != In::Style,
             Item::Comma => false,
         };
-        condition(&items, style, deep).filter(|_| is_condition)
+        condition(&items, within, deep).filter(|_| is_condition)
+    };
+    let feature = |within| match within {
+        In::Prelude => size_feature(inner).map(ContainerCondition::Size),
+        In::Style => style_feature(inner).map(ContainerCondition::Style),
+        In::ScrollState => scroll_feature(inner).map(ContainerCondition::Scroll),
     };
     if name.is_empty() {
         let group = |c| ContainerCondition::Group(Box::new(c));
-        let feature = || match style {
-            true => style_feature(inner).map(ContainerCondition::Style),
-            false => size_feature(inner).map(ContainerCondition::Size),
-        };
-        return nested(style).map(group).or_else(feature).unwrap_or_else(unknown);
+        return nested(within).map(group).or_else(|| feature(within)).unwrap_or_else(unknown);
     }
-    if style || !name.eq_ignore_ascii_case("style") {
+    let (function, inside): (fn(_) -> _, _) = match name.to_ascii_lowercase().as_str() {
+        "style" => (ContainerCondition::StyleFunction, In::Style),
+        "scroll-state" => (ContainerCondition::ScrollFunction, In::ScrollState),
+        _ => return unknown(),
+    };
+    if within != In::Prelude {
         return unknown();
     }
-    let feature = || style_feature(inner).map(ContainerCondition::Style);
-    let inside = nested(true).or_else(feature);
-    inside.map_or_else(unknown, |c| ContainerCondition::StyleFunction(Box::new(c)))
+    nested(inside).or_else(|| feature(inside)).map_or_else(unknown, |c| function(Box::new(c)))
 }
 
 /// The terms of a range, with what is between them.
@@ -275,6 +291,27 @@ fn size_feature(text: &str) -> Option<ContainerFeature> {
     None
 }
 
+/// E225-M1: what a scroll container or a sticky box is asked (CSS Conditional 5 §5.3).
+// shortcut: `snapped` is unknown, as the window and scripts do not scroll to snap positions;
+// add it with those.
+fn scroll_feature(text: &str) -> Option<ContainerFeature> {
+    const SIDES: [&str; 9] =
+        ["none", "top", "right", "bottom", "left", "block-start", "inline-start", "block-end", "inline-end"];
+    let (name, value) = match declaration(text) {
+        Some((name, value)) => (name, Some(value.to_ascii_lowercase())),
+        None => (text.trim(), None),
+    };
+    let name = name.to_ascii_lowercase();
+    let axes = match name.as_str() {
+        "stuck" => false,
+        "scrollable" | "scrolled" => true,
+        _ => return None,
+    };
+    let Some(value) = value else { return Some(ContainerFeature { terms: vec![name], ops: Vec::new() }) };
+    let known = SIDES.contains(&&*value) || axes && ["x", "y", "block", "inline"].contains(&&*value);
+    known.then(|| ContainerFeature { terms: vec![name, value], ops: vec![Comparison::Is] })
+}
+
 fn style_feature(text: &str) -> Option<ContainerFeature> {
     let custom = |name: &str| {
         name.starts_with("--") && matches!(&crate::parse_component_values(name)[..], [Component::Keyword(_)])
@@ -320,10 +357,14 @@ impl fmt::Display for ContainerCondition {
             ContainerCondition::All(all) => list(f, all, " and "),
             ContainerCondition::Any(all) => list(f, all, " or "),
             ContainerCondition::Group(c) => write!(f, "({c})"),
-            ContainerCondition::Size(x) | ContainerCondition::Style(x) => write!(f, "({x})"),
+            ContainerCondition::Size(x) | ContainerCondition::Style(x) | ContainerCondition::Scroll(x) => write!(f, "({x})"),
             ContainerCondition::StyleFunction(c) => match &**c {
                 ContainerCondition::Style(x) => write!(f, "style({x})"),
                 c => write!(f, "style({c})"),
+            },
+            ContainerCondition::ScrollFunction(c) => match &**c {
+                ContainerCondition::Scroll(x) => write!(f, "scroll-state({x})"),
+                c => write!(f, "scroll-state({c})"),
             },
             ContainerCondition::Unknown(text) => f.write_str(text),
         }
@@ -356,6 +397,8 @@ mod tests {
             ("style(not ((--a: b)))", "style(not ((--a: b)))"),
             ("style(calc(1px + 2px) < --x)", "style(calc(1px + 2px) < --x)"),
             ("foo( x )", "foo( x )"),
+            ("SCROLL-state( STUCK:Top )", "scroll-state(stuck: top)"),
+            ("scroll-state((scrolled)or (not (scrollable:x)))", "scroll-state((scrolled) or (not (scrollable: x)))"),
         ] {
             assert_eq!(shown(text).as_deref(), Some(to), "{text}");
         }
@@ -367,12 +410,14 @@ mod tests {
     #[test]
     fn what_is_not_known() {
         let known = |text: &str| !format!("{:?}", parse_container_queries(text)).contains("Unknown");
-        for text in ["(width = 1px)", "(not (width: 1px))", "style(1px < 2px <= 3px)", "(orientation: portrait)"] {
+        for text in ["(width = 1px)", "(not (width: 1px))", "style(1px < 2px <= 3px)", "(orientation: portrait)", "scroll-state(not (scrolled: block))"] {
             assert!(known(text), "{text}");
         }
         for text in [
             "(asdf)", "(color)", "size(width)", "(width == 1px)", "(1px = width = 2px)", "(1px < width > 2px)",
             "(1px : width : 2px)", "style(a: b)", "style(style(--a: b))", "style(--a: b;)", "style(< 1px)", "()",
+            "(stuck: top)", "scroll-state(stuck: x)", "scroll-state(scrollable: )", "scroll-state(style(--a))",
+            "style(scroll-state(stuck))", "scroll-state (stuck)", "scroll-state(snapped: x)",
         ] {
             assert!(!known(text), "{text}");
         }

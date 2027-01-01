@@ -5,9 +5,35 @@
 use starfish_css::container::Comparison;
 use starfish_css::{Component, ContainerCondition, ContainerFeature, ContainerQuery, Rule};
 use starfish_dom::{Document, NodeId};
+use std::collections::HashMap;
 
 use crate::properties::{as_length_no_auto, substitute_vars};
 use crate::{ComputedStyle, ContainerType, Length, StyledTree, Viewport};
+
+/// What is measured of the query containers: the sizes of their content boxes, and
+/// (E225-M1) how those of `container-type: scroll-state` scroll or stick.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Containers {
+    pub sizes: HashMap<NodeId, (f32, f32)>,
+    pub scroll: HashMap<NodeId, ScrollState>,
+}
+
+impl From<HashMap<NodeId, (f32, f32)>> for Containers {
+    fn from(sizes: HashMap<NodeId, (f32, f32)>) -> Self {
+        Containers { sizes, scroll: HashMap::new() }
+    }
+}
+
+/// E225-M1: each is for the top, right, bottom and left.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct ScrollState {
+    /// Where a sticky box is kept from going further.
+    pub stuck: [bool; 4],
+    /// Where the user can scroll to.
+    pub scrollable: [bool; 4],
+    /// Where it was scrolled to last, on each axis.
+    pub scrolled: [bool; 4],
+}
 
 /// The containers of something: `from`, and the elements around that.
 #[derive(Clone, Copy)]
@@ -26,6 +52,7 @@ struct Container<'a> {
     style: &'a ComputedStyle,
     /// The size of its content box, if it has been laid out as a container.
     size: Option<(f32, f32)>,
+    scroll: ScrollState,
 }
 
 impl Container<'_> {
@@ -48,7 +75,9 @@ impl<'a> Around<'a> {
         let nodes = std::iter::successors(self.from, move |&n| self.doc.flat_parent(n));
         nodes.filter_map(move |node| {
             let style = self.tree.styles.get(&node)?;
-            Some(Container { node, style, size: self.tree.sizes.get(&node).copied() })
+            let Containers { sizes, scroll } = &self.tree.containers;
+            let scroll = scroll.get(&node).copied().unwrap_or_default();
+            Some(Container { node, style, size: sizes.get(&node).copied(), scroll })
         })
     }
 
@@ -56,7 +85,7 @@ impl<'a> Around<'a> {
     /// has it (without one, the small viewport: `Viewport::container_unit`).
     pub(crate) fn viewport(self) -> Viewport {
         let mut vp = self.vp;
-        if self.tree.sizes.is_empty() {
+        if self.tree.containers.sizes.is_empty() {
             return vp;
         }
         let parent = self.from.and_then(|n| self.tree.styles.get(&n));
@@ -97,6 +126,7 @@ impl<'a> Around<'a> {
                 && (h || !needs.height)
                 && (inline || !needs.inline)
                 && (block || !needs.block)
+                && (c.style.container_scroll || !needs.scroll)
         });
         let Some(c) = found else { return false };
         q.condition.as_ref().is_none_or(|q| self.known(q, &c) == Some(true))
@@ -115,9 +145,10 @@ impl<'a> Around<'a> {
             Not(q) => self.known(q, c).map(|ok| !ok),
             All(list) => decided(list, false),
             Any(list) => decided(list, true),
-            Group(q) | StyleFunction(q) => self.known(q, c),
+            Group(q) | StyleFunction(q) | ScrollFunction(q) => self.known(q, c),
             Size(f) => self.size(f, c),
             Style(f) => self.style(f, c),
+            Scroll(f) => Some(scroll(f, c)),
             Unknown(_) => None,
         }
     }
@@ -281,6 +312,38 @@ fn bare(term: &str) -> &str {
     term.strip_prefix("min-").or(term.strip_prefix("max-")).unwrap_or(term)
 }
 
+/// E225-M1: of a feature of `scroll-state()`.
+fn scroll(f: &ContainerFeature, c: &Container) -> bool {
+    let on = match &*f.terms[0] {
+        "stuck" => c.scroll.stuck,
+        "scrollable" => c.scroll.scrollable,
+        _ => c.scroll.scrolled,
+    };
+    // The sides where its lines and where its blocks start.
+    let far = c.style.starts_far();
+    let (inline, block) = match (c.vertical(), c.style.writing_mode.from_right()) {
+        (false, _) => (if far { 1 } else { 3 }, 0),
+        (true, right) => (if far { 2 } else { 0 }, if right { 1 } else { 3 }),
+    };
+    let both = |side: usize| on[side] || on[(side + 2) % 4];
+    match f.terms.get(1).map(|v| &**v) {
+        None => on.contains(&true),
+        Some("none") => !on.contains(&true),
+        Some("top") => on[0],
+        Some("right") => on[1],
+        Some("bottom") => on[2],
+        Some("left") => on[3],
+        Some("block-start") => on[block],
+        Some("block-end") => on[(block + 2) % 4],
+        Some("inline-start") => on[inline],
+        Some("inline-end") => on[(inline + 2) % 4],
+        Some("x") => both(1),
+        Some("y") => both(0),
+        Some("block") => both(block),
+        _ => both(inline),
+    }
+}
+
 /// `is`: what a `:` between two says.
 fn compare(values: &[(Kind, f32)], ops: &[Comparison], is: Comparison) -> bool {
     values.windows(2).zip(ops).all(|(v, op)| {
@@ -302,6 +365,7 @@ struct Needs {
     height: bool,
     inline: bool,
     block: bool,
+    scroll: bool,
     unknown: bool,
 }
 
@@ -324,8 +388,9 @@ impl Needs {
                 }
             }
             Style(_) => {}
+            Scroll(_) => self.scroll = true,
             // (Whatever is unknown in there.)
-            StyleFunction(q) => self.collect(q),
+            StyleFunction(q) | ScrollFunction(q) => self.collect(q),
             Unknown(_) => self.unknown = true,
         }
     }

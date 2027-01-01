@@ -349,7 +349,8 @@
       case 'media': return body === null ? null : children(set(new CSSMediaRule(KEY), { _cond: media(rest) }));
       case 'supports': return body === null ? null : children(set(new CSSSupportsRule(KEY), { _cond: media(rest) }));
       case 'container': {
-        const parts = body === null ? null : native.container(strip(rest)); // E204-M5
+        // E204-M5 (what it does not know is kept as it is written)
+        const parts = body === null ? null : native.container(rest.includes('/*') ? strip(rest) : rest);
         if (!parts) return null;
         const one = (i) => parts.slice(i, i + 2).filter(Boolean).join(' ');
         const cond = parts.map((_, i) => (i % 2 ? '' : one(i))).filter(Boolean).join(', ');

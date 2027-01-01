@@ -94,12 +94,13 @@ pub(crate) fn install(ctx: &mut Context) {
 fn try_install(ctx: &mut Context) -> JsResult<()> {
     let shim = ctx.eval_shared(SHIM)?;
     let shim = shim.as_callable().ok_or_else(|| type_err("view shim is not a function"))?;
-    let natives: [(&str, NativeFn); 26] = [
+    let natives: [(&str, NativeFn); 27] = [
         ("size", size),
         ("zoom", zoom), // E185
         ("offset", offset),
         ("scrollWindow", scroll_window),
         ("scrollElement", scroll_element),
+        ("scrolledBy", scrolled_by),
         ("scrollable", scrollable),
         ("scrollers", scrollers), // E207
         ("scrollArea", scroll_area),
@@ -458,6 +459,13 @@ fn scroll_element(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
     let smooth = in_steps_to(args, 3, Some(id), ctx)?;
     let to = geometry::scroll_to(ctx, id, (num(args, 1), num(args, 2)), smooth)?;
     Ok(to.map_or(false.into(), |to| if smooth { pair(to, ctx) } else { true.into() }))
+}
+
+/// E225-M2: `scrolledBy(element, x, y)`: a script scrolled it from where it was.
+fn scrolled_by(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let id = node_arg(args)?.id;
+    with(ctx, |s| s.doc.borrow_mut().scrolled_by(id, num(args, 1), num(args, 2)));
+    Ok(JsValue::undefined())
 }
 
 /// E207-M3: `scrollers(element)`: what scrolls it, from the inside: the scroll containers

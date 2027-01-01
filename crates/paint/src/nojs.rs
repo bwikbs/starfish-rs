@@ -203,6 +203,10 @@ impl ScriptSession {
         match *self {}
     }
 
+    pub fn window_scroll(&self) -> Option<(f32, f32)> {
+        match *self {}
+    }
+
     pub fn move_focus(&mut self, _: Option<NodeId>, _: Option<NodeId>) -> EventOutcome {
         match *self {}
     }

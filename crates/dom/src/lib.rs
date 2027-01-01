@@ -492,6 +492,8 @@ pub struct Document {
     /// here; the full clamp to scrollHeight/scrollWidth needs layout, so the
     /// painter clamps the applied offset at paint time.
     scroll_offsets: std::collections::HashMap<NodeId, (f32, f32)>,
+    /// E225-M2: see [`Document::scrolled_by`].
+    scroll_directions: std::collections::HashMap<NodeId, (f32, f32)>,
     /// E77-M1: see [`Interaction`].
     interaction: Interaction,
     /// E101-M1: see [`DocSelection`].
@@ -631,6 +633,7 @@ impl Document {
             popover_open: std::collections::HashSet::new(),
             top_layer: Vec::new(), // E108-M5
             scroll_offsets: std::collections::HashMap::new(),
+            scroll_directions: std::collections::HashMap::new(),
             interaction: Interaction::default(),
             selection: None,
             ranges: Vec::new(),
@@ -953,6 +956,7 @@ impl Document {
             popover_open,
             top_layer,
             scroll_offsets,
+            scroll_directions,
             interaction,
             selection,
             ranges,
@@ -996,6 +1000,7 @@ impl Document {
         set(popover_open, &src.popover_open);
         set(top_layer, &src.top_layer);
         set(scroll_offsets, &src.scroll_offsets);
+        set(scroll_directions, &src.scroll_directions);
         (*interaction, *selection, *design_mode) = (src.interaction, src.selection, src.design_mode);
         ranges.clone_from(&src.ranges);
         *next_range = src.next_range;
@@ -1523,6 +1528,23 @@ impl Document {
     pub fn set_scroll_offset(&mut self, id: NodeId, x: f32, y: f32) {
         self.scroll_offsets.insert(id, (x, y));
         self.mutation_version += 1;
+    }
+
+    /// E225-M2: the user, or a script from where it was, scrolled `id` (the root element: the
+    /// window) by this much. On each axis the last way is kept (`scroll-state(scrolled)`).
+    pub fn scrolled_by(&mut self, id: NodeId, x: f32, y: f32) {
+        let was = self.scroll_direction(id);
+        let way = |by: f32, was: f32| if by == 0.0 { was } else { by.signum() };
+        let now = (way(x, was.0), way(y, was.1));
+        if now != was {
+            self.scroll_directions.insert(id, now);
+            self.mutation_version += 1;
+        }
+    }
+
+    /// Which way `id` was scrolled last: -1, 0 (not yet) or 1 on each axis.
+    pub fn scroll_direction(&self, id: NodeId) -> (f32, f32) {
+        self.scroll_directions.get(&id).copied().unwrap_or_default()
     }
 
     fn push(&mut self, kind: NodeKind) -> NodeId {

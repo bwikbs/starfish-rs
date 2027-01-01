@@ -61,7 +61,6 @@ pub(crate) fn check(prop: &str, value: &str) -> Option<bool> {
         }
         "object-position" => Some(position(&w)),
         // E204-M2
-        "container-type" => Some(matches!(w[..], ["normal" | "size" | "inline-size"])),
         "container-name" => Some(container_names(value)),
         "container" => Some(match value.split_once('/') {
             Some((names, kind)) => container_names(names) && check("container-type", kind) == Some(true),

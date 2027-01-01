@@ -977,7 +977,11 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
                 .collect();
             if on.is_empty() { "none".into() } else { on.join(" ") }
         }
-        "container-type" => kw(&c.container_type)?,
+        "container-type" => match (kw(&c.container_type)?, c.container_scroll) {
+            (size, false) => size,
+            (size, true) if size == "normal" => "scroll-state".into(),
+            (size, true) => size + " scroll-state",
+        },
         "container-name" => c.container_name.clone().unwrap_or_else(|| "none".into()),
         "shape-margin" => length_pct(&c.shape_margin),
         "initial-letter" => c.initial_letter.map_or("normal".into(), num),

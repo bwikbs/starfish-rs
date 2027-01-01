@@ -1,0 +1,196 @@
+[
+  {
+    "kind": "testdriver",
+    "ms": 361,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: expected \"yes\" but got \"no\"",
+        "name": "Arrow key press scroll",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-scrolled-arrow-key-scroll.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 351,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "End key scroll is an absolute scroll",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Home key scroll is an absolute scroll",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-scrolled-home-end-scroll.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 447,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: expected \"yes\" but got \"no\"",
+        "name": "Spacebar scroll on body",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-scrolled-keyboard-scroll-on-body.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 361,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Spacebar scroll on root",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-scrolled-keyboard-scroll-on-root.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 437,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Vertical scrollbar drag scroll",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Horizontal scrollbar drag scroll",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-scrolled-mouse-drag-scroll.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 432,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "User scroll caused programmatic relative scroll",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-scrolled-multiple-scrollers.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 325,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "PageUp key shouldn't scroll when scroller is already on top",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"yes\" but got \"no\"",
+        "name": "PageUp key scroll",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-scrolled-pu-pd-scroll.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 300,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Scrollbar button clicks scroll",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-scrolled-scrollbar-button-clicks.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 426,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Scrollbar track click scroll",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-scrolled-scrollbar-track-clicks.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 310,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: expected \"no\" but got \"yes\"",
+        "name": "Spacebar scroll",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-scrolled-spacebar-scroll.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 366,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Panning gesture scroll is a relative scroll",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Fling gesture scroll is a relative scroll",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-scrolled-user-touch-scroll.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 295,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Mouse wheel scroll",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-scrolled-wheel-scroll.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 327,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: expected \"true\" but got \"\"",
+        "name": "Initially snapped to #snapped1, scroll-state() styling #target1",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: snapchange has not been called for #snapped2 expected (object) Element node <div id=\"snapped1\" class=\"snapped\"> <span id=\"target1\">... but got (undefined) undefined",
+        "name": "scroll-state(snapped) matching #snapped2 while scrolling",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-snapped-snap-changing.html"
+  }
+]
