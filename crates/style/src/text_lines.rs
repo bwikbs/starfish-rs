@@ -31,6 +31,10 @@ pub fn specified(prop: &str, value: &str) -> Option<Option<String>> {
     };
     let sized = |word: &[&str]| one(word).or_else(|| if let [w] = words { size(w, true) } else { None });
     Some(match prop {
+        "ruby-align" => one(&["space-around", "start", "center", "space-between"]),
+        "ruby-position" => one(&["over", "under", "inter-character", "alternate"]),
+        // (`none` is the old name of `spaces`.)
+        "ruby-overhang" => one(&["auto", "spaces", "none"]).map(|v| if v == "none" { "spaces".into() } else { v }),
         "text-decoration-line" => one(&["none", "spelling-error", "grammar-error"])
             .or_else(|| ordered(words, &[&["underline"], &["overline"], &["line-through"], &["blink"]])),
         "text-decoration-style" => one(&["solid", "double", "dotted", "dashed", "wavy"]),

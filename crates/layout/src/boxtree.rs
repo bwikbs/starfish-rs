@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use starfish_dom::{Document, NodeKind};
 use starfish_style::{
     ComputedStyle, Content, Direction, Display, Float, Length, ListStylePosition, ListStyleType, NodeId, Position,
-    PseudoElement, StyledTree, TextTransform, Viewport, Visibility, WhiteSpace, WritingMode,
+    PseudoElement, RubyPart, StyledTree, TextTransform, Viewport, WhiteSpace,
 };
 
 use crate::dimensions::{Dimensions, EdgeSizes};
@@ -339,6 +339,8 @@ pub struct LayoutBox {
     pub deco_ends: Option<crate::DecoEnds>,
     /// E216-M1: a column of ruby, and which child its base is.
     pub(crate) ruby_base: Option<usize>,
+    /// E217-M4: on that, the free space at the left and right of the base.
+    pub(crate) ruby_free: (f32, f32),
     /// E108-M4: on a `LineBox`, the width of the preserved spaces it starts with.
     pub(crate) lead: f32,
     /// E108-M7: on a `LineBox`, the baseline from its top.
@@ -427,6 +429,7 @@ impl LayoutBox {
             deco_blank: (false, false),
             deco_ends: None,
             ruby_base: None,
+            ruby_free: (0.0, 0.0),
             unlaid: None,        // E103-M3
             pins: None,
             stuck: (0.0, 0.0),
@@ -472,6 +475,7 @@ impl LayoutBox {
             part: self.part,
             missing: self.missing,
             borders: self.borders,
+            ruby_base: self.ruby_base,
             ..LayoutBox::new(self.kind, self.style.clone())
         }
     }
@@ -758,15 +762,6 @@ fn build_node(
                     return None;
                 }
                 return Some(build_details(doc, styled, id, vp, images));
-            }
-            // E56-M1: <ruby> annotation. Stacks the <rt> annotation row above the
-            // base content row inside an atomic inline-block (rt first → on top).
-            if doc.tag_name(id) == Some("ruby") {
-                let display = styled.get(id).map(|s| s.display).unwrap_or(Display::InlineBlock);
-                if display == Display::None {
-                    return None;
-                }
-                return Some(build_ruby(doc, styled, id, vp, images));
             }
             // E107-M7: `<br>` is a forced line break: a text run holding one
             // preserved `\n`, which inline collection turns into a ForcedBreak.
@@ -1072,153 +1067,8 @@ fn build_details(
     b
 }
 
-// E56-M1: build the box for a `<ruby>` annotation: rows of an atomic
-// inline-block, the `<rt>` annotation first (rendered on top, smaller via the UA
-// `rt{font-size:50%}` rule), then the base content. The rows inherit the ruby's
-// `text-align:center`, so each centers over the wider row's column; the
-// inline-block shrink-wraps to that width. `<rp>` fallback parens are dropped.
-// E141-M5: with more than one base the ruby is an inline box of such columns: a
-// base and the annotation at its place in the `<rt>`s that follow, or in each
-// `<rtc>` (one further up for each); an `<rtc>` without `<rt>` is over them all.
-// What floats in any of them is beside the ruby.
-fn build_ruby(
-    doc: &Document,
-    styled: &StyledTree,
-    id: NodeId,
-    vp: Viewport,
-    images: &dyn crate::ImageSource,
-) -> LayoutBox {
-    let tag = |n: NodeId| doc.tag_name(n);
-    let build = |n: NodeId| build_node(doc, styled, n, id, vp, images);
-    let mut out: Vec<LayoutBox> = Vec::new();
-    // The bases and rows of annotations up to the next base after them, then the
-    // annotations over all of these.
-    type Rows = Vec<Vec<LayoutBox>>;
-    let (mut bases, mut rows) = (Rows::new(), Rows::new());
-    let mut over: Vec<LayoutBox> = Vec::new();
-    let below = styled.get(id).is_some_and(|s| s.ruby_under() != (s.writing_mode == WritingMode::VerticalLr));
-    let column = |rows: Vec<LayoutBox>, mut base: Vec<LayoutBox>| {
-        let mut column = LayoutBox::new(BoxKind::InlineBlock, BoxStyleRef::Anonymous(id));
-        column.children = rows;
-        // An annotation that says the same as its base is not shown (§2.3.2), nor
-        // is a collapsed one.
-        let text = text_in(&base);
-        for row in &mut column.children {
-            let gone = style_of(styled, row).visibility == Visibility::Collapse;
-            if gone || !text.is_empty() && text_in(&row.children) == text {
-                row.children.clear();
-            }
-        }
-        if base.is_empty() {
-            // (It has the height of a line all the same.)
-            let mut blank = LayoutBox::new(BoxKind::TextRun, BoxStyleRef::Anonymous(id));
-            blank.text = Some("\u{200b}".to_string());
-            base.push(blank);
-        }
-        let mut last = LayoutBox::new(BoxKind::AnonymousBlock, BoxStyleRef::Anonymous(id));
-        last.children = base;
-        // E216-M1: in `vertical-lr` lines go on to the right, where `over` is.
-        let at = if below { 0 } else { column.children.len() };
-        if below {
-            column.children.reverse();
-        }
-        column.children.insert(at, last);
-        column.ruby_base = Some(at);
-        column
-    };
-    let mut end = |bases: &mut Rows, rows: &mut Rows, over: &mut Vec<LayoutBox>| {
-        let [mut bases, rows] = [bases, rows].map(std::mem::take);
-        let over = std::mem::take(over);
-        let mut parts: Vec<LayoutBox> = if rows.is_empty() {
-            bases.into_iter().flatten().collect()
-        } else {
-            let n = rows.iter().map(Vec::len).fold(bases.len(), usize::max);
-            bases.resize_with(n, Vec::new);
-            let mut rows: Vec<_> = rows.into_iter().rev().map(Vec::into_iter).collect();
-            let mut next = || rows.iter_mut().filter_map(Iterator::next).collect();
-            bases.into_iter().map(|base| column(next(), base)).collect()
-        };
-        if !over.is_empty() {
-            parts = vec![column(over.into_iter().rev().collect(), parts)];
-        }
-        out.extend(parts);
-    };
-    let flat = |c: NodeId| {
-        let parts = if tag(c) == Some("rbc") { doc.composed_children(c) } else { Vec::new() };
-        let many = parts.iter().filter(|&&c| tag(c) == Some("rb")).count() > 1;
-        if many { parts } else { vec![c] }
-    };
-    // Whether a `<rt>` goes on with a row, other content with a base.
-    let (mut in_row, mut in_base) = (false, false);
-    let mut space = None; // white space between two bases
-    for child in doc.composed_children(id).into_iter().flat_map(flat) {
-        match tag(child) {
-            Some("rp") => {} // parenthesis fallback: not rendered
-            Some("rt") => {
-                if !std::mem::replace(&mut in_row, true) {
-                    rows.push(Vec::new());
-                }
-                rows.last_mut().into_iter().for_each(|row| row.extend(build(child)));
-            }
-            Some("rtc") => {
-                in_row = false;
-                let rts = doc.composed_children(child).into_iter();
-                let row: Vec<_> = rts.filter(|&c| tag(c) == Some("rt")).filter_map(build).collect();
-                match row.is_empty() {
-                    true => over.extend(build(child)),
-                    false => rows.push(row),
-                }
-            }
-            of => {
-                let Some(mut b) = build(child) else { continue };
-                inlinize(&mut b, styled);
-                let annotated = !rows.is_empty() || !over.is_empty();
-                let blank = b.text.as_ref().is_some_and(|t| t.trim().is_empty());
-                if blank && b.kind == BoxKind::TextRun {
-                    space = Some(b).filter(|_| !annotated && !bases.is_empty());
-                    continue;
-                }
-                if annotated {
-                    end(&mut bases, &mut rows, &mut over);
-                    (in_row, in_base) = (false, false);
-                }
-                if let (Some(space), Some(base)) = (space.take(), bases.last_mut()) {
-                    base.push(space);
-                }
-                let own = of == Some("rb");
-                match bases.last_mut().filter(|_| in_base && !own) {
-                    Some(base) => base.push(b),
-                    None => bases.push(vec![b]),
-                }
-                in_base = !own;
-            }
-        }
-    }
-    end(&mut bases, &mut rows, &mut over);
-    let mut floats = Vec::new();
-    take_floats(&mut out, styled, &mut floats);
-    out.splice(0..0, floats);
-    let is_column = |b: &LayoutBox| b.style == BoxStyleRef::Anonymous(id) && b.text.is_none();
-    let one = matches!(&out[..], [b] if is_column(b));
-    let kind = if one { BoxKind::InlineBlock } else { BoxKind::InlineBox };
-    let mut b = LayoutBox::new(kind, BoxStyleRef::Node(id));
-    if one {
-        let column = out.remove(0);
-        (b.children, b.ruby_base) = (column.children, column.ruby_base);
-    } else {
-        b.children = out;
-    }
-    b
-}
-
-/// E141-M5: the text of `boxes` and what is in them.
-fn text_in(boxes: &[LayoutBox]) -> String {
-    let own = |b: &LayoutBox| b.text.clone().unwrap_or_default() + &text_in(&b.children);
-    boxes.iter().map(own).collect()
-}
-
 /// E141-M5: move the floats in `boxes`, a ruby's, to `out`.
-fn take_floats(boxes: &mut Vec<LayoutBox>, styled: &StyledTree, out: &mut Vec<LayoutBox>) {
+pub(crate) fn take_floats(boxes: &mut Vec<LayoutBox>, styled: &StyledTree, out: &mut Vec<LayoutBox>) {
     let mut at = 0;
     while at < boxes.len() {
         let b = &mut boxes[at];
@@ -1232,17 +1082,6 @@ fn take_floats(boxes: &mut Vec<LayoutBox>, styled: &StyledTree, out: &mut Vec<La
         }
         take_floats(&mut b.children, styled, out);
         at += 1;
-    }
-}
-
-/// E141-M5: a block in a ruby base is on its line (CSS Ruby §2.1.2).
-fn inlinize(b: &mut LayoutBox, styled: &StyledTree) {
-    match b.kind {
-        BoxKind::InlineBox => b.children.iter_mut().for_each(|c| inlinize(c, styled)),
-        BoxKind::BlockContainer if is_normal_flow(&style_of(styled, b)) => {
-            b.kind = BoxKind::InlineBlock;
-        }
-        _ => {}
     }
 }
 
@@ -1736,8 +1575,16 @@ fn build_children(
     let mut raw = Vec::new();
     let display = styled.get(elem).map_or(Display::Inline, |s| s.display);
     push_children(&mut raw, doc, styled, elem, display, vp, images);
-    if !holds_items(display) && doc.tag_name(elem) != Some("ruby") {
+    if !holds_items(display) {
         raw = fix_tables(raw, display, elem, styled);
+    }
+    // E217-M1
+    let ruby = styled.get(elem).and_then(|s| s.ruby);
+    if let Some(part) = ruby.or_else(|| raw.iter().any(|b| crate::ruby::part(b, styled).is_some()).then_some(RubyPart::Base)) {
+        raw = crate::ruby::children(raw, part, ruby.is_some(), elem, styled);
+        if ruby.is_some() {
+            return raw;
+        }
     }
     wrap_anonymous_blocks(raw, elem, styled)
 }
@@ -1763,7 +1610,9 @@ fn push_children(
     // E7-M2 / E108-M4: the pseudo-elements are the first and the last child.
     raw.extend(make_pseudo(styled, elem, PseudoElement::Before));
     // E90-M3: flex / grid items are blockified (`flexify_children`), not split.
-    let split = !holds_items(display);
+    // E217-M1: nor is what is in a ruby (`ruby::children`).
+    let ruby = styled.get(elem).is_some_and(|s| s.ruby.is_some());
+    let split = !holds_items(display) && !ruby;
     // E33-M2: composed-tree walk. A shadow host iterates its shadow tree and a
     // `<slot>` iterates its assigned light children (or fallback content when
     // empty), while still passing `elem` as `parent_elem` so text inherits its
@@ -1802,7 +1651,7 @@ fn push_children(
                     let prev_inline = before.next().is_some_and(LayoutBox::is_inline_level);
                     // E118-M4: inside an inline box it is inline content
                     // (`a<span> </span>b`); the line drops it at a line's edges.
-                    if !prev_inline && display != Display::Inline {
+                    if !prev_inline && display != Display::Inline && !ruby {
                         // whitespace-only text between/around block siblings → drop
                         continue;
                     }
@@ -2183,7 +2032,7 @@ pub(crate) fn patch_box_tree(
                 // E146-M3: nor is a block below that the place of a first letter or
                 // a ruby's rows, which are made of all that is in them.
                 let letter = styled.pseudo(cur, PseudoElement::FirstLetter).is_some();
-                let ruby = doc.tag_name(cur) == Some("ruby");
+                let ruby = styled.get(cur).is_some_and(|s| s.ruby.is_some());
                 if is_list_item(styled, cur) || list || letter || ruby {
                     found = None;
                 }

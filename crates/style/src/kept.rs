@@ -104,6 +104,7 @@ const PROPS: &[(&str, bool, Kind)] = &[
     ("print-color-adjust", true, Words(&["economy", "exact"])),
     ("reading-order", false, Number),
     ("ruby-align", true, Words(&["space-around", "start", "center", "space-between"])),
+    ("ruby-overhang", true, Words(&["auto", "spaces", "none"])),
     ("ruby-position", true, Words(&["over", "under", "inter-character", "alternate"])),
     ("scroll-behavior", false, Words(&["auto", "smooth"])),
     ("scroll-initial-target", false, Words(&["none", "nearest"])),
@@ -164,6 +165,16 @@ pub(crate) fn is_own(name: &str) -> bool {
 impl ComputedStyle {
     pub(crate) fn kept(&self, name: &str) -> Option<&str> {
         self.kept.as_ref()?.iter().find(|p| p.0 == name).map(|p| &*p.1)
+    }
+
+    /// E217-M3
+    pub fn ruby_align(&self) -> &str {
+        self.kept("ruby-align").unwrap_or("space-around")
+    }
+
+    /// E217-M4: `ruby-overhang: auto`; `none` is the same as `spaces`.
+    pub fn ruby_overhangs(&self) -> bool {
+        self.kept("ruby-overhang").is_none_or(|v| v == "auto")
     }
 
     /// E216-M1: `ruby-position: under`.

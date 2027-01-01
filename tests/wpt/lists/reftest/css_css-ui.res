@@ -963,7 +963,7 @@ http://web-platform.test:8000/css/css-ui/text-overflow-030.html
 http://web-platform.test:8000/css/css-ui/text-overflow-change-color.html
 http://web-platform.test:8000/css/css-ui/text-overflow-ellipsis-indent-001.html
 http://web-platform.test:8000/css/css-ui/text-overflow-ellipsis-multiline-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/text-overflow-ruby.html
+http://web-platform.test:8000/css/css-ui/text-overflow-ruby.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/text-overflow-string-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/text-overflow-string-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/text-overflow-string-003.html

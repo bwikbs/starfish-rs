@@ -115,7 +115,7 @@ http://web-platform.test:8000/css/css-fonts/parsing/font-variant-caps-computed.h
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-fonts/parsing/font-variant-caps-invalid.html
 http://web-platform.test:8000/css/css-fonts/parsing/font-variant-caps-valid.html
 http://web-platform.test:8000/css/css-fonts/parsing/font-variant-east-asian-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-fonts/parsing/font-variant-east-asian-invalid.html
+http://web-platform.test:8000/css/css-fonts/parsing/font-variant-east-asian-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-variant-east-asian-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-variant-emoji-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-fonts/parsing/font-variant-emoji-invalid.html

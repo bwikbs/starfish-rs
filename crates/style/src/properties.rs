@@ -571,7 +571,18 @@ pub(crate) fn apply_declaration(
                 },
                 _ => None,
             };
-            let d = webkit.or(item.then_some(Display::Block));
+            // E217-M1
+            let words: Vec<_> = comps.iter().filter_map(|c| match c {
+                Component::Keyword(k) => Some(k.to_ascii_lowercase()),
+                _ => None,
+            }).collect();
+            let ruby = match &words.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+                ["block", "ruby"] | ["ruby", "block"] => Some((Display::Block, crate::RubyPart::Ruby)),
+                ["inline", "ruby"] | ["ruby", "inline"] => Some((Display::Inline, crate::RubyPart::Ruby)),
+                [one] => crate::RubyPart::NAMES.iter().find(|n| n.0 == *one).map(|n| (n.1, n.2)),
+                _ => None,
+            };
+            let d = webkit.or(item.then_some(Display::Block)).or(ruby.map(|r| r.0));
             // E213-M1: a grid too for all but its layout.
             let lanes = |k: &str| match k.to_ascii_lowercase().as_str() {
                 "grid-lanes" => Some("grid".to_string()),
@@ -587,6 +598,7 @@ pub(crate) fn apply_declaration(
                 style.display = d;
                 style.grid_lanes = matches!(d, Display::Grid | Display::InlineGrid) && comps.iter().any(is_lanes);
                 style.list_item = item;
+                style.ruby = ruby.map(|r| r.1);
                 style.webkit_box = webkit.is_some();
             }
         }
@@ -2521,7 +2533,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
                 (dst.dark, dst.normal_dark),
             ) = keep;
         }
-        "display" => c!(display, grid_lanes, list_item, webkit_box),
+        "display" => c!(display, grid_lanes, list_item, ruby, webkit_box),
         "width" => {
             c!(width);
             b!(anchor: size_w);

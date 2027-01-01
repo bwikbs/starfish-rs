@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 431,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -24,7 +24,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 424,
+    "ms": 261,
     "outcome": "fail",
     "subtests": [
       {
@@ -57,7 +57,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 276,
+    "ms": 326,
     "outcome": "pass",
     "subtests": [
       {
@@ -70,7 +70,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 464,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -83,7 +83,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 416,
+    "ms": 325,
     "outcome": "pass",
     "subtests": [
       {
@@ -96,7 +96,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 382,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -109,7 +109,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 397,
     "outcome": "pass",
     "subtests": [
       {
@@ -122,7 +122,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 432,
+    "ms": 239,
     "outcome": "fail",
     "subtests": [
       {
@@ -135,7 +135,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 400,
+    "ms": 331,
     "outcome": "fail",
     "subtests": [
       {
@@ -148,7 +148,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 391,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -171,7 +171,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 438,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [
       {
@@ -189,7 +189,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 436,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -207,7 +207,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 428,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -220,7 +220,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -298,7 +298,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 433,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -328,5 +328,288 @@
       }
     ],
     "url": "http://web-platform.test:8000/css/css-display/focus/display-contents-focus.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['display'] = \"grid inline-grid\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"none grid\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"none flow\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"none ruby\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"none flow-root\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"none list-item\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"contents list-item\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"list-item contents\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"flow flow\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"block block\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"flow flow-root\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"flow-root flow-root\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"block inline\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"flex ruby\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"ruby flex\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"inline inline\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"flex flex\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"grid flex\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"ruby grid\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"flex grid\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"grid table\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"table flex\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"flex table\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"ruby table\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"table table\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"table flow-root\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"flow-root ruby\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"list-item list-item\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"list-item table\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"flex list-item\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"list-item grid\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"flow flow list-item\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"grid flow list-item\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"flow list-item flow\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"block list-item block\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"list-item flow-root flow\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"list-item block block\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"list-item block list-item\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"list-item flow-root list-item\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"list-item flow-root block list-item\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"list-item block flow-root list-item\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"block list-item flow-root list-item\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"flow-root list-item block list-item\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"list-item ruby\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"ruby list-item\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"ruby ruby\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"ruby flow\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"flow ruby\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"ruby flow-root\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"grid ruby\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"table ruby\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"table-row flow\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"flow table-row\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"table-row-group flow-root\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['display'] = \"flex table-row-group\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-display/parsing/display-invalid.html"
   }
 ]

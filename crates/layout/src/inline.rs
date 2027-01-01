@@ -103,7 +103,7 @@ struct Line {
 
 /// A measurable inline item collected from the flattened inline subtree.
 #[derive(Clone)]
-enum CollectedItem {
+pub(crate) enum CollectedItem {
     /// A word with the metadata needed to measure it and decide how many
     /// spaces precede it (0 = no gap; 1 = a collapsed space; >1 only in
     /// `pre`/`pre-wrap` where runs of spaces are preserved).
@@ -726,7 +726,18 @@ fn break_opportunities(
         _ => true,
     };
     let half = |i: &CollectedItem| matches!(i, CollectedItem::Word { half: true, .. });
+    // E217-M2: beside a ruby a line breaks as if it were its bases (CSS Ruby 1 §3.3).
+    let base = |i: &CollectedItem, last: bool| match i {
+        CollectedItem::Atomic { atom, .. } => crate::ruby::edge(&atomics[*atom], last),
+        CollectedItem::Word { text, .. } => if last { text.chars().next_back() } else { text.chars().next() },
+        _ => None,
+    };
+    let ruby = |i: &CollectedItem| matches!(i, CollectedItem::Atomic { atom, .. } if atomics[*atom].ruby_base.is_some());
     let between = |a: &CollectedItem, b: &CollectedItem| match (a, b) {
+        _ if (ruby(a) || ruby(b)) && base(a, true).is_some() && base(b, false).is_some() => {
+            let (p, c) = (base(a, true).unwrap(), base(b, false).unwrap());
+            p.is_whitespace() || cjk_break(p, c, LineBreak::Normal) || word_break(None, p, c)
+        }
         // `line-break: anywhere`. (E140-M2: not beside a mark that is a word only because it
         // is half width.)
         _ if (anywhere(a) || anywhere(b)) && !half(a) && !half(b) => true,
@@ -1290,7 +1301,7 @@ fn cjk_no_break_after(c: char) -> bool {
 
 /// E140-M2: what `text-spacing-trim` sees in a character (CSS Text 4 §8.6.3).
 #[derive(Clone, Copy, PartialEq)]
-enum Mark {
+pub(crate) enum Mark {
     Open,
     Close,
     /// Middle dots, and U+3000, which does the same to its neighbours.
@@ -1326,7 +1337,7 @@ impl Mark {
     /// `c` in the language of the run `r`: dots are centered in Traditional
     /// Chinese, colons are not in Simplified Chinese; quotes are fullwidth in both.
     // shortcut: by language, not by where the font draws them.
-    fn of(c: char, r: &BoxStyleRef, doc: &Document) -> Option<Mark> {
+    pub(crate) fn of(c: char, r: &BoxStyleRef, doc: &Document) -> Option<Mark> {
         let raw = Mark::raw(c)?;
         if !matches!(raw, Mark::Dot | Mark::Colon | Mark::QuoteOpen | Mark::QuoteClose) {
             return Some(raw);
@@ -2041,6 +2052,9 @@ pub(crate) fn layout_inline(
         let width = |half| m.measure(text, &font_query(style, &style.run_features(half)));
         Some((trim, (width(false), width(true))))
     };
+    // E217-M4: an annotation wider than its base goes over the text beside the ruby.
+    let of_run = |r: &BoxStyleRef| lookup_style(r, styled, &container_style).clone();
+    let items = crate::ruby::overhang(items, &mut atomics, (dir, doc, styled), &of_run, m);
     let atomics_relative = atomics.iter().any(|a| style_of(styled, a).position == Position::Relative);
     let decos = std::mem::take(&mut collector.decos);
     // Provisional band height for float queries (§3.4): the container's used
