@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 PR: Epic 218. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
-- **Epic 1–218 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: Epic 219. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–219 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -457,8 +457,11 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
     - 218: `line-clamp`. 값은 `style/src/clamp.rs`(`max-lines`·`block-ellipsis`·`continue`, 단축 속성 둘), 쓰는 쪽은
       `ComputedStyle::clamps()`. 배치는 `layout/src/clamp.rs`의 `lay`가 전체를 한 번 배치해 자를 자리(`find`)를 찾고, 그 뒤를 뺀 채
       다시 배치합니다. 뺀 상자는 `seen_to`가 음의 무한대인 채 뒤에 붙습니다(안 보이고 스크롤 범위에도 없음). 줄임표는
-      `layout_inline`의 `cut`이 마지막 줄의 항목으로 넣습니다. `lh`/`rlh`는 `Viewport::line`·`root_line`을 거쳐 `FontUnits`로 옵니다.
+      `layout_inline`의 `cut`이 마지막 줄의 항목으로 넣습니다. `lh`/`rlh`는 `Viewport::line`·`root`를 거쳐 `FontUnits`로 옵니다.
       남은 것은 `docs/ROADMAP-epic218.md`.
+    - 219: `text-box-trim`. 값은 `style/src/text_box.rs`. 첫 줄과 마지막 줄의 줄 상자 높이 자체를 깎습니다(`layout_inline`의 `line_of`,
+      `Aligner::trim`). 어느 자식의 줄인지는 부모가 `LayoutBox::trim`으로 내려보냅니다(`block.rs`의 `trim_children`). 다단은
+      `LayoutBox::trim_cut`/`spare`로 단마다 깎습니다(`multicol.rs`의 `Long::parts`). 남은 것은 `docs/ROADMAP-epic219.md`.
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.

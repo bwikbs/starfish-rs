@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 341,
+    "ms": 336,
     "outcome": "pass",
     "subtests": [
       {
@@ -219,7 +219,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 321,
+    "ms": 397,
     "outcome": "pass",
     "subtests": [
       {
@@ -595,7 +595,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 331,
+    "ms": 440,
     "outcome": "pass",
     "subtests": [
       {
@@ -813,7 +813,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 296,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -831,7 +831,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [
       {
@@ -967,7 +967,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 315,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -1035,7 +1035,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 320,
+    "ms": 438,
     "outcome": "pass",
     "subtests": [
       {
@@ -1253,7 +1253,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [
       {
@@ -1266,7 +1266,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -1279,7 +1279,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 235,
+    "ms": 272,
     "outcome": "pass",
     "subtests": [
       {
@@ -1292,7 +1292,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -1345,7 +1345,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -1398,7 +1398,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -1471,7 +1471,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 244,
     "outcome": "fail",
     "subtests": [
       {
@@ -1519,7 +1519,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -1564,5 +1564,1171 @@
       }
     ],
     "url": "http://web-platform.test:8000/css/css-inline/parsing/line-height-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 376,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property text-box-edge has initial value auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge inherits",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-trim has initial value none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-trim does not inherit",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/inheritance.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property text-box value 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'none'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'none auto'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'auto none'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'auto'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'trim-start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'trim-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'trim-both'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'text'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'ideographic'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'cap alphabetic'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'text alphabetic'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'trim-start auto'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'trim-both auto'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'auto trim-both'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'none text'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'text text none'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'none cap text'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'cap alphabetic none'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'ideographic none'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'trim-both text'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'trim-start text'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'text text trim-both'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'text text trim-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'cap alphabetic trim-start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'trim-start cap alphabetic'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'trim-both cap alphabetic'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'trim-start ideographic ideographic'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'trim-start ideographic-ink ideographic-ink'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'trim-end cap text'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'trim-end ex text'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'trim-end text alphabetic'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'cap text trim-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'ex text trim-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'text alphabetic trim-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'cap text trim-both'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'ex text trim-both'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box value 'text alphabetic trim-both'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 310,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'auto'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'text'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'ideographic'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'ideographic-ink'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'cap'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'ex'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'alphabetic'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'text text'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'text ideographic'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'text ideographic-ink'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'cap alphabetic'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'cap ideographic'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'cap ideographic-ink'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'ex alphabetic'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'ex ideographic'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'ex ideographic-ink'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'ideographic text'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'ideographic alphabetic'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'ideographic ideographic'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'ideographic ideographic-ink'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'ideographic-ink text'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'ideographic-ink alphabetic'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'ideographic-ink ideographic'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'ideographic-ink ideographic-ink'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'cap text'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'ex text'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-edge value 'text alphabetic'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-edge-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"normal\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"leading\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"auto leading\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"leading auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"normal text\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"text none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"leading leading\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"leading text\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"leading cap\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"leading ex\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"leading ideographic\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"leading ideographic-ink\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"text leading\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"cap leading\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"ex leading\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"ideographic leading\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"ideographic-ink leading\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"alphabetic text\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"text cap\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"text ex\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"auto auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"auto text\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"text auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"text text text\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 306,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"text\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"ideographic\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"ideographic-ink\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"cap\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"ex\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"alphabetic\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"text text\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"text ideographic\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"text ideographic-ink\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"cap alphabetic\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"cap ideographic\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"cap ideographic-ink\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"ex alphabetic\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"ex ideographic\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"ex ideographic-ink\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"ideographic text\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"ideographic alphabetic\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"ideographic ideographic\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"ideographic ideographic-ink\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"ideographic-ink text\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"ideographic-ink alphabetic\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"ideographic-ink ideographic\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"ideographic-ink ideographic-ink\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"cap text\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"ex text\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-edge'] = \"text alphabetic\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-edge-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"em\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"leading\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"trim-both leading\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"normal normal\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"normal none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"auto normal\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"auto auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"none none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"normal text\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"text normal\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"text cap\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"text ex\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"alphabetic text\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"alphabetic cap\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"cap none alphabetic\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"cap trim-both alphabetic\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"text none text\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"text trim-both text\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 311,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"normal\" should set text-box-edge",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"normal\" should set text-box-trim",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"normal\" should not set unrelated longhands",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"none\" should set text-box-edge",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"none\" should set text-box-trim",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"none\" should not set unrelated longhands",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"trim-start\" should set text-box-edge",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"trim-start\" should set text-box-trim",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"trim-start\" should not set unrelated longhands",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"ex text\" should set text-box-edge",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"ex text\" should set text-box-trim",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"ex text\" should not set unrelated longhands",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"cap\" should set text-box-edge",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"cap\" should set text-box-trim",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"cap\" should not set unrelated longhands",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"trim-end alphabetic\" should set text-box-edge",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"trim-end alphabetic\" should set text-box-trim",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"trim-end alphabetic\" should not set unrelated longhands",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-shorthand.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property text-box-trim value 'none'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-trim value 'trim-start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-trim value 'trim-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-box-trim value 'trim-both'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-trim-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 240,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['text-box-trim'] = \"trim-start trim-end\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-trim'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-trim'] = \"normal\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-trim'] = \"start\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-trim'] = \"end\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-trim'] = \"both\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-trim-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 286,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['text-box-trim'] = \"none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-trim'] = \"trim-start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-trim'] = \"trim-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box-trim'] = \"trim-both\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-trim-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 321,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"normal\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"none auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"auto none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"trim-start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"trim-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"trim-both\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"text\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"ideographic\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"cap alphabetic\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"text alphabetic\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"trim-start auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"trim-both auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"auto trim-both\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"none text\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"text text none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"none cap text\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"cap alphabetic none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"ideographic none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"trim-both text\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"trim-start text\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"text text trim-both\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"text text trim-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"cap alphabetic trim-start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"trim-start cap alphabetic\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"trim-both cap alphabetic\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"trim-start ideographic ideographic\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"trim-start ideographic-ink ideographic-ink\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"trim-end cap text\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"trim-end ex text\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"trim-end text alphabetic\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"cap text trim-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"ex text trim-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"text alphabetic trim-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"cap text trim-both\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"ex text trim-both\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-box'] = \"text alphabetic trim-both\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 291,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".multicol 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".multicol 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".multicol 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".multicol 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".multicol 5",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-multicol-013.html"
   }
 ]
