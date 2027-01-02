@@ -813,7 +813,7 @@ impl crate::StyledTree {
         &self.try_rules
     }
 
-    fn placing(&self, doc: &Document) -> (f32, Viewport, std::collections::HashMap<String, crate::CounterStyleData>) {
+    fn placing(&self, doc: &Document) -> (f32, Viewport, crate::CounterStyles) {
         (doc.children(doc.root()).into_iter().find_map(|n| self.get(n)).map_or(16.0, |s| s.font_size), self.viewport.unwrap_or_default(), Default::default())
     }
 

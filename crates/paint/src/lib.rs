@@ -606,7 +606,7 @@ fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut
         }
         // E53-M2: decode a `content: url(...)` on a `::before`/`::after` pseudo so
         // the generated image replaced box can be blitted.
-        for side in [PseudoElement::Before, PseudoElement::After] {
+        for side in [PseudoElement::Before, PseudoElement::After, PseudoElement::Marker] {
             if let Some(Content::Url(src)) = styled.pseudo_style(id, side).map(|s| &s.content) {
                 srcs.push(src.clone());
             }

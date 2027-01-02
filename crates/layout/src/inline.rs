@@ -207,13 +207,71 @@ pub fn marker_symbol(text: &str, ascent: f32) -> Option<(f32, f32)> {
     matches!(text, "\u{2022}" | "\u{25E6}" | "\u{25AA}").then_some((offset, ((offset + 1.0) / 2.0).floor()))
 }
 
-/// A marker pulled out of the word stream, to be hung in the gutter (§3.2).
-struct PulledMarker {
-    text: String,
-    style_ref: BoxStyleRef,
-    /// E53-M1: this marker is a `list-style-image` (its `text` is the image
-    /// url); hang it as an `Image` fragment sized to the image, not glyphs.
-    image: bool,
+/// E236-M5: the `unicode-bidi` and the direction of the marker with this style in `around`.
+fn marker_way(r: &BoxStyleRef, styled: &StyledTree, around: &ComputedStyle) -> (UnicodeBidi, Direction) {
+    match r {
+        BoxStyleRef::Generated { side: starfish_style::PseudoElement::Marker, .. } => {
+            let s = lookup_style(r, styled, around);
+            (s.unicode_bidi, s.direction)
+        }
+        _ => (UnicodeBidi::Isolate, around.direction),
+    }
+}
+
+/// The baseline of the first line in `b`, or that of the marker at its top.
+pub(crate) fn marker_baseline(b: &LayoutBox, marker: &LayoutBox, (doc, styled): (&Document, &StyledTree), m: &dyn TextMeasurer) -> f32 {
+    let top = || b.dimensions.content.y + style_line_metrics(&style_of(styled, marker), m).ascent;
+    line_baseline(b, false, 1, doc, styled, m).unwrap_or_else(top)
+}
+
+/// Put an outside marker (§3.2) beside `line`, on the `baseline`, in a container with the
+/// style `around`.
+pub(crate) fn hang_marker(
+    marker: &mut LayoutBox,
+    (line, baseline): (Rect, f32),
+    around: &ComputedStyle,
+    (doc, styled): (&Document, &StyledTree),
+    m: &dyn TextMeasurer,
+    images: &dyn ImageSource,
+) {
+    let (text, style_ref) = (marker.text.clone().unwrap_or_default(), marker.style.clone());
+    let style = lookup_style(&style_ref, styled, around);
+    let rtl = around.direction == Direction::Rtl;
+    let beside = |width: f32, gap: f32| if rtl { line.x + line.width + gap } else { line.x - width - gap };
+    marker.children.clear();
+    // E53-M1: an image as large as it is, or 1em square when that is not known.
+    if style.marker_image() == Some(&*text) {
+        let (width, height) = images.intrinsic_size(&text).unwrap_or((style.font_size, style.font_size));
+        // (The gap is Chrome's.)
+        marker.dimensions.content = Rect { x: beside(width, 7.0), y: baseline - height, width, height };
+        let mut image = LayoutBox::new(BoxKind::Image, style_ref);
+        (image.text, image.dimensions) = (Some(text), marker.dimensions);
+        marker.children.push(image);
+        return;
+    }
+    let feats = style.effective_font_features(); // E46-M2
+    let q = font_query(style, &feats);
+    let lm = m.line_metrics(&q);
+    let symbol = marker_symbol(&text, lm.ascent);
+    let width = symbol.map_or_else(|| m.measure(&text, &q), |s| s.1);
+    let x = beside(width, symbol.map_or(0.0, |(offset, size)| offset + 7.0 - size));
+    let (y, height) = (baseline - lm.ascent, lm.ascent + lm.descent);
+    marker.dimensions.content = Rect { x, y, width, height };
+    // E236-M5: the parts of a text that goes both ways, or the other.
+    let way = marker_way(&style_ref, styled, around);
+    if symbol.is_none() && (way.1 == Direction::Rtl || text.chars().any(|c| c >= '\u{590}')) {
+        let style = ComputedStyle::initial();
+        let bidi = crate::bidi::Bidi { doc, styled, m, container: style_ref.node(), style: &style, dir: way.1, marker: Some(way) };
+        let (spaces_before, space_w, half, space_from) = (0, 0.0, false, None);
+        let word = PlacedItem::Word { text, style_ref, y, x, width, spaces_before, space_w, half, space_from };
+        marker.children.extend(bidi.reorder(vec![word], &[], x, (None, None)).into_iter().filter_map(|w| {
+            let PlacedItem::Word { text, style_ref, x, width, .. } = w else { return None };
+            let mut part = LayoutBox::new(BoxKind::Marker, style_ref);
+            part.text = Some(text);
+            part.dimensions.content = Rect { x, y, width, height };
+            Some(part)
+        }));
+    }
 }
 
 /// Threaded state for `collect_items`.
@@ -231,9 +289,12 @@ struct Collector<'a> {
     /// A collapsible space after the last item: the run it is from.
     pending_space: Option<BoxStyleRef>,
     /// A leading `Marker` child, pulled out of the flow.
-    marker: Option<PulledMarker>,
+    /// One to be hung beside the line (§3.2).
+    marker: Option<LayoutBox>,
     /// E108-M7: where in `out` the marker is, with `list-style-position: inside`.
     inside_marker: Option<usize>,
+    /// The texts of the markers that are words, those of inline list items among them.
+    markers: Vec<String>,
     /// E88-M3: the decorated inline boxes met (see `collect_inline_box`).
     decos: Vec<BoxStyleRef>,
 }
@@ -309,6 +370,7 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                     pending_space: None,
                     marker: None,
                     inside_marker: None,
+                    markers: Vec::new(),
                     decos: Vec::new(),
                 };
                 let mut host = LayoutBox::new(BoxKind::AnonymousBlock, sub.style.clone());
@@ -339,14 +401,15 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
         }
         match child.kind {
             // E108-M7: an inside marker is a word. The room of a symbol is that
-            // which browsers give it, the others have a space after them.
+            // which browsers give it.
             BoxKind::Marker
-                if style_of(c.styled, child).list_style_position == ListStylePosition::Inside =>
+                if b.kind == BoxKind::InlineBox
+                    || style_of(c.styled, child).list_style_position == ListStylePosition::Inside =>
             {
                 let style = style_of(c.styled, child);
-                let mut text = child.text.clone().unwrap_or_default();
+                let text = child.text.clone().unwrap_or_default();
                 // E215-M6
-                if style.list_style_image.as_deref() == Some(&*text) {
+                if style.marker_image() == Some(&*text) {
                     let mut image = child.clone();
                     image.kind = BoxKind::Image;
                     let (w, h) = c.images.intrinsic_size(&text).unwrap_or_default();
@@ -357,10 +420,11 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 let mut letter_spacing = style.letter_spacing;
                 if let Some((_, size)) = marker_symbol(&text, style_line_metrics(&style, c.m).ascent) {
                     letter_spacing += size + 1.0 + style.font_size - c.m.measure(&text, &font_query(&style, &[]));
-                } else if text.ends_with('.') {
-                    text.push('\u{a0}');
                 }
-                c.inside_marker = Some(c.out.len());
+                if b.kind != BoxKind::InlineBox {
+                    c.inside_marker = Some(c.out.len());
+                }
+                c.markers.push(text.clone());
                 c.out.push(CollectedItem::Word {
                     text,
                     style_ref: child.style.clone(),
@@ -373,21 +437,7 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 });
             }
             // Pull the marker aside (only the first one matters in practice).
-            BoxKind::Marker if c.marker.is_none() => {
-                let text = child.text.clone().unwrap_or_default();
-                // E53-M1: an image marker carries the `list-style-image` url as
-                // its text (set by make_marker only when the image decoded), so
-                // `text == list_style_image` uniquely flags the image case.
-                let image = style_of(c.styled, child)
-                    .list_style_image
-                    .as_deref()
-                    .is_some_and(|u| u == text);
-                c.marker = Some(PulledMarker {
-                    text,
-                    style_ref: child.style.clone(),
-                    image,
-                });
-            }
+            BoxKind::Marker if c.marker.is_none() => c.marker = Some(child.clone()),
             BoxKind::TextRun => {
                 let mut style = style_of(c.styled, child);
                 // E56-M2: `initial-letter` drop cap — scale this run's font-size
@@ -1898,32 +1948,37 @@ pub(crate) fn layout_inline(
         pending_space: None,
         marker: None,
         inside_marker: None,
+        markers: Vec::new(),
         decos: Vec::new(),
     };
     collect_items(&mut collector, b);
     let items = std::mem::take(&mut collector.out);
-    let texts = || items.iter().filter_map(|i| match i {
+    // E236-M5: a marker is apart from the text, unless its own style says something else.
+    let marker_at = collector.inside_marker;
+    let way = marker_at.and_then(|i| match &items[i] {
+        CollectedItem::Word { style_ref, .. } => Some(marker_way(style_ref, styled, &container_style)),
+        _ => None,
+    });
+    let texts = || items.iter().enumerate().filter(|i| Some(i.0) != marker_at).filter_map(|i| match i.1 {
         CollectedItem::Word { text, style_ref, .. } => Some((text.as_str(), style_ref.node())),
         _ => None,
     });
+    let mut markers = std::mem::take(&mut collector.markers);
     let dir = match container_style.unicode_bidi {
         UnicodeBidi::Plaintext => crate::bidi::plaintext(&texts().map(|t| t.0).collect::<String>()),
         _ => container_style.direction,
     };
-    let bidi = crate::bidi::Bidi { doc, styled, m, container: b.style.node(), style: &container_style, dir };
+    let bidi = crate::bidi::Bidi { doc, styled, m, container: b.style.node(), style: &container_style, dir, marker: None };
     // Whether a line can have another order than that of its text.
     let turns = dir == Direction::Rtl
             || container_style.unicode_bidi == UnicodeBidi::BidiOverride
             || texts().any(|t| t.0.chars().any(|c| c >= '\u{590}'))
             || collector.atomics.iter().any(|a| a.cb_rtl)
+            || way.is_some_and(|w| w.1 == Direction::Rtl)
+            || markers.iter().any(|t| t.chars().any(|c| c >= '\u{590}'))
             || texts().fold((None, false), |(last, any), t| (Some(t.1), any || last != Some(t.1) && bidi.turns(t.1))).1;
     let mut atomics = std::mem::take(&mut collector.atomics);
     let marker = collector.marker.take();
-    let marker_at = collector.inside_marker;
-    let mut inside_marker = collector.inside_marker.and_then(|i| match &items[i] {
-        CollectedItem::Word { text, .. } => Some(text.clone()),
-        _ => None,
-    });
     // E140-M2: `marks`: the last character of each item, when a mark not half
     // width already; empty when there is no fullwidth mark at all.
     let trim = |i: &CollectedItem| match i {
@@ -3270,7 +3325,8 @@ pub(crate) fn layout_inline(
     if container_style.unicode_bidi == UnicodeBidi::Plaintext {
         let mut from = 0;
         for paragraph in lines.split_inclusive(|l| l.forced) {
-            let words = paragraph.iter().flat_map(|l| &l.items).filter_map(|i| match i {
+            let marker = usize::from(from == 0 && way.is_some());
+            let words = paragraph.iter().flat_map(|l| &l.items).skip(marker).filter_map(|i| match i {
                 PlacedItem::Word { text, .. } => Some(text.as_str()),
                 PlacedItem::Atomic { .. } => None,
             });
@@ -3282,7 +3338,7 @@ pub(crate) fn layout_inline(
     let mut after_break = false;
     for (idx, line) in lines.into_iter().enumerate() {
         let dir = dirs[idx];
-        let bidi = crate::bidi::Bidi { dir, ..bidi };
+        let bidi = crate::bidi::Bidi { dir, marker: way.filter(|_| idx == 0), ..bidi };
         let (l_start, l_avail, l_y, line_height) = (line.start, line.avail, line.y, line.height);
         let (forced_end, baseline, deco_ys, line) = (line.forced, line.baseline, line.deco_ys, line.items);
         // E108-M4: preserved spaces before its first word; no fragment has them.
@@ -3362,8 +3418,10 @@ pub(crate) fn layout_inline(
         }
         // text-align offset uses the line's used width relative to the line band.
         let offset = {
-            let slack = (l_avail - used(&line)).max(0.0);
-            slack * align_fraction(align, dir) - if rtl { hang } else { 0.0 }
+            let room = l_avail - used(&line);
+            // (E236-M7: a line too long goes over the edge at its end.)
+            let fraction = if room < 0.0 { f32::from(rtl) } else { align_fraction(align, dir) };
+            room * fraction - if rtl { hang } else { 0.0 }
         };
 
         let phys = |ip: f32, adv: f32, cross: f32| -> Rect {
@@ -3404,7 +3462,7 @@ pub(crate) fn layout_inline(
                 } => {
                     let pos = aligner.pos(&style_ref);
                     let cross = pos.ascent + pos.descent;
-                    let marker = inside_marker.take_if(|m| *m == text).is_some();
+                    let marker = markers.iter().position(|m| *m == text).map(|i| markers.swap_remove(i)).is_some();
                     let kind = if marker { BoxKind::Marker } else { BoxKind::TextRun };
                     let mut frag = LayoutBox::new(kind, style_ref);
                     frag.text = Some(text);
@@ -3464,68 +3522,11 @@ pub(crate) fn layout_inline(
         line_deco_ys.push(deco_ys);
     }
     // Hang the marker into the left gutter of the first line (§3.2).
-    if let Some(pm) = marker {
-        if let Some(first) = line_boxes.first_mut() {
-            let style = match &pm.style_ref {
-                BoxStyleRef::Node(id) | BoxStyleRef::Anonymous(id) => styled.get(*id),
-                BoxStyleRef::Generated { origin, side } => styled.pseudo_style(*origin, side.clone()),
-            };
-            let style = style.unwrap_or(&container_style);
-            let font_size = style.font_size;
-            let feats = style.effective_font_features(); // E46-M2
-            let q = FontQuery {
-                family: &style.font_family,
-                style: style.font_style,
-                weight: style.font_weight,
-                size: font_size,
-                letter_spacing: style.letter_spacing,
-                word_spacing: style.word_spacing,
-                features: &feats,
-                kerning: style.font_kerning,
-                variations: style.font_variations(), // E46-M3
-            };
-            let gap = 0.5 * font_size;
-            // E108-M7: at the ends of the line, which a float can have moved.
-            let line = first.dimensions.content;
-            let (left, right) = (line.x, line.x + line.width);
-            let lm = m.line_metrics(&q);
-            let baseline = first.dimensions.content.y + first.baseline;
-            // E53-M1: an image marker hangs an `Image` fragment sized to the
-            // image's intrinsic size (default ~1em square if intrinsic size is
-            // unknown), placed in the gutter like the text marker.
-            let frag = if pm.image {
-                let (mw, mh) = images.intrinsic_size(&pm.text).unwrap_or((font_size, font_size));
-                let mut f = LayoutBox::new(BoxKind::Image, pm.style_ref);
-                f.text = Some(pm.text);
-                f.dimensions.content = Rect {
-                    x: left - mw - gap,
-                    y: baseline - mh,
-                    width: mw,
-                    height: mh,
-                };
-                f
-            } else {
-                let symbol = marker_symbol(&pm.text, lm.ascent);
-                let mw = symbol.map_or_else(|| m.measure(&pm.text, &q), |s| s.1);
-                let gap = match symbol {
-                    Some((offset, size)) => offset + 7.0 - size,
-                    // A number has a space after it.
-                    None if pm.text.ends_with('.') => m.measure(" ", &q),
-                    None => 0.0,
-                };
-                let mut f = LayoutBox::new(BoxKind::Marker, pm.style_ref);
-                f.text = Some(pm.text);
-                let rtl = container_style.direction == Direction::Rtl;
-                f.dimensions.content = Rect {
-                    x: if rtl { right + gap } else { left - mw - gap },
-                    y: baseline - lm.ascent,
-                    width: mw,
-                    height: lm.ascent + lm.descent,
-                };
-                f
-            };
-            first.children.insert(0, frag);
-        }
+    if let (Some(mut marker), Some(first)) = (marker, line_boxes.first_mut()) {
+        // E108-M7: at the ends of the line, which a float can have moved.
+        let at = (first.dimensions.content, first.dimensions.content.y + first.baseline);
+        hang_marker(&mut marker, at, &container_style, (doc, styled), m, images);
+        first.children.insert(0, marker);
     }
 
     // E56-M3 hanging-punctuation: first — when the FIRST line begins with an

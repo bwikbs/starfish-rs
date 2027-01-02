@@ -58,6 +58,18 @@ pub(crate) fn hint_css(doc: &Document, el: NodeId) -> Option<String> {
             Some(kind.into())
         })));
     }
+    // E236-M2: HTML §15.3.8.
+    if tag == "ol" {
+        let (start, reversed) = (attr("start").and_then(signed), attr("reversed").is_some());
+        d.push(("counter-reset", match (start, reversed) {
+            (Some(n), true) => Some(format!("reversed(list-item) {}", n + 1)),
+            (None, true) => Some("reversed(list-item)".into()),
+            (start, false) => start.map(|n| format!("list-item {}", n - 1)),
+        }));
+    }
+    if tag == "li" {
+        d.push(("counter-set", attr("value").and_then(signed).map(|n| format!("list-item {n}"))));
+    }
     if tag == "body" {
         d.push(("color", attr("text").and_then(legacy_color)));
         // E130-M1: HTML §15.3.3, then the `<iframe>`'s (HTML "container frame
@@ -271,6 +283,15 @@ fn integer(v: &str) -> Option<u32> {
     v[..end].parse().ok()
 }
 
+/// HTML "rules for parsing integers".
+fn signed(v: &str) -> Option<i64> {
+    let v = v.trim_start();
+    let digits = v.strip_prefix(['-', '+']).unwrap_or(v);
+    let end = digits.find(|c: char| !c.is_ascii_digit()).unwrap_or(digits.len());
+    let n: i32 = v[..v.len() - digits.len() + end].parse().ok()?;
+    Some(n.into())
+}
+
 /// A `<table border>` width: an empty or unparsable value means 1.
 fn table_border(v: &str) -> u32 {
     integer(v).unwrap_or(1)
@@ -386,6 +407,7 @@ mod tests {
 
     #[test]
     fn dimensions_and_sizes() {
+        assert_eq!([" -5x", "+7", "x", "99999999999"].map(signed), [Some(-5), Some(7), None, None]);
         assert_eq!(dimension("85%").as_deref(), Some("85%"));
         assert_eq!(dimension(" 200").as_deref(), Some("200px"));
         assert_eq!(dimension("200px").as_deref(), Some("200px"));

@@ -107,6 +107,7 @@ h6     { margin-block: 2.33em; font-size: .67em; font-weight: bold }
 ul, ol { margin-block: 1em; padding-inline-start: 40px }
 ul     { list-style-type: disc }
 ol     { list-style-type: decimal }
+ol, ul, menu { counter-reset: list-item } /* E236-M2; with `start` and `reversed`: `hints.rs` */
 b, strong { font-weight: bold }
 
 /* E87-M5: the rest of the common rendering defaults (HTML §15.3). */

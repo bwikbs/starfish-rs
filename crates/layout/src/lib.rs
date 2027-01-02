@@ -2492,7 +2492,7 @@ mod tests {
             .iter()
             .find(|c| c.kind == BoxKind::LineBox)
             .unwrap();
-        let marker = &line.children[0];
+        let marker = &line.children[0].children[0];
         assert_eq!(marker.kind, BoxKind::Image);
         assert_eq!(marker.text(), Some("img"));
         // Sized to the 40×20 stub image, hung in the gutter.
@@ -2502,11 +2502,38 @@ mod tests {
         // No text Marker fragment remains.
         let mut text_markers = Vec::new();
         collect_kind(&root, BoxKind::Marker, &mut text_markers);
-        assert!(text_markers.is_empty());
+        assert!(text_markers.iter().all(|m| m.text() == Some("img")));
     }
 
     // E53-M1: `list-style-image` whose image is absent/undecodable falls back to
     // the normal text marker (the bullet).
+    #[test]
+    fn a_marker_beside_any_first_box_and_of_a_pseudo_element() {
+        // E236-M6
+        let (doc, t) = build(
+            "<body><ol><li id=a><div class=f>x</div></li><li id=b>y</li><li id=c dir=rtl>z</li></ol></body>",
+            "body, ol { margin: 0 } ol { padding-left: 50px } .f { display: flex; padding-top: 30px }
+             #b::before { content: 'p'; display: list-item }",
+        );
+        let root = layout(&doc, &t, 400.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+        let markers = |id: &str| {
+            let mut all = Vec::new();
+            collect_kind(box_for(&root, find_id(&doc, id)).unwrap(), BoxKind::Marker, &mut all);
+            all.iter().map(|m| (m.text().unwrap_or_default().to_string(), m.dimensions.content)).collect::<Vec<_>>()
+        };
+        let a = markers("a");
+        assert_eq!((a[0].0.as_str(), a[0].1.x), ("1. ", 20.0));
+        assert!(a[0].1.y >= 30.0, "on the line of the text");
+        // The pseudo-element is an item, too: its number is between those of the others.
+        let texts: Vec<_> = markers("b").into_iter().map(|m| m.0).collect();
+        assert_eq!(texts, ["3. ", "2. "]);
+        // From right to left: at the right, the parts turned.
+        let c = markers("c");
+        assert_eq!(c[0].0, "4. ");
+        assert_eq!(c[0].1.x, 400.0);
+        assert!(c.len() > 2, "{c:?}");
+    }
+
     #[test]
     fn list_style_image_falls_back_to_text_marker() {
         let (doc, t) = build(
@@ -2566,7 +2593,7 @@ mod tests {
         let mut markers = Vec::new();
         collect_kind(&root, BoxKind::Marker, &mut markers);
         let texts: Vec<Option<&str>> = markers.iter().map(|mk| mk.text()).collect();
-        assert_eq!(texts, vec![Some("1."), Some("2."), Some("3.")]);
+        assert_eq!(texts, vec![Some("1. "), Some("2. "), Some("3. ")]);
     }
 
     #[test]
@@ -2613,10 +2640,10 @@ mod tests {
         // Mixed-content outer item: no marker generated (block path).
         assert_eq!(marker_of("a"), None);
         // Outer ordinal still counts `a` as #1, so `b` is #2.
-        assert_eq!(marker_of("b").as_deref(), Some("2."));
+        assert_eq!(marker_of("b").as_deref(), Some("2. "));
         // Inner list restarts: x=1., y=2.
-        assert_eq!(marker_of("x").as_deref(), Some("1."));
-        assert_eq!(marker_of("y").as_deref(), Some("2."));
+        assert_eq!(marker_of("x").as_deref(), Some("1. "));
+        assert_eq!(marker_of("y").as_deref(), Some("2. "));
     }
 
     // E143-M7
@@ -2636,8 +2663,8 @@ mod tests {
         }
         let mut found = Vec::new();
         markers(&root, &mut found);
-        found.retain(|m| m.ends_with('.'));
-        assert_eq!(found, ["3.", "2.", "1."]);
+        found.retain(|m| m.ends_with(". "));
+        assert_eq!(found, ["3. ", "2. ", "1. "]);
     }
 
     #[test]
@@ -8234,7 +8261,7 @@ mod tests {
         let summary = &details.children[0];
         // Marker is the summary's first child, carrying the closed triangle.
         assert_eq!(summary.children[0].kind, BoxKind::Marker);
-        assert_eq!(summary.children[0].text(), Some("\u{25B6} "));
+        assert_eq!(summary.children[0].text(), Some("\u{25B8} "));
         // The <p> content must NOT be present.
         let texts = all_text(details);
         assert!(texts.iter().any(|s| s == "S"), "summary text present");
@@ -8256,7 +8283,7 @@ mod tests {
         assert_eq!(summary.children[0].kind, BoxKind::Marker);
         assert_eq!(
             summary.children[0].text(),
-            Some("\u{25BC} "),
+            Some("\u{25BE} "),
             "open: ▼ marker"
         );
         // The <p> content is present.
@@ -8637,10 +8664,10 @@ mod tests {
             <li>f<li>g</ol><li class=s>h<li class=i>i<ul class=d><li>j</ul></ol>";
         let css = ".n{display:none} .s{counter-set:list-item 20} .i{counter-increment:list-item 5} \
             .d{list-style-type:decimal;counter-reset:list-item 6}";
-        assert_eq!(numbers(html, css), "4.9.10.11.2.1.20.25.7.");
+        assert_eq!(numbers(html, css), "4. 9. 10. 11. 2. 1. 20. 25. 7. ");
         let before = crate::boxtree::NUMBERED.get();
         let html = format!("<ol>{}</ol>", "<li>x</li>".repeat(300));
-        assert!(numbers(&html, "").ends_with("299.300."));
+        assert!(numbers(&html, "").ends_with("299. 300. "));
         assert_eq!(crate::boxtree::NUMBERED.get() - before, 1);
     }
 
@@ -8854,9 +8881,9 @@ mod tests {
             });
             found
         };
-        assert_eq!(markers(""), ["1.", "\u{25B6} ", "2.", "\u{25B6} "]);
+        assert_eq!(markers(""), ["1. ", "\u{25B8} ", "2. ", "\u{25B8} "]);
         let numbers = markers("summary{list-style:decimal inside}");
-        assert_eq!(numbers, ["1.", "1.\u{a0}", "2.", "2.\u{a0}"]);
+        assert_eq!(numbers, ["1. ", "1. ", "2. ", "2. "]);
         // A block without a line before it does not take the marker.
         let html = "<ul><li><div id=a><i></i><div></div></div><p id=b>x</p>\
                     <li id=c><div></div></ul>";

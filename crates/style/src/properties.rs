@@ -1,5 +1,8 @@
 //! Declaration → typed field application (§5). Reuses M2's typed components.
 
+use std::rc::Rc;
+
+use crate::computed::ContentParts;
 use std::cell::RefCell;
 use std::collections::HashMap;
 
@@ -33,7 +36,8 @@ use crate::computed::{
 // E149-M2
 use crate::computed::{FONT_SLANT, FONT_STRETCH, NO_OBLIQUE, NO_OPTICAL_SIZE};
 use crate::computed::{NO_BOLD, NO_SMALL_CAPS, SIZE_ADJUST};
-use crate::counters::{parse_counter_args, parse_counters_args, CounterState, QuoteOp};
+use crate::counter_style::{CounterStyle, CounterStyles};
+use crate::counters::{counter_name, ContentPart, CounterReset};
 use crate::Viewport;
 
 const TRANSPARENT: Rgba = Rgba {
@@ -52,10 +56,8 @@ pub(crate) struct EmContext<'a> {
     pub root_font_size: f32,
     /// Render viewport (basis for `vw`/`vh`/`vmin`/`vmax`) (E13-M3).
     pub viewport: crate::Viewport,
-    // E42-M3: the registered `@counter-style` map (name → resolved data) for the
-    // whole document, so a `list-style-type: <name>` can resolve a custom style.
-    // A borrowed empty map on pages without `@counter-style` (byte-identical).
-    pub counter_styles: &'a HashMap<String, crate::CounterStyleData>,
+    /// E236-M1: what the names of counter styles stand for.
+    pub counter_styles: &'a CounterStyles,
 }
 
 impl EmContext<'_> {
@@ -69,128 +71,75 @@ impl EmContext<'_> {
     }
 }
 
-/// Resolve a `content` declaration's value to a [`Content`], given the
-/// originating element so `attr()` can look up an attribute (E7-M2). Grammar:
-/// `none`/`normal` → no box; `<string>+` / `attr(name)` / their concatenation →
-/// `Text`; any unsupported component (counter/url/quote/…) → `None` (no box).
-/// E120-M3: `quote` gives the mark of a quote keyword among other values.
-pub(crate) fn resolve_content(
-    doc: &Document,
-    element: NodeId,
-    decl: &Declaration,
-    counters: &CounterState,
-    quote: &mut dyn FnMut(QuoteOp) -> String,
-) -> Content {
-    let comps = &decl.value.components;
-    let end = alt_at(comps).unwrap_or(comps.len());
-    content_of(doc, element, &comps[..end], counters, quote)
-}
-
-/// E105-M5: the alternative text of `content: <what is shown> / <alternative>`
-/// (css-content-3), which is what the accessibility tree has instead.
-pub(crate) fn resolve_content_alt(
-    doc: &Document,
-    element: NodeId,
-    decl: &Declaration,
-    counters: &CounterState,
-) -> Option<Box<str>> {
-    let comps = &decl.value.components;
-    let mut quote = |_| String::new();
-    match content_of(
-        doc,
-        element,
-        &comps[alt_at(comps)? + 1..],
-        counters,
-        &mut quote,
-    ) {
-        Content::Text(s) => Some(s.into()),
-        _ => None,
-    }
-}
-
-fn alt_at(comps: &[Component]) -> Option<usize> {
-    comps.iter().position(|c| matches!(c, Component::Raw(r) if r == "/"))
-}
-
-fn content_of(
-    doc: &Document,
-    element: NodeId,
+/// What a `content` value is: what is there before counters and quotes are known
+/// (`counters::fill_in`), and its parts where it is more than one string. `None`: it is
+/// invalid. `of`: the element that an `attr()` is about.
+pub(crate) fn content_of(
+    of: Option<(&Document, NodeId)>,
     comps: &[Component],
-    counters: &CounterState,
-    quote: &mut dyn FnMut(QuoteOp) -> String,
-) -> Content {
-    if comps.len() == 1 {
-        if let Component::Keyword(k) = &comps[0] {
-            if k.eq_ignore_ascii_case("none") {
-                return Content::None;
+    styles: &CounterStyles,
+) -> Option<(Content, Option<Rc<ContentParts>>, Option<Box<str>>)> {
+    let end = comps.iter().position(|c| matches!(c, Component::Raw(r) if r == "/"));
+    let (shown, alt) = (&comps[..end.unwrap_or(comps.len())], end.map(|e| &comps[e + 1..]));
+    if let ([Component::Keyword(k)], None) = (shown, alt) {
+        match &*k.to_ascii_lowercase() {
+            "none" => return Some((Content::None, None, None)),
+            // shortcut: `inherit` is not the content of the element; take that when a page
+            // gives a pseudo-element one.
+            "normal" | "initial" | "inherit" | "unset" | "revert" | "revert-layer" | "revert-rule" => {
+                return Some((Content::Normal, None, None));
             }
-            if k.eq_ignore_ascii_case("normal") {
-                return Content::Normal;
-            }
-            // E53-M3: the quote keywords. Resolution to the actual mark (which
-            // needs the live quote depth + the element's `quotes`) happens in the
-            // caller; here we only classify.
-            if k.eq_ignore_ascii_case("open-quote") {
-                return Content::OpenQuote;
-            }
-            if k.eq_ignore_ascii_case("close-quote") {
-                return Content::CloseQuote;
-            }
-            if k.eq_ignore_ascii_case("no-open-quote") {
-                return Content::NoOpenQuote;
-            }
-            if k.eq_ignore_ascii_case("no-close-quote") {
-                return Content::NoCloseQuote;
-            }
-        }
-        // E53-M2: a lone `url(...)` → an image replaced pseudo.
-        if let Some(url) = image_url(&comps[0]) {
-            return Content::Url(url);
+            _ => {}
         }
     }
-    let mut out = String::new();
-    for c in comps {
-        match c {
-            Component::Str(s) => out.push_str(s),
-            Component::Keyword(k) if QuoteOp::of(k).is_some() => {
-                out.push_str(&quote(QuoteOp::of(k).unwrap())); // E120-M3
+    // `Err`: what is not supported, which makes no box.
+    let parts = |comps: &[Component]| -> Option<Result<Vec<ContentPart>, ()>> {
+        let mut out = Vec::new();
+        for c in comps {
+            match (ContentPart::of(c, styles), c) {
+                (Some(part), _) => out.push(part?),
+                (_, Component::Function { name, raw_args }) if name == "attr" => {
+                    // Bare `attr(name)`; strip a stray quote pair. A typed/fallback
+                    // form (`attr(x px, 0)`) degrades to an empty value (§6).
+                    let name = raw_args.trim().trim_matches('"').trim();
+                    (!name.is_empty()).then_some(())?;
+                    // (The names of other than HTML elements have their case.)
+                    let value = of.and_then(|(doc, n)| match doc.namespace(n) {
+                        "http://www.w3.org/1999/xhtml" => doc.get_attribute(n, &name.to_ascii_lowercase()),
+                        _ => doc.get_attribute(n, name),
+                    });
+                    out.push(ContentPart::Text(value.unwrap_or("").into()));
+                }
+                _ => match image_url(c) {
+                    Some(url) => out.push(ContentPart::Image(url.into())),
+                    // An image that is not one to load.
+                    // shortcut: that is not shown; do as with a `url()` when a page has one.
+                    None if matches!(c, Component::Function { name, .. } if crate::images::is(name)) => return Some(Err(())),
+                    None => return None,
+                },
             }
-            Component::Function { name, raw_args } if name == "attr" => {
-                // Bare `attr(name)`; strip a stray quote pair. A typed/fallback
-                // form (`attr(x px, 0)`) degrades to an empty value (§6).
-                let attr_name = raw_args.trim().trim_matches('"').trim();
-                let v = doc
-                    .get_attribute(element, &attr_name.to_ascii_lowercase())
-                    .unwrap_or("");
-                out.push_str(v);
-            }
-            // CSS counters (E16-M1): `counter(name[, style])`.
-            Component::Function { name, raw_args } if name == "counter" => {
-                let (n, sty) = parse_counter_args(raw_args);
-                let arg = raw_args.split_once(',').map(|a| a.1); // E108-M6
-                out.push_str(&crate::counters::format_in(counters.value(&n), arg, sty));
-            }
-            // `counters(name, "sep"[, style])`: join the whole nesting stack.
-            Component::Function { name, raw_args } if name == "counters" => {
-                let (n, sep, sty) = parse_counters_args(raw_args);
-                let arg = raw_args.splitn(3, ',').nth(2); // E108-M6
-                let joined = counters
-                    .stack(&n)
-                    .iter()
-                    .map(|&v| crate::counters::format_in(v, arg, sty))
-                    .collect::<Vec<_>>()
-                    .join(&sep);
-                out.push_str(&joined);
-            }
-            // E53-M2: a `url(...)` interleaved with text/counter/attr. MVP only
-            // carries one payload to layout, so the text parts still render in
-            // order while the url image is dropped (mixed string+url is limited).
-            Component::Function { name, .. } if name.eq_ignore_ascii_case("url") => {}
-            // Unsupported component anywhere → don't generate a box.
-            _ => return Content::None,
         }
+        (!comps.is_empty()).then_some(Ok(out))
+    };
+    let image = if let [c] = shown { image_url(c) } else { None };
+    let alt = match alt {
+        Some(alt) => {
+            let alt = parts(alt)?.ok()?;
+            let text = |p: &ContentPart| matches!(p, ContentPart::Text(_) | ContentPart::Counter { .. });
+            Some(alt).filter(|a| a.iter().all(text)).map(Some)?
+        }
+        None => None,
+    };
+    let text = crate::counters::plain;
+    let alt_text = alt.as_deref().map(|a| text(a).into());
+    if let Some(url) = image {
+        let parts = alt.map(|alt| Rc::new(ContentParts { shown: Vec::new(), alt: Some(alt) }));
+        return Some((Content::Url(url), parts, alt_text));
     }
-    Content::Text(out)
+    let Ok(shown) = parts(shown)? else { return Some((Content::None, None, None)) };
+    let content = Content::Text(text(&shown));
+    let plain = alt.is_none() && matches!(shown[..], [ContentPart::Text(_)]);
+    Some((content, (!plain).then(|| Rc::new(ContentParts { shown, alt })), alt_text))
 }
 
 /// Substitute every `attr(name <type>?, fallback?)` in `decl`'s value with the
@@ -321,7 +270,7 @@ pub(crate) fn declaration_supported(decl: &Declaration, vp: Viewport) -> bool {
         return valid;
     }
     let mut probe = before.clone();
-    let no_counter_styles = HashMap::new();
+    let no_counter_styles = CounterStyles::default();
     let ctx = EmContext {
         parent_font_size: 16.0,
         root_font_size: 16.0,
@@ -365,7 +314,7 @@ pub fn declaration_valid(name: &str, value: &str) -> Option<bool> {
     let perturbed = perturbed_style();
     let changes = |base: &ComputedStyle| {
         let mut probe = base.clone();
-        let no_counter_styles = HashMap::new();
+        let no_counter_styles = CounterStyles::default();
         let ctx = EmContext {
             parent_font_size: 16.0,
             root_font_size: 16.0,
@@ -450,7 +399,7 @@ fn perturbed_style() -> ComputedStyle {
         static P: ComputedStyle = {
             let mut s = ComputedStyle::initial();
             let sheet = starfish_css::parse_stylesheet(&format!("*{{{PERTURBED}}}"));
-            let no_counter_styles = HashMap::new();
+            let no_counter_styles = CounterStyles::default();
             for d in sheet.rules.iter().flat_map(|r| &r.declarations) {
                 let ctx = EmContext {
                     parent_font_size: 16.0,
@@ -585,7 +534,6 @@ pub(crate) fn apply_declaration(
 
     match decl.name.as_str() {
         "display" => {
-            let item = matches!(comps, [Component::Keyword(k)] if k.eq_ignore_ascii_case("list-item"));
             // E125-M1: the legacy boxes, flex until the cascade ends.
             let webkit = match comps {
                 [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
@@ -606,7 +554,9 @@ pub(crate) fn apply_declaration(
                 [one] => crate::RubyPart::NAMES.iter().find(|n| n.0 == *one).map(|n| (n.1, n.2)),
                 _ => None,
             };
-            let d = webkit.or(item.then_some(Display::Block)).or(ruby.map(|r| r.0));
+            let item = list_item_display(&words).filter(|_| words.len() == comps.len());
+            let d = webkit.or(item).or(ruby.map(|r| r.0));
+            let item = item.is_some();
             // E213-M1: a grid too for all but its layout.
             let lanes = |k: &str| match k.to_ascii_lowercase().as_str() {
                 "grid-lanes" => Some("grid".to_string()),
@@ -1624,12 +1574,8 @@ pub(crate) fn apply_declaration(
         }
         // E51-M3: `all` only takes CSS-wide keywords → `copy_property` (E84-M3).
         "list-style-type" => {
-            if let Some(t) = list_style_type_of(comps) {
+            if let Some(t) = list_style_type_of(comps, ctx.counter_styles) {
                 style.list_style_type = t;
-                style.list_style_custom = None; // E42-M3: built-in wins.
-            } else if let Some(data) = resolve_custom_counter_style(comps, ctx.counter_styles) {
-                // E42-M3: an unknown ident naming a registered `@counter-style`.
-                style.list_style_custom = Some(Box::new(data));
             }
         }
         // E53-M1: `list-style-image: url(...)` → the marker image; `none` → None.
@@ -1643,7 +1589,7 @@ pub(crate) fn apply_declaration(
                 style.list_style_position = list_style_position_of(k).unwrap_or(style.list_style_position);
             }
         }
-        "list-style" => apply_list_style_shorthand(style, comps),
+        "list-style" => apply_list_style_shorthand(style, comps, ctx.counter_styles),
 
         "position" => {
             if let Some(p) = position_of(comps) {
@@ -2334,8 +2280,17 @@ pub(crate) fn apply_declaration(
         // E215-M6: of an element: the image it is replaced by. (That of a pseudo-element is
         // read with its counters.)
         "content" => {
-            let image = if let [c] = comps { image_url(c) } else { None };
-            style.content = image.map_or(Content::Normal, Content::Url);
+            if let Some((content, parts, alt)) = content_of(None, comps, ctx.counter_styles) {
+                let text = matches!(content, Content::Text(_));
+                // (Nothing but an image is shown, yet the value is there for scripts.)
+                let only = || match &content {
+                    Content::Text(t) => Some(Rc::new(ContentParts { shown: vec![ContentPart::Text(t.as_str().into())], alt: None })),
+                    _ => None,
+                };
+                style.content_parts = parts.or_else(only);
+                style.content = if text || content == Content::None { Content::Normal } else { content };
+                style.content_alt = alt;
+            }
         }
         // E215-M2
         "object-view-box" => {
@@ -2365,13 +2320,17 @@ pub(crate) fn apply_declaration(
         }
         // CSS counters (E16-M1). `none` clears; otherwise `<name> [<int>]` pairs.
         "counter-reset" => {
-            style.counter_reset = parse_counter_list(comps, 0);
+            style.counter_reset = parse_counter_reset(comps, &decl.value.raw).unwrap_or_else(|| std::mem::take(&mut style.counter_reset));
         }
         "counter-increment" => {
-            style.counter_increment = parse_counter_list(comps, 1);
+            if let Some(l) = parse_counter_list(comps, &decl.value.raw, 1) {
+                style.counter_increment = l;
+            }
         }
         "counter-set" => {
-            style.counter_set = parse_counter_list(comps, 0); // E105-M5
+            if let Some(l) = parse_counter_list(comps, &decl.value.raw, 0) {
+                style.counter_set = l; // E105-M5
+            }
         }
 
         // animation (E17-M1; E59-M1 comma-lists). Each longhand is a comma-list
@@ -2763,13 +2722,12 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "caret-color" => c!(caret_color),
         "pointer-events" => c!(pointer_events),
         "visibility" => c!(visibility),
-        "list-style-type" => c!(list_style_type, list_style_custom),
+        "list-style-type" => c!(list_style_type),
         "list-style-position" => c!(list_style_position),
         "list-style-image" => c!(list_style_image),
         "list-style" => {
             c!(
                 list_style_type,
-                list_style_custom,
                 list_style_position,
                 list_style_image
             )
@@ -2960,7 +2918,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "object-fit" => c!(object_fit),
         "object-position" => c!(object_position),
         "object-view-box" => c!(object_view_box),
-        "content" => c!(content),
+        "content" => c!(content, content_alt, content_parts),
         "image-rendering" => c!(image_rendering),
         "image-orientation" => c!(image_orientation_none),
         "quotes" => c!(quotes),
@@ -3787,30 +3745,92 @@ fn parse_quotes(comps: &[Component]) -> Option<Option<Box<Vec<(String, String)>>
 /// `none` (or empty) → empty list. Otherwise read `Keyword(name)` optionally
 /// followed by a `Number(n)`; a name with no number uses `default` (0 for
 /// reset, 1 for increment). Non-keyword/number components end parsing.
-fn parse_counter_list(comps: &[Component], default: i32) -> Vec<(String, i32)> {
-    if let [Component::Keyword(k)] = comps {
-        if k.eq_ignore_ascii_case("none") {
-            return Vec::new();
+fn none_alone(comps: &[Component]) -> bool {
+    matches!(comps, [Component::Keyword(k)] if k.eq_ignore_ascii_case("none"))
+}
+
+/// E236-M3: the value of one of the properties of lists, counters and generated content as
+/// scripts read it where it was declared. `None`: not one of these, or its images are to be
+/// looked at elsewhere; `Some(None)`: it is invalid.
+pub fn specified_list(name: &str, value: &str) -> Option<Option<String>> {
+    let comps = &parse_component_values(value)[..];
+    let styles = &CounterStyles::default();
+    let math = |c: &Component| matches!(c, Component::Function { name, .. } if matches!(&*name.to_ascii_lowercase(), "calc" | "min" | "max" | "clamp"));
+    Some(match name {
+        "counter-reset" | "counter-increment" | "counter-set" if comps.iter().any(math) => return None,
+        "counter-reset" => parse_counter_reset(comps, value).map(|l| crate::counters::resets_css(&l)),
+        "counter-increment" | "counter-set" => {
+            parse_counter_list(comps, value, i64::from(name == "counter-increment")).map(|l| crate::counters::counters_css(&l))
         }
-    }
-    let mut out = Vec::new();
-    let mut i = 0;
-    while i < comps.len() {
-        // A `Keyword(name)` optionally followed by a `Number`; other components
-        // are skipped.
-        if let Component::Keyword(name) = &comps[i] {
-            let value = match comps.get(i + 1) {
-                Some(Component::Number(n)) => {
-                    i += 1;
-                    *n as i32
+        "list-style-type" => list_style_type_of(comps, styles).map(|t| match &t {
+            ListStyleType::Style(s) if s.name.starts_with("symbols(") => s.name.to_string(),
+            _ => value.trim().to_string(),
+        }),
+        "list-style-image" if comps.len() != 1 || !none_alone(comps) && matches!(comps[0], Component::Keyword(_)) => None,
+        "content" => {
+            let images = comps.iter().any(|c| matches!(c, Component::Function { name, .. } if crate::images::is(name)));
+            match content_of(None, comps, styles) {
+                None => None,
+                Some(_) if images => return None,
+                Some(_) => {
+                    let part = |c: &Component| match ContentPart::of(c, styles) {
+                        Some(part) => part.map(|p| p.css()),
+                        None => matches!(c, Component::Raw(r) if r == "/").then(|| "/".to_string()),
+                    };
+                    let parts = comps.iter().map(part).collect::<Option<Vec<_>>>();
+                    Some(parts.map_or_else(|| value.trim().to_string(), |p| p.join(" ")))
                 }
-                _ => default,
-            };
-            out.push((name.clone(), value));
+            }
         }
-        i += 1;
+        _ => return None,
+    })
+}
+
+// shortcut: a `calc()` has to be a plain sum, as it is where a number is asked for elsewhere.
+fn counter_entries(comps: &[Component], raw: &str) -> Option<Vec<(Component, Option<i64>)>> {
+    // (A number as it is written: an `f32` has not all digits.)
+    let mut written = raw.split(|c: char| c.is_whitespace() || c == ')' || c == ',').filter_map(|w| w.parse::<i64>().ok());
+    let mut out: Vec<(Component, Option<i64>)> = Vec::new();
+    for c in comps {
+        match (c, out.last_mut()) {
+            (Component::Keyword(_), _) => out.push((c.clone(), None)),
+            (Component::Function { name, .. }, _) if name.eq_ignore_ascii_case("reversed") => out.push((c.clone(), None)),
+            (Component::Number(n), Some((_, value @ None))) => {
+                let exact = written.find(|w| *w as f32 == *n);
+                *value = Some(exact.or((n.fract() == 0.0).then_some(*n as i64))?);
+            }
+            _ => return None,
+        }
     }
-    out
+    Some(out)
+}
+
+fn parse_counter_list(comps: &[Component], raw: &str, default: i64) -> Option<Vec<(String, i64)>> {
+    if none_alone(comps) {
+        return Some(Vec::new());
+    }
+    let entries = counter_entries(comps, raw)?.into_iter();
+    let of = |(c, v): (Component, Option<i64>)| match c {
+        Component::Keyword(k) => Some((counter_name(&k)?, v.unwrap_or(default))),
+        _ => None,
+    };
+    entries.map(of).collect::<Option<Vec<_>>>().filter(|all| !all.is_empty())
+}
+
+fn parse_counter_reset(comps: &[Component], raw: &str) -> Option<Vec<CounterReset>> {
+    if none_alone(comps) {
+        return Some(Vec::new());
+    }
+    let entries = counter_entries(comps, raw)?.into_iter();
+    let of = |(c, value): (Component, Option<i64>)| match c {
+        Component::Keyword(k) => Some(CounterReset { name: counter_name(&k)?, value: Some(value.unwrap_or(0)), reversed: false }),
+        Component::Function { raw_args, .. } => match &parse_component_values(&raw_args)[..] {
+            [Component::Keyword(k)] => Some(CounterReset { name: counter_name(k)?, value, reversed: true }),
+            _ => None,
+        },
+        _ => None,
+    };
+    entries.map(of).collect::<Option<Vec<_>>>().filter(|all| !all.is_empty())
 }
 
 // --- E13-M2: var() substitution ---
@@ -5906,6 +5926,22 @@ fn as_display(comps: &[Component]) -> Option<Display> {
         }
         _ => None,
     }
+}
+
+/// E236-M6: `list-item`, alone or with one of `block` and `inline` and one of `flow` and
+/// `flow-root`, in any order.
+fn list_item_display(words: &[String]) -> Option<Display> {
+    let count = |of: &[&str]| words.iter().filter(|w| of.contains(&w.as_str())).count();
+    let (items, outer, inner) = (count(&["list-item"]), count(&["block", "inline", "run-in"]), count(&["flow", "flow-root"]));
+    if items != 1 || outer > 1 || inner > 1 || 1 + outer + inner != words.len() {
+        return None;
+    }
+    Some(match (count(&["inline"]) > 0, count(&["flow-root"]) > 0) {
+        (false, false) => Display::Block,
+        (false, true) => Display::FlowRoot,
+        (true, false) => Display::Inline,
+        (true, true) => Display::InlineBlock,
+    })
 }
 
 fn flex_direction_of(comps: &[Component]) -> Option<FlexDirection> {
@@ -8335,19 +8371,16 @@ fn list_style_position_of(k: &str) -> Option<ListStylePosition> {
     }
 }
 
-fn list_style_type_of(comps: &[Component]) -> Option<ListStyleType> {
-    match comps {
-        [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
-            "disc" => Some(ListStyleType::Disc),
-            "circle" => Some(ListStyleType::Circle),
-            "square" => Some(ListStyleType::Square),
-            "disclosure-closed" => Some(ListStyleType::DisclosureClosed),
-            "disclosure-open" => Some(ListStyleType::DisclosureOpen),
-            "none" => Some(ListStyleType::None),
-            k => crate::CounterStyleKind::numbering(k).map(ListStyleType::Counter),
-        },
-        _ => None,
-    }
+fn list_style_type_of(comps: &[Component], styles: &CounterStyles) -> Option<ListStyleType> {
+    Some(match comps {
+        [Component::Keyword(k)] if k.eq_ignore_ascii_case("none") => ListStyleType::None,
+        [Component::Keyword(k)] => ListStyleType::Style(styles.get(k)?),
+        [Component::Str(s)] => ListStyleType::Text(s.as_str().into()),
+        [Component::Function { name, raw_args }] if name.eq_ignore_ascii_case("symbols") => {
+            ListStyleType::Style(Rc::new(CounterStyle::symbols_fn(raw_args)?))
+        }
+        _ => return None,
+    })
 }
 
 /// E53-M1: parse a `list-style-image` value. `url(...)` → `Some(Some(url))`;
@@ -8705,50 +8738,35 @@ fn parse_border_image_shorthand(
     Some(bi)
 }
 
-// E42-M3: resolve a `list-style-type: <name>` ident against the registered
-// `@counter-style` map on `style`. Returns the resolved data for an exact name
-// match, else `None` (declaration leaves `list-style-type` unchanged).
-fn resolve_custom_counter_style(
-    comps: &[Component],
-    counter_styles: &HashMap<String, crate::CounterStyleData>,
-) -> Option<crate::CounterStyleData> {
-    let name = match comps {
-        [Component::Keyword(k)] => k.to_ascii_lowercase(),
-        [Component::Function { name, raw_args }] if name.eq_ignore_ascii_case("symbols") => {
-            return crate::counters::symbols_fn(raw_args); // E108-M6
-        }
-        // E108-M7: a string is the marker of every item.
-        [Component::Str(s)] => {
-            return Some(crate::CounterStyleData {
-                system: crate::CounterSystem::Cyclic,
-                symbols: vec![s.clone()],
-                prefix: String::new(),
-                suffix: Some(String::new()),
-            })
-        }
-        _ => return None,
-    };
-    counter_styles.get(&name).cloned()
-}
-
-/// `list-style` shorthand subset: the `<list-style-type>` keyword and (E53-M1)
-/// a `<list-style-image>` `url(...)` component, and (E108-M7) the position. A
-/// bare `none` sets the type to `None` (we don't distinguish type-none vs
-/// image-none).
-fn apply_list_style_shorthand(style: &mut ComputedStyle, comps: &[Component]) {
+/// `list-style`: each longhand at most once, in any order; `none` is for the type, for the
+/// image, or for both.
+fn apply_list_style_shorthand(style: &mut ComputedStyle, comps: &[Component], styles: &CounterStyles) {
+    let (mut kind, mut position, mut image, mut nones) = (None, None, None, 0);
     for c in comps {
-        if let Component::Keyword(k) = c {
-            if let Some(t) = list_style_type_of(std::slice::from_ref(c)) {
-                style.list_style_type = t;
-            } else if let Some(p) = list_style_position_of(k) {
-                style.list_style_position = p;
+        let one = std::slice::from_ref(c);
+        let again = match c {
+            Component::Keyword(k) if k.eq_ignore_ascii_case("none") => {
+                nones += 1;
+                false
             }
+            Component::Keyword(k) if list_style_position_of(k).is_some() => position.replace(list_style_position_of(k)).is_some(),
+            _ => match (image_url(c), list_style_type_of(one, styles)) {
+                (Some(url), _) => image.replace(url).is_some(),
+                (_, Some(t)) => kind.replace(t).is_some(),
+                _ => true,
+            },
+        };
+        if again {
+            return;
         }
     }
-    // E53-M1: a `url(...)` component in the shorthand sets the marker image.
-    if let Some(u) = list_style_image_url(comps) {
-        style.list_style_image = Some(u.into_boxed_str());
+    if comps.is_empty() || nones > usize::from(kind.is_none()) + usize::from(image.is_none()) {
+        return;
     }
+    let none = || if nones > 0 { ListStyleType::None } else { ListStyleType::Style(CounterStyle::disc()) };
+    style.list_style_type = kind.unwrap_or_else(none);
+    style.list_style_position = position.flatten().unwrap_or(ListStylePosition::Outside);
+    style.list_style_image = image.map(String::into_boxed_str);
 }
 
 #[cfg(test)]
@@ -8908,7 +8926,6 @@ mod e48m2_tests {
 #[cfg(test)]
 mod e54m1_tests {
     use super::*;
-    use std::collections::HashMap;
 
     /// Apply a single `z-index: <value>` declaration onto an initial style and
     /// return the resulting `z_index`.
@@ -8921,7 +8938,7 @@ mod e54m1_tests {
             },
             important: false,
         };
-        let no_counter_styles = HashMap::new();
+        let no_counter_styles = CounterStyles::default();
         let ctx = EmContext {
             parent_font_size: 16.0,
             root_font_size: 16.0,
@@ -9104,7 +9121,6 @@ mod css_wide_tests {
 #[cfg(test)]
 mod e92_tests {
     use super::*;
-    use std::collections::HashMap;
 
     fn layer(value: &str) -> BackgroundLayer {
         let decl = Declaration {
@@ -9115,7 +9131,7 @@ mod e92_tests {
             },
             important: false,
         };
-        let no_counter_styles = HashMap::new();
+        let no_counter_styles = CounterStyles::default();
         let ctx = EmContext {
             parent_font_size: 16.0,
             root_font_size: 16.0,
@@ -9178,7 +9194,6 @@ mod e92_tests {
 #[cfg(test)]
 mod e95_tests {
     use super::*;
-    use std::collections::HashMap;
 
     fn shadows(value: &str, start: Vec<BoxShadow>) -> Vec<BoxShadow> {
         let decl = Declaration {
@@ -9189,7 +9204,7 @@ mod e95_tests {
             },
             important: false,
         };
-        let no_counter_styles = HashMap::new();
+        let no_counter_styles = CounterStyles::default();
         let ctx = EmContext {
             parent_font_size: 16.0,
             root_font_size: 16.0,
@@ -9241,11 +9256,10 @@ mod e95_tests {
 mod e107_tests {
     use super::*;
     use crate::computed::TrackSize;
-    use std::collections::HashMap;
 
     /// Apply `decls` (`name: value` pairs, in order) onto the initial style.
     fn apply_all(decls: &[(&str, &str)]) -> ComputedStyle {
-        let no_counter_styles = HashMap::new();
+        let no_counter_styles = CounterStyles::default();
         let ctx = EmContext {
             parent_font_size: 16.0,
             root_font_size: 16.0,
@@ -9560,5 +9574,35 @@ mod e107_m7_tests {
         assert_eq!(declaration_valid("outline-width", "auto"), Some(false));
         assert_eq!(declaration_valid("clip", "rect(10px, 20px, 30px)"), Some(false));
         assert_eq!(declaration_valid("text-wrap", "auto"), Some(true));
+    }
+
+    #[test]
+    fn list_values_as_scripts_see_them() {
+        use super::*;
+        // E236-M3
+        let of = |name: &str, value: &str| specified_list(name, value).expect("one of a list");
+        assert_eq!(of("counter-reset", "a b 3 reversed(c)").as_deref(), Some("a 0 b 3 reversed(c)"));
+        assert_eq!(of("counter-increment", "a").as_deref(), Some("a 1"));
+        assert_eq!(of("counter-set", "reversed(a)"), None);
+        assert_eq!(of("counter-reset", "a 1.5"), None);
+        assert_eq!(of("counter-reset", "none a"), None);
+        assert_eq!(of("content", "counter(x, DECIMAL) 'a'").as_deref(), Some("counter(x) \"a\""));
+        assert_eq!(of("content", "'a' / url(b)"), None);
+        assert_eq!(of("content", "'a' none"), None);
+        assert_eq!(of("list-style-image", "a"), None);
+        assert_eq!(specified_list("color", "red"), None);
+    }
+
+    #[test]
+    fn list_items_of_any_kind() {
+        use super::*;
+        // E236-M6
+        let of = |v: &str| list_item_display(&v.split(' ').map(str::to_string).collect::<Vec<_>>());
+        assert_eq!(of("list-item"), Some(Display::Block));
+        assert_eq!(of("flow list-item inline"), Some(Display::Inline));
+        assert_eq!(of("list-item flow-root"), Some(Display::FlowRoot));
+        assert_eq!(of("list-item flex"), None);
+        assert_eq!(of("list-item list-item"), None);
+        assert_eq!(of("block"), None);
     }
 }

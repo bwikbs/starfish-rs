@@ -1,11 +1,12 @@
 //! The lenient parser: token stream → [`Stylesheet`]. Never panics; recovers
 //! from malformed input the way CSS error handling does.
 
+use crate::CounterStyleRule;
 use crate::color;
 use crate::container::ContainerQuery;
 use crate::model::{property_name, SheetId};
 use crate::model::{
-    ColorScheme, Component, Contrast, CounterStyleRule, Declaration,
+    ColorScheme, Component, Contrast, Declaration,
     FaceDescriptors, FontFaceRule, FontFaceStyle, FontSrc, Gate, Import, Keyframe, KeyframesRule,
         LayerBlock, MediaBlock,
     MediaCondition, MediaFeature, MediaQuery, MediaType, Orientation, Owner, PointerKind, PositionTryRule, PropertyRule, RangeAxis,
@@ -916,9 +917,8 @@ impl<'a> Parser<'a> {
 
     // --- E42-M3: @counter-style capture ---
 
-    /// Parse `@counter-style <name> { system; symbols; additive-symbols;
-    /// prefix; suffix }`. Cursor on `@counter-style`. Dropped (None) on a
-    /// missing name or block.
+    /// Parse `@counter-style <name> { … }`. Cursor on `@counter-style`. Dropped (None) on a
+    /// missing name or block, or where it defines nothing.
     fn parse_counter_style(&mut self) -> Option<CounterStyleRule> {
         self.bump(); // @counter-style
         let pstart = self.pos;
@@ -928,48 +928,10 @@ impl<'a> Parser<'a> {
         if matches!(self.peek(), Token::Eof) {
             return None;
         }
-        let name = self.css[self.toks[pstart].start..self.toks[self.pos].start]
-            .trim()
-            .to_ascii_lowercase();
+        let name = crate::counter_style::counter_style_rule_name(&self.css[self.toks[pstart].start..self.toks[self.pos].start]);
         let decls = self.parse_declaration_block();
-        if name.is_empty() {
-            return None;
-        }
-        let mut system = "symbolic".to_string();
-        let mut symbols = Vec::new();
-        let mut additive_symbols = Vec::new();
-        let mut prefix = String::new();
-        let mut suffix = None;
-        for d in &decls {
-            match d.name.as_str() {
-                "system" => system = d.value.raw.trim().to_ascii_lowercase(),
-                "symbols" => symbols = symbol_list(&d.value.components),
-                "additive-symbols" => {
-                    additive_symbols = additive_symbol_list(&d.value.components)
-                }
-                "prefix" => prefix = first_string(&d.value.components),
-                "suffix" => suffix = Some(first_string(&d.value.components)),
-                _ => {}
-            }
-        }
-        // E108-M7: one without the symbols its system needs defines nothing.
-        let (need, have) = match system.split_whitespace().next() {
-            Some("additive") => (1, additive_symbols.len()),
-            Some("alphabetic" | "numeric") => (2, symbols.len()),
-            Some("extends") => (0, 0),
-            _ => (1, symbols.len()),
-        };
-        if have < need {
-            return None;
-        }
-        Some(CounterStyleRule {
-            name,
-            system,
-            symbols,
-            additive_symbols,
-            prefix,
-            suffix,
-        })
+        let name = name?;
+        CounterStyleRule::of(name, &decls)
     }
 
     // --- E24-M2: @layer capture ---
@@ -3596,53 +3558,6 @@ fn strip_quotes(raw: &str) -> String {
         }
     }
     t.to_string()
-}
-
-// E42-M3: a `@counter-style` `symbols` list is a sequence of strings and/or
-// idents. Collect each as one symbol (quotes already stripped on `Str`).
-fn symbol_list(comps: &[Component]) -> Vec<String> {
-    comps
-        .iter()
-        .filter_map(|c| match c {
-            Component::Str(s) => Some(s.clone()),
-            Component::Keyword(k) => Some(k.clone()),
-            Component::Raw(r) => Some(r.clone()),
-            _ => None,
-        })
-        .collect()
-}
-
-// E42-M3: `additive-symbols` is a comma list of `<integer> <symbol>` pairs.
-// MVP captures them but the formatter does not consume them.
-fn additive_symbol_list(comps: &[Component]) -> Vec<(i32, String)> {
-    let mut out = Vec::new();
-    let mut weight: Option<i32> = None;
-    for c in comps {
-        match c {
-            Component::Number(n) => weight = Some(*n as i32),
-            Component::Str(s) | Component::Keyword(s) | Component::Raw(s) => {
-                if let Some(w) = weight.take() {
-                    out.push((w, s.clone()));
-                }
-            }
-            Component::Comma => weight = None,
-            _ => {}
-        }
-    }
-    out
-}
-
-// E42-M3: the first string/ident in a descriptor value (for `prefix`/`suffix`).
-fn first_string(comps: &[Component]) -> String {
-    comps
-        .iter()
-        .find_map(|c| match c {
-            Component::Str(s) => Some(s.clone()),
-            Component::Keyword(k) => Some(k.clone()),
-            Component::Raw(r) => Some(r.clone()),
-            _ => None,
-        })
-        .unwrap_or_default()
 }
 
 /// Fold an `@font-face` declaration list into a `FontFaceRule`. Returns `None`

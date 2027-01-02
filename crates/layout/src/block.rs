@@ -1324,6 +1324,17 @@ pub(crate) fn layout_block_children(
     floats: &mut FloatContext,
     cache: &LayoutCache,
 ) {
+    // E236-M6: a marker beside blocks hangs on the first line there is in them.
+    let beside = b.children.len() > 1;
+    if let Some(mut marker) = b.children.pop_if(|c| beside && c.kind == BoxKind::Marker) {
+        layout_block_children(b, self_style, _containing, styled, doc, m, images, floats, cache);
+        let c = b.dimensions.content;
+        let baseline = crate::inline::marker_baseline(b, &marker, (doc, styled), m);
+        crate::inline::hang_marker(&mut marker, (c, baseline), self_style, (doc, styled), m, images);
+        b.children.push(marker);
+        return;
+    }
+
     // A box that lays its content out on its own has a float context of its
     // own (§3.2). E108-M7: only the children loop below says one does not.
     let own_bottom = Strut::of(b.dimensions.margin.bottom);

@@ -38,6 +38,9 @@ pub(crate) fn install(ctx: &mut Context) {
             .function(NativeFunction::from_fn_ptr(position_try), js_string!("positionTry"), 1)
             .function(NativeFunction::from_fn_ptr(position_try_names), js_string!("positionTryNames"), 0)
             .function(NativeFunction::from_fn_ptr(property_rule), js_string!("propertyRule"), 2)
+            .function(NativeFunction::from_fn_ptr(counter_style), js_string!("counterStyle"), 2)
+            .function(NativeFunction::from_fn_ptr(counter_style_name), js_string!("counterStyleName"), 1)
+            .function(NativeFunction::from_fn_ptr(counter_descriptor), js_string!("counterDescriptor"), 2)
             .function(NativeFunction::from_fn_ptr(register_property), js_string!("registerProperty"), 5)
             .function(NativeFunction::from_fn_ptr(container), js_string!("container"), 1)
             .function(NativeFunction::from_fn_ptr(scope), js_string!("scope"), 1)
@@ -344,6 +347,29 @@ fn property_rule(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<
     let text = |s: &str| JsValue::from(JsString::from(s));
     let initial = p.initial.as_deref().map_or(JsValue::null(), text);
     Ok(JsArray::from_iter([text(&p.name), text(&p.syntax), p.inherits.into(), initial], ctx).into())
+}
+
+/// E236-M3: `counterStyle(prelude, text)`: the name of a `@counter-style`, its descriptors with
+/// their values, and whether it defines a style; or null if it is no such rule.
+fn counter_style(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let (prelude, text) = (str_arg(args, 0, ctx)?, str_arg(args, 1, ctx)?);
+    let Some((name, is, defines)) = starfish_css::counter_style_text(&prelude, &text) else { return Ok(JsValue::null()) };
+    let text = |s: &str| JsValue::from(JsString::from(s));
+    let pairs: Vec<JsValue> = is.iter().map(|(n, v)| JsArray::from_iter([text(n), text(v)], ctx).into()).collect();
+    let pairs = JsArray::from_iter(pairs, ctx);
+    Ok(JsArray::from_iter([text(&name), pairs.into(), defines.into()], ctx).into())
+}
+
+/// `counterStyleName(text)`: as the name of a rule, or null.
+fn counter_style_name(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let name = starfish_css::counter_style_rule_name(&str_arg(args, 0, ctx)?);
+    Ok(name.map_or(JsValue::null(), |n| JsString::from(n.as_str()).into()))
+}
+
+/// `counterDescriptor(name, value)`: the value of it, or null.
+fn counter_descriptor(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let value = starfish_css::counter_descriptor(&str_arg(args, 0, ctx)?, &str_arg(args, 1, ctx)?);
+    Ok(value.map_or(JsValue::null(), |v| JsString::from(v.as_str()).into()))
 }
 
 /// `registerProperty(document, name, syntax, inherits, initial)`: '', or the name of the

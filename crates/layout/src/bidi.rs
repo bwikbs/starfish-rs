@@ -20,6 +20,8 @@ pub(crate) struct Bidi<'a> {
     pub container: NodeId,
     pub style: &'a ComputedStyle,
     pub dir: Direction,
+    /// E236-M5: what the first item, a list marker, has as its `unicode-bidi` and direction.
+    pub marker: Option<(UnicodeBidi, Direction)>,
 }
 
 /// What stands on the line, with the element it is in: an item, or a space so wide.
@@ -29,10 +31,10 @@ enum Token {
 }
 
 /// The characters that start what `unicode-bidi` says, and those that end it.
-fn controls(s: &ComputedStyle) -> (&'static str, &'static str) {
-    let rtl = s.direction == Direction::Rtl;
+fn controls(bidi: UnicodeBidi, dir: Direction) -> (&'static str, &'static str) {
+    let rtl = dir == Direction::Rtl;
     let pick = |r, l| if rtl { r } else { l };
-    match s.unicode_bidi {
+    match bidi {
         UnicodeBidi::Normal => ("", ""),
         UnicodeBidi::Embed => (pick("\u{202B}", "\u{202A}"), "\u{202C}"),
         UnicodeBidi::BidiOverride => (pick("\u{202E}", "\u{202D}"), "\u{202C}"),
@@ -198,11 +200,12 @@ impl Bidi<'_> {
                 .count();
             open.drain(same..).rev().for_each(|o| text.push_str(o.1));
             for (n, s) in &chain[same..] {
-                let (from, to) = controls(s);
+                let (from, to) = controls(s.unicode_bidi, s.direction);
                 text.push_str(from);
                 open.push((*n, to));
             }
         };
+        let mut marker = self.marker.map(|(bidi, dir)| controls(bidi, dir));
         for (item, around) in line.into_iter().zip(around) {
             let (PlacedItem::Word { x, space_from, .. } | PlacedItem::Atomic { x, space_from, .. }) =
                 &item;
@@ -224,6 +227,8 @@ impl Bidi<'_> {
                 PlacedItem::Atomic { .. } => self.doc.composed_parent(n).unwrap_or(n),
             };
             enter(&mut text, &mut open, outer);
+            let (from, to) = marker.take().unwrap_or_default();
+            text.push_str(from);
             let at = text.len();
             match &item {
                 PlacedItem::Word { text: t, .. } if !t.is_empty() => text.push_str(t),
@@ -233,6 +238,7 @@ impl Bidi<'_> {
                 }
                 _ => text.push('\u{200B}'),
             }
+            text.push_str(to);
             tokens.push((n, at, Token::Item(item)));
         }
         open.iter().rev().for_each(|o| text.push_str(o.1));

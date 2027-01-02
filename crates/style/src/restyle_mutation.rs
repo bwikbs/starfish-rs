@@ -21,7 +21,7 @@
 //! ancestors and the earlier siblings of every element that changed are
 //! cascaded again too — and, for a `:has()` left of a combinator, the
 //! subtrees of those its compound matches. Whatever is not modelled
-//! (`slot.assign()`, counters that would shift) returns `None`: the caller styles in full.
+//! (`slot.assign()`) returns `None`: the caller styles in full.
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -915,17 +915,6 @@ pub fn restyle_mutation(
                 }
             }
         }
-        // Counters run in document order: an element that sets one must not
-        // move (one that is new or changes its own is caught by the walk).
-        let mut stack = new.clone();
-        while let Some(n) = stack.pop() {
-            let style = tree.unsampled.get(&n).or(tree.styles.get(&n));
-            if style.is_some_and(|s| crate::counters::counts(s)) || tree.counted.contains_key(&n) {
-                return None;
-            }
-            stack.extend(doc.children(n));
-            stack.extend(doc.shadow_root(n));
-        }
         marks.extend(new.into_iter().map(|n| (n, 1)));
     }
     for &t in &texts {
@@ -1024,13 +1013,10 @@ pub fn restyle_mutation(
             }
         }
     }
-    // What left the tree: no counter may have left with it.
+    // What left the tree.
     let mut removed = Vec::new();
     while let Some(n) = gone.pop() {
-        if let Some(style) = tree.unsampled.get(&n).or(tree.styles.get(&n)) {
-            if crate::counters::counts(style) || tree.counted.contains_key(&n) {
-                return None;
-            }
+        if tree.styles.contains_key(&n) {
             removed.push(n);
         }
         gone.extend(doc.children(n));
@@ -1051,20 +1037,9 @@ pub fn restyle_mutation(
         let mut out: Vec<NodeId> = marks.iter().map(|m| m.0).filter(|&n| !doc.is_shown(n)).collect();
         for (&h, _) in hosts.iter().filter(|h| *h.1) {
             let all = inside(doc, h);
-            // Counters run in the order of what is shown.
-            let counts = |n: &NodeId| {
-                let style = tree.unsampled.get(n).or(tree.styles.get(n));
-                style.is_some_and(|s| crate::counters::counts(s)) || tree.counted.contains_key(n)
-            };
-            if all.iter().any(counts) {
-                return None;
-            }
             out.extend(all.into_iter().filter(|&n| doc.flat_parent(n).is_none()));
         }
         for n in out.into_iter().flat_map(|n| inside(doc, n)) {
-            if tree.counted.contains_key(&n) {
-                return None;
-            }
             if tree.styles.contains_key(&n) {
                 removed.push(n);
             }

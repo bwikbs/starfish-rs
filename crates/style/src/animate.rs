@@ -998,7 +998,7 @@ fn interpolable(prop: &str, a: &ComputedStyle, b: &ComputedStyle) -> bool {
         "display" => false,
         p if p.starts_with("--") => {
             let v = |s| computed_text(s, prop).unwrap_or_default();
-            let none = HashMap::new();
+            let none = crate::CounterStyles::default();
             let ctx = EmContext { parent_font_size: 16.0, root_font_size: 16.0, viewport: Viewport::default(), counter_styles: &none };
             b.custom_props.syntax(p).is_some_and(|x| x.mix(&v(a), &v(b), (0.5, 0.5), b, ctx).is_some())
         }
@@ -1471,7 +1471,7 @@ pub fn apply_overrides(
     let mut log = Vec::new();
     let mut own_styles = HashMap::new();
     let (root_font_size, vp) = (root_font_size(doc, tree), crate::in_root(vp, root_style(doc, tree)));
-    let no_counter_styles = HashMap::new();
+    let no_counter_styles = crate::CounterStyles::default();
     let ctx = |parent: &ComputedStyle, viewport: Viewport| EmContext {
         parent_font_size: parent.font_size,
         root_font_size,
@@ -1558,6 +1558,11 @@ pub fn apply_overrides(
             }
             let around = crate::container::Around { doc, tree, from: Some(*id), rem: root_font_size, vp };
             let own_vp = around.viewport();
+            // E236-M4: a list item without a rule for its marker has one all the same.
+            if *side == PseudoElement::Marker && own.list_item && tree.pseudo(*id, side.clone()).is_none() {
+                log.push(Restyled { node: *id, style: own.clone(), pseudos: vec![(side.clone(), None)] });
+                tree.marker.insert(*id, Box::new((own.marker_base(), String::new())));
+            }
             if let Some(entry) = tree.pseudo_mut(*id, side) {
                 log.push(Restyled {
                     node: *id,
@@ -1579,8 +1584,11 @@ pub fn apply_overrides(
 }
 
 /// The properties a `::marker` takes (CSS Lists 3 §3.1.1).
-fn of_marker(prop: &str) -> bool {
-    const PREFIXES: [&str; 7] = [
+pub(crate) fn of_marker(prop: &str) -> bool {
+    const PREFIXES: [&str; 10] = [
+        "counter-",
+        "animation",
+        "transition",
         "font",
         "text-",
         "white-space",
@@ -1591,7 +1599,7 @@ fn of_marker(prop: &str) -> bool {
     ];
     matches!(
         prop,
-        "color" | "content" | "cursor" | "hyphens" | "overflow-wrap" | "tab-size" | "quotes"
+        "all" | "direction" | "unicode-bidi" | "color" | "-webkit-text-fill-color" | "content" | "cursor" | "hyphens" | "overflow-wrap" | "tab-size" | "quotes"
     ) || PREFIXES.iter().any(|p| prop.starts_with(p))
 }
 
@@ -2045,7 +2053,7 @@ impl StyleWatch {
             .get(&(target.0, side_index(&target.1)))?
             .as_ref()?)
         .clone();
-        let no_counter_styles = HashMap::new();
+        let no_counter_styles = crate::CounterStyles::default();
         let ctx = EmContext {
             parent_font_size: style.font_size,
             root_font_size: style.font_size,
@@ -2361,7 +2369,7 @@ mod tests {
     }
 
     fn put(e: OverrideEffect, prop: &str) -> String {
-        let no_counter_styles = HashMap::new();
+        let no_counter_styles = crate::CounterStyles::default();
         let ctx = EmContext {
             parent_font_size: 16.0,
             root_font_size: 16.0,
@@ -2519,7 +2527,7 @@ mod tests {
             parent_font_size: 16.0,
             root_font_size: 16.0,
             viewport: Viewport::from_width(800.0),
-            counter_styles: &HashMap::new(),
+            counter_styles: &crate::CounterStyles::default(),
         };
         let base = ComputedStyle::initial();
         let of = |v| {

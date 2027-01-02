@@ -203,10 +203,20 @@ fn sane_size(px: f32) -> f32 {
     }
 }
 
+/// E236-M5: numbers go from left to right in Arabic, too: whether there is no letter beside
+/// its digits.
+fn only_arabic_digits(text: &str) -> bool {
+    let digit = |c| matches!(c, '\u{0660}'..='\u{0669}' | '\u{06F0}'..='\u{06F9}');
+    text.contains(digit) && !text.contains(char::is_alphabetic)
+}
+
 /// First strong-directional char decides the run direction (matches what
 /// rustybuzz's guess_segment_properties does). Used only to compute per-cluster
 /// byte extents for spacing, which differ for RTL (clusters decrease visually).
 fn is_rtl_run(text: &str) -> bool {
+    if only_arabic_digits(text) {
+        return false;
+    }
     text.chars()
         .find_map(|c| match c {
             '\u{0590}'..='\u{05FF}'
@@ -1338,6 +1348,9 @@ impl FontDb {
         // the right script, so joining/ligatures apply and rustybuzz returns
         // glyphs in visual (L→R) order with clusters DECREASING.
         buffer.guess_segment_properties();
+        if only_arabic_digits(text) {
+            buffer.set_direction(rustybuzz::Direction::LeftToRight);
+        }
         // E46-M1: build the OpenType feature list. `font-feature-settings` pairs
         // apply to the whole run (range `..`); `font-kerning: none` appends an
         // explicit `kern` off so the shaper disables kerning. With no settings and
@@ -2709,6 +2722,14 @@ mod tests {
             joined, isolated,
             "joining must change glyph ids vs isolated forms"
         );
+    }
+
+    #[test]
+    fn arabic_digits_go_from_left_to_right() {
+        let (f, sans) = (db(), fam(&["DejaVu Sans"]));
+        let at = |text: &str| f.shape(text, &q(&sans, FontStyle::Normal, 400, 20.0)).iter().map(|g| g.cluster).collect::<Vec<_>>();
+        assert_eq!(at("\u{6F1}\u{6F2}."), [0, 2, 4]);
+        assert_eq!(at("\u{661}\u{662}"), [0, 2]);
     }
 
     #[test]

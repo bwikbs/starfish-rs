@@ -5,6 +5,7 @@
 //! The sizes, margins and paddings of a box that layout made are its used
 //! values ([`Used`]).
 
+use crate::counters::ContentPart;
 use crate::computed::*;
 use crate::{LineName, ListPart, NamedLine};
 use starfish_css::Rgba;
@@ -234,7 +235,7 @@ pub(crate) fn quoted(s: &str) -> String {
     format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
-fn url(s: &str) -> String {
+pub(crate) fn url(s: &str) -> String {
     format!("url({})", quoted(s))
 }
 
@@ -548,6 +549,9 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
     let border_image = c.border_image.as_deref();
     Some(match name {
         "display" if c.list_item && c.display == Display::Block => "list-item".into(),
+        "display" if c.list_item && c.display == Display::FlowRoot => "flow-root list-item".into(),
+        "display" if c.list_item && c.display == Display::Inline => "inline list-item".into(),
+        "display" if c.list_item && c.display == Display::InlineBlock => "inline flow-root list-item".into(),
         // E125-M1: the legacy box, whichever display it lays out as.
         // (E218-M1: one that clamps its lines is none.)
         "display" if c.webkit_box && !matches!(c.display, Display::FlowRoot | Display::InlineBlock) => {
@@ -944,32 +948,31 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "grid-template-areas" if c.grid_template_areas.is_empty() => "none".into(),
         "grid-template-areas" => areas(&c.grid_template_areas),
         "content" => {
-            let v = match &c.content {
-                Content::Text(t) => quoted(t),
-                Content::Url(u) => url(u),
-                k => keyword(k)?,
+            let css = |parts: &[ContentPart]| parts.iter().map(ContentPart::css).collect::<Vec<_>>().join(" ");
+            let v = match (&c.content, &c.content_parts) {
+                (Content::Url(u), _) => url(u),
+                (_, Some(parts)) => css(&parts.shown),
+                (Content::Text(t), _) => quoted(t),
+                (k, _) => keyword(k)?,
             };
-            match &c.content_alt {
-                Some(alt) => format!("{v} / {}", quoted(alt)),
+            match c.content_parts.as_ref().and_then(|p| p.alt.as_ref()) {
+                Some(alt) => format!("{v} / {}", css(alt)),
                 None => v,
             }
         }
-        "counter-reset" | "counter-increment" | "counter-set" => {
-            let l = match name {
-                "counter-reset" => &c.counter_reset,
-                "counter-increment" => &c.counter_increment,
-                _ => &c.counter_set,
-            };
-            list(l, "none", |(n, v)| format!("{n} {v}")).replace(", ", " ")
-        }
+        "counter-reset" => crate::counters::resets_css(&c.counter_reset),
+        "counter-increment" => crate::counters::counters_css(&c.counter_increment),
+        "counter-set" => crate::counters::counters_css(&c.counter_set),
         "quotes" => match &c.quotes {
             None => "auto".into(),
             Some(q) if q.is_empty() => "none".into(),
             Some(q) => q.iter().map(|(a, b)| format!("{} {}", quoted(a), quoted(b))).collect::<Vec<_>>().join(" "),
         },
         "list-style-type" => match &c.list_style_type {
-            ListStyleType::Counter(k) => keyword(k)?,
-            t => keyword(t)?,
+            ListStyleType::None => "none".into(),
+            ListStyleType::Text(t) => quoted(t),
+            ListStyleType::Style(s) if s.name.starts_with("symbols(") => s.name.to_string(),
+            ListStyleType::Style(s) => starfish_css::escape_ident(&s.name),
         },
         "list-style-position" => kw(&c.list_style_position)?,
         "list-style-image" => c.list_style_image.as_deref().map_or("none".into(), url),
@@ -1274,7 +1277,11 @@ pub fn shorthand(name: &str, get: &dyn Fn(&str) -> String) -> Option<String> {
                 .collect();
             if on.is_empty() { "normal".into() } else { on.join(" ") }
         }
-        "list-style" => format!("{} {} {}", get("list-style-position"), get("list-style-image"), get("list-style-type")),
+        "list-style" => {
+            let all = [("list-style-position", "outside"), ("list-style-image", "none"), ("list-style-type", "disc")];
+            let set: Vec<String> = all.iter().map(|(n, d)| (get(n), *d)).filter(|(v, d)| v != d).map(|v| v.0).collect();
+            if set.is_empty() { "outside".into() } else { set.join(" ") }
+        }
         "text-decoration" => {
             let parts = [("line", "none"), ("thickness", "auto"), ("style", "solid"), ("color", "currentcolor")];
             let v = parts.map(|(p, initial)| Some(get(&format!("text-decoration-{p}"))).filter(|v| v != initial));

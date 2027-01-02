@@ -351,7 +351,7 @@ fn initial_valid(syntax: &Syntax, value: &str) -> bool {
     if syntax.universal() {
         return !broken('"') && !broken('\'');
     }
-    let none = HashMap::new();
+    let none = crate::CounterStyles::default();
     let ctx = EmContext { parent_font_size: 16.0, root_font_size: 16.0, viewport: crate::Viewport::default(), counter_styles: &none };
     syntax.compute(&plain(value), &ComputedStyle::initial(), ctx).is_some()
 }

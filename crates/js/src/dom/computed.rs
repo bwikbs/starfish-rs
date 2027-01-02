@@ -355,9 +355,19 @@ pub(super) fn style_of(
     }
     let mut computed = pseudo
         .map_or(own.cloned(), |p| {
+            let (marker, around) = (p == PseudoElement::Marker, matches!(p, PseudoElement::Before | PseudoElement::After));
             let made = tree.pseudo_style(el.id, p.clone()).cloned();
             let boxless = || state.shown.borrow().as_ref()?.boxless(state, el.id, p);
-            made.or_else(boxless).or_else(|| own.map(ComputedStyle::inherit_from))
+            let base = if marker { ComputedStyle::marker_base } else { ComputedStyle::inherit_from };
+            let mut style = made.or_else(boxless).or_else(|| own.map(base))?;
+            // E236-M4: an outside marker is a block.
+            if marker && own.is_some_and(|o| o.list_item && o.list_style_position == starfish_style::ListStylePosition::Outside) {
+                style.display = Display::Block;
+            }
+            if around && style.content == starfish_style::Content::Normal {
+                style.content = starfish_style::Content::None;
+            }
+            Some(style)
         })
         .unwrap_or_else(ComputedStyle::initial);
     // E107-M6: `min-width/height: auto` resolves to `auto` only on a

@@ -387,11 +387,36 @@
   class CSSCounterStyleRule extends CSSRule {
     get type() { return 11; }
     get name() { return this._name; }
-    _desc(n) { const m = new RegExp('(?:^|;)\\s*' + n + '\\s*:\\s*([^;]*)').exec(this._text); return m ? m[1].trim() : ''; }
-    _css() { return '@counter-style ' + this._name + ' {' + block(this) + '}'; }
+    // E236-M3
+    set name(v) {
+      const name = native.counterStyleName(String(v));
+      if (name) { this._name = name; this._changed(); }
+    }
+    _css() {
+      return '@counter-style ' + g.CSS.escape(this._name) + ' { ' + descriptors(this._is) + '}';
+    }
   }
-  for (const n of ['system', 'symbols', 'additiveSymbols', 'negative', 'prefix', 'suffix', 'range', 'pad', 'speakAs', 'fallback']) {
-    Object.defineProperty(CSSCounterStyleRule.prototype, n, { get() { return this._desc(n.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())); }, enumerable: true, configurable: true });
+  const descriptors = (is) => DESCRIPTORS.filter((n) => is[n] !== undefined).map((n) => n + ': ' + is[n] + '; ').join('');
+  const defines = (is) => native.counterStyle('a', descriptors(is)).pop();
+  const DESCRIPTORS = ['system', 'symbols', 'additive-symbols', 'negative', 'prefix', 'suffix', 'range', 'pad', 'speak-as', 'fallback'];
+  Object.defineProperty(CSSCounterStyleRule.prototype, 'name', { enumerable: true });
+  for (const n of DESCRIPTORS) {
+    const attribute = n.replace(/-(.)/g, (_, c) => c.toUpperCase());
+    Object.defineProperty(CSSCounterStyleRule.prototype, attribute, {
+      ...Object.getOwnPropertyDescriptor({
+        get [attribute]() { return this._is[n] ?? ''; },
+        set [attribute](v) {
+          const value = native.counterDescriptor(n, String(v));
+          const kind = (is) => (is.system ?? 'symbolic').split(' ')[0];
+          const now = { ...this._is, [n]: value };
+          // (Nor one with which the rule is none, or works in another way.)
+          if (value === null || kind(now) !== kind(this._is) || defines(this._is) && !defines(now)) return;
+          this._is[n] = value;
+          this._changed();
+        },
+      }, attribute),
+      enumerable: true, configurable: true,
+    });
   }
   class CSSPropertyRule extends CSSRule {
     get name() { return this._is[0]; }
@@ -615,7 +640,10 @@
         return text === null ? null : children(set(new CSSPageRule(KEY), { _selector: text }), body);
       }
       case 'font-feature-values': return body === null || !rest ? null : featureValues(set(new CSSFontFeatureValuesRule(KEY), { _family: rest }), body);
-      case 'counter-style': return body === null || !rest ? null : set(new CSSCounterStyleRule(KEY), { _name: rest, _text: body });
+      case 'counter-style': {
+        const is = body === null ? null : native.counterStyle(rest, body);
+        return is && set(new CSSCounterStyleRule(KEY), { _name: is[0], _is: Object.fromEntries(is[1]), _text: body });
+      }
       case 'property': {
         const is = body === null ? null : native.propertyRule(rest, body);
         return is && set(new CSSPropertyRule(KEY), { _is: is, _text: body });

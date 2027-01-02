@@ -83,6 +83,12 @@ fn split_words(s: &str) -> Vec<&str> {
 }
 
 /// The name and the arguments of `t` where it is one function.
+/// Whether `name` is a function that stands for an image.
+pub(crate) fn is(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    name.ends_with("-gradient") || matches!(&*name, "url" | "src" | "image" | "image-set" | "-webkit-image-set" | "cross-fade" | "-webkit-cross-fade")
+}
+
 fn function(t: &str) -> Option<(&str, &str)> {
     let (name, rest) = t.split_once('(')?;
     // (More after its bracket leaves a `)` outside of all others in what is before the last.)

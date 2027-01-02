@@ -454,11 +454,21 @@ fn split(name: &str, value: &str) -> Option<Vec<(&'static str, String)>> {
             _ => None,
         },
         "list-style" => {
-            let (mut p, mut i, mut ty) = (None, None, None);
+            let (mut p, mut i, mut ty, mut nones) = (None, None, None, 0);
             for x in &t {
                 let l = x.to_ascii_lowercase();
-                if l == "inside" || l == "outside" { p = Some(l) } else if l.starts_with("url(") || l.contains("gradient(") { i = Some(url(x)) } else if ty.is_none() { ty = Some(x.to_string()) } else if l == "none" && i.is_none() { i = Some(l) } else { return None }
+                let image = l.starts_with("url(") || ["gradient(", "image(", "image-set(", "cross-fade("].iter().any(|f| l.contains(f));
+                let again = match &*l {
+                    "none" => { nones += 1; false }
+                    "inside" | "outside" => p.replace(l).is_some(),
+                    _ if image => i.replace(url(x)).is_some(),
+                    _ => ty.replace(x.to_string()).is_some(),
+                };
+                if again { return None }
             }
+            // E236-M3: for the type, for the image, or for both.
+            if nones > usize::from(ty.is_none()) + usize::from(i.is_none()) { return None }
+            if nones > 0 { ty.get_or_insert("none".into()); }
             let init = || "initial".to_string();
             all(vec![p.unwrap_or_else(init), i.unwrap_or_else(init), ty.unwrap_or_else(init)])
         }
