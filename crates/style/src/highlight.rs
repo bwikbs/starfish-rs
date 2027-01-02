@@ -11,7 +11,7 @@ use starfish_dom::{Document, NodeId};
 use crate::cascade::{cascade_pseudo, foreign_rules, CascadeCache};
 use crate::computed::{ComputedStyle, DecorationBoxes};
 use crate::properties::{declaration_valid, EmContext};
-use crate::{active_sheets, animate, container, counter_style_map, counters, in_root, scoped, sheet_ids, ua, StyledTree, Viewport};
+use crate::{active_sheets, animate, container, CounterStyles, in_root, scoped, sheet_ids, ua, StyledTree, Viewport};
 
 /// Whether the property applies to a highlight (CSS Pseudo-Elements 4 §3.2).
 pub(crate) fn applies(name: &str) -> bool {
@@ -86,7 +86,7 @@ pub fn with_highlights<R>(
     let owned: Vec<_> = doc.shadow_hosts().into_iter().filter_map(|h| doc.shadow_root(h)).map(|sr| (sr, scoped::sheets_of(doc, sr))).collect();
     let scoped = scoped::Scoped::new(&ua, &owned, vp, &active);
     let caches = scoped.caches();
-    let counter_styles = counter_style_map(author_sheets);
+    let counter_styles = CounterStyles::of(doc, author_sheets, vp, &tree.scopes);
     let rem = animate::root_font_size(doc, tree);
     let vp = in_root(vp, animate::root_style(doc, tree));
 
@@ -121,8 +121,7 @@ pub fn with_highlights<R>(
             base.text_underline_offset = from.text_underline_offset;
         }
         let ctx = EmContext { parent_font_size: style.font_size, root_font_size: rem, viewport: around.viewport(), counter_styles: &counter_styles };
-        let mut counters = counters::CounterState::default();
-        let (style, _) = *cascade_pseudo(doc, node, pe.clone(), &base, sheets, &cache.index, &cache.anc, ctx, Some(around), &mut counters, &foreign, !inherits)?;
+        let (style, _) = *cascade_pseudo(doc, node, pe.clone(), &base, sheets, &cache.index, &cache.anc, ctx, Some(around), &foreign, !inherits)?;
         let rules = found.iter().map(|m| sheets[m.0 as usize].1[m.1 as usize].0).chain(foreign.iter().map(|f| f.rule));
         let mut declared = rules.flat_map(|r| &r.declarations).filter(|d| matches!(&*d.name, "color" | "background" | "background-color"));
         let colored = declared.any(|d| declaration_valid(&d.name, &d.value.raw) != Some(false)) || parent.is_some_and(|p| p.colored);

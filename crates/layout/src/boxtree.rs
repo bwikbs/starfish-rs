@@ -988,9 +988,7 @@ fn build_node(
             }
             // List-item marker: a synthetic Marker box on its first line.
             if is_list_item(styled, id) {
-                if let Some(marker) = make_marker(doc, styled, id, images) {
-                    insert_marker(id, &mut b.children, marker, styled, doc);
-                }
+                mark(&mut b, doc, styled, images);
             }
             Some(b)
         }
@@ -1143,7 +1141,7 @@ pub(crate) fn take_floats(boxes: &mut Vec<LayoutBox>, styled: &StyledTree, out: 
 /// no pseudo was generated (no side-table entry) or the pseudo is `display:none`
 /// (E7-M2). The box is of its `display` (E108-M4) and carries a single `TextRun`
 /// with the content string; an empty string still yields a box (for bg/border).
-fn make_pseudo(styled: &StyledTree, id: NodeId, side: PseudoElement) -> Vec<LayoutBox> {
+fn make_pseudo((doc, styled): (&Document, &StyledTree), id: NodeId, side: PseudoElement, images: &dyn crate::ImageSource) -> Vec<LayoutBox> {
     let entry = styled.pseudo(id, side.clone());
     let Some((kind, (pstyle, text))) = entry.and_then(|e| Some((box_kind(&e.0)?, e))) else {
         return Vec::new();
@@ -1171,6 +1169,9 @@ fn make_pseudo(styled: &StyledTree, id: NodeId, side: PseudoElement) -> Vec<Layo
         );
         img.text = Some(text.clone());
         gen.children.push(img);
+        if pstyle.list_item {
+            mark(&mut gen, doc, styled, images);
+        }
         return boxes(gen);
     }
     if !text.is_empty() {
@@ -1184,6 +1185,9 @@ fn make_pseudo(styled: &StyledTree, id: NodeId, side: PseudoElement) -> Vec<Layo
     }
     if matches!(pstyle.display, Display::Flex | Display::Grid | Display::InlineFlex | Display::InlineGrid) {
         gen.children = flexify_children(gen.children, id);
+    }
+    if pstyle.list_item {
+        mark(&mut gen, doc, styled, images);
     }
     boxes(gen)
 }
@@ -1358,31 +1362,43 @@ pub(crate) fn is_list_item(styled: &StyledTree, id: NodeId) -> bool {
     styled.get(id).is_some_and(|s| s.list_item)
 }
 
+/// Give the list item `b` its marker. One that is inline has it inside always.
+fn mark(b: &mut LayoutBox, doc: &Document, styled: &StyledTree, images: &dyn crate::ImageSource) {
+    let Some(marker) = make_marker(doc, styled, &b.style, images) else { return };
+    match b.kind {
+        BoxKind::InlineBox => b.children.insert(0, marker),
+        _ => {
+            let left = insert_marker(b.style.node(), &mut b.children, marker, styled, doc);
+            b.children.extend(left);
+        }
+    }
+}
+
 /// Put list item `li`'s marker first on its first line: before its children when
 /// they are all inline-level, else into its first block — one split out of an
 /// inline child (E91-M3, `<li><a><div>`) or E93-M4 its own (`<li><div>`) —
 /// down to the first plain block running inline layout. E108-M7: an inside
 /// marker before a block has a line of its own.
-// shortcut: a first block that is not a plain block (flex, table, a
-// nested list item) gets no marker; hang it beside that box when pages need it.
+/// E236-M6: given back when that is no plain block (a flex box, a table): it is to be the
+/// last child then, hung beside what is in there by `layout_block_children`.
 fn insert_marker(
     li: NodeId,
     children: &mut Vec<LayoutBox>,
     marker: LayoutBox,
     styled: &StyledTree,
     doc: &Document,
-) {
+) -> Option<LayoutBox> {
     let inside = style_of(styled, &marker).list_style_position == ListStylePosition::Inside;
     let mut children = children;
     loop {
         if children.iter().all(LayoutBox::is_inline_level) {
             children.insert(0, marker);
-            return;
+            return None;
         }
         // E151-M2: not in a block without a line, unless there are only such.
         let place = |c: &LayoutBox| !(rides_line(c, styled) || !inside && blank(c));
         let first = children.iter().position(|c| place(c) && (inside || !no_line(c, styled)));
-        let Some(at) = first.or_else(|| children.iter().position(place)) else { return };
+        let Some(at) = first.or_else(|| children.iter().position(place)) else { return Some(marker) };
         let first = &children[at];
         let plain_block = match first.kind {
             BoxKind::AnonymousBlock => first.part.is_none(),
@@ -1390,7 +1406,8 @@ fn insert_marker(
                 let s = style_of(styled, first);
                 // E151-M2: (the marker of a `<summary>` is inside, beside this one).
                 let summary = || doc.tag_name(first.style.node()) == Some("summary");
-                s.display == Display::Block && (!s.list_item || summary())
+                // (What scrolls or is cut off in there does not take it along.)
+                s.display == Display::Block && s.overflow.visible() && (!s.list_item || summary())
             }
             _ => false,
         };
@@ -1400,9 +1417,9 @@ fn insert_marker(
             let mut line = LayoutBox::new(BoxKind::AnonymousBlock, BoxStyleRef::Anonymous(li));
             line.children.push(marker);
             children.insert(0, line);
-            return;
+            return None;
         } else {
-            return;
+            return Some(marker);
         }
     }
 }
@@ -1428,103 +1445,74 @@ fn blank(b: &LayoutBox) -> bool {
 fn make_marker(
     doc: &Document,
     styled: &StyledTree,
-    li: NodeId,
+    item: &BoxStyleRef,
     images: &dyn crate::ImageSource, // E53-M1
 ) -> Option<LayoutBox> {
-    let st = styled.get(li)?;
+    // (An element, or a `::before` or `::after`, whose own `::marker` no rule can style.)
+    let (li, side, st) = match item {
+        BoxStyleRef::Generated { origin, side } if *side != PseudoElement::Marker => {
+            (*origin, starfish_style::side_key(side), styled.pseudo_style(*origin, side.clone())?)
+        }
+        item => (item.node(), 0, styled.get(item.node())?),
+    };
+    // E236-M1: the text of its counter style, unless a `::marker` rule has its `content`.
+    let own = styled.pseudo(li, PseudoElement::Marker).filter(|_| side == 0);
+    let style_ref = match own {
+        Some(_) => BoxStyleRef::Generated { origin: li, side: PseudoElement::Marker },
+        None if side == 0 => BoxStyleRef::Node(li),
+        None => item.clone(),
+    };
     // E53-M1: `list-style-image: url(...)` uses the image as the marker when it
     // decoded; an absent/undecodable image falls through to the text marker. The
-    // marker keeps `BoxKind::Marker` (so it's still hung in the gutter) but its
-    // `text` carries the url — equal to `list_style_image`, which is how the
-    // inline pass recognizes an image marker and sizes/paints it as an image.
-    if let Some(src) = &st.list_style_image {
-        if images.intrinsic_size(src).is_some() {
-            let mut m = LayoutBox::new(BoxKind::Marker, BoxStyleRef::Node(li));
+    // marker keeps `BoxKind::Marker` and its `text` is the url: [`ComputedStyle::marker_image`],
+    // which is how the inline pass recognizes it.
+    let st = own.map_or(st, |own| &own.0);
+    if matches!(st.content, Content::Normal | Content::Url(_)) || side != 0 {
+        if let Some(src) = st.marker_image().filter(|src| images.intrinsic_size(src).is_some()) {
+            let mut m = LayoutBox::new(BoxKind::Marker, style_ref);
             m.text = Some(src.to_string());
             return Some(m);
         }
     }
-    // E42-M3: a custom `@counter-style` named by `list-style-type` formats the
-    // ordinal with its symbols + prefix/suffix, overriding the built-in keyword.
-    let label = if let Some(cs) = &st.list_style_custom {
-        cs.format_marker(ordinal_of(doc, styled, li))
-    } else {
-        match st.list_style_type {
+    let text = match own.map(|(s, text)| (&s.content, text)) {
+        Some((Content::Text(_), text)) => text.clone(),
+        Some((Content::None | Content::Url(_), _)) => return None,
+        _ => match &st.list_style_type {
             ListStyleType::None => return None,
-            ListStyleType::Disc => "\u{2022}".to_string(), // •
-            ListStyleType::Circle => "\u{25E6}".to_string(), // ◦
-            ListStyleType::Square => "\u{25AA}".to_string(), // ▪
-            // Of those the fonts have the black ones.
-            ListStyleType::DisclosureOpen => "\u{25BC} ".to_string(), // ▼
-            ListStyleType::DisclosureClosed if st.direction == Direction::Rtl => " \u{25C0}".to_string(),
-            ListStyleType::DisclosureClosed => "\u{25B6} ".to_string(), // ▶
-            ListStyleType::Counter(kind) => {
-                format!("{}.", starfish_style::format_counter(ordinal_of(doc, styled, li), kind))
+            ListStyleType::Text(text) => text.to_string(),
+            ListStyleType::Style(style) => {
+                let number = if style.counts() { number_of(doc, styled, (li, side)) } else { 1 };
+                style.marker(number, st)
             }
-        }
-    };
-    // E35-M1: a `::marker` rule on this list item styles the marker box (read via
-    // BoxStyleRef::Generated → styled.pseudo_style) and, with a `content` string,
-    // replaces the bullet/ordinal text. No `::marker` rule → byte-identical path.
-    let (style_ref, text) = match styled.pseudo(li, PseudoElement::Marker) {
-        Some((_, content)) => {
-            let text = if content.is_empty() {
-                label
-            } else {
-                content.clone()
-            };
-            (
-                BoxStyleRef::Generated {
-                    origin: li,
-                    side: PseudoElement::Marker,
-                },
-                text,
-            )
-        }
-        None => (BoxStyleRef::Node(li), label),
+        },
     };
     let mut m = LayoutBox::new(BoxKind::Marker, style_ref);
-    m.text = Some(text);
+    m.text = Some(match own {
+        Some((s, _)) => transform_text(&text, s.text_transform, starfish_style::language(doc, li)),
+        None => text,
+    });
     Some(m)
 }
 
-/// E143-M7: the list items of `owner` in tree order: also those in elements
-/// between them and it, but not those of a list in there.
-fn list_items(doc: &Document, styled: &StyledTree, owner: NodeId, out: &mut Vec<NodeId>) {
-    for c in doc.children(owner) {
-        if is_list_item(styled, c) {
-            out.push(c);
-        } else if !is_list(doc, c) && styled.get(c).is_some_and(|s| s.display != Display::None) {
-            list_items(doc, styled, c, out);
-        }
-    }
-}
-
-fn is_list(doc: &Document, id: NodeId) -> bool {
-    matches!(doc.tag_name(id), Some("ol" | "ul" | "menu"))
-}
-
-/// The numbers of the items of a list, and the last one.
-type Numbers = (HashMap<NodeId, i32>, i32);
-
 thread_local! {
-    /// E146-M9: by list, those a build of boxes has asked for: `None` between two.
-    static NUMBERS: RefCell<Option<HashMap<NodeId, Numbers>>> = const { RefCell::new(None) };
+    /// E146-M9: the numbers of the list items, once a build of boxes has asked for one:
+    /// `None` between two.
+    static NUMBERS: RefCell<Option<Option<HashMap<(NodeId, u8), i64>>>> = const { RefCell::new(None) };
 }
 
 #[cfg(test)]
 thread_local! {
-    /// How many lists were numbered.
+    /// How many times they were counted.
     pub(crate) static NUMBERED: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
-/// Keeps the numbers of the lists while it lives: neither the document nor the styles
+/// Keeps the numbers of the items while it lives: neither the document nor the styles
 /// change then.
 struct KeepNumbers;
 
 impl KeepNumbers {
     fn new() -> KeepNumbers {
-        NUMBERS.set(Some(HashMap::new()));
+        NUMBERS.set(Some(None));
         KeepNumbers
     }
 }
@@ -1535,85 +1523,18 @@ impl Drop for KeepNumbers {
     }
 }
 
-/// The number of list item `li` in its list ([`numbers_of`]).
-// shortcut: only the markers know that counter, `content: counter(list-item)` does
-// not; and an item inside another one (a `<summary>`) does not count for those after.
-fn ordinal_of(doc: &Document, styled: &StyledTree, li: NodeId) -> i32 {
-    // E143-M7: its list owner, else its parent.
-    let list = std::iter::successors(doc.parent(li), |&n| doc.parent(n)).find(|&n| is_list(doc, n));
-    let Some(parent) = list.or_else(|| doc.parent(li)) else {
-        return 1;
+/// The number of list item `li` (`list_numbers`).
+fn number_of(doc: &Document, styled: &StyledTree, li: (NodeId, u8)) -> i64 {
+    let count = || {
+        #[cfg(test)]
+        NUMBERED.set(NUMBERED.get() + 1);
+        starfish_style::list_numbers(doc, styled)
     };
-    // E151-M2: inside another item it counts on from that one's number.
-    let around = std::iter::successors(doc.parent(li), |&n| doc.parent(n));
-    let mut around = around.take_while(|&n| n != parent);
-    if let Some(outer) = around.find(|&n| is_list_item(styled, n)) {
-        return ordinal_of(doc, styled, outer).saturating_add(step(doc, styled, parent, li));
-    }
-    let of = |(numbers, last): &Numbers| *numbers.get(&li).unwrap_or(last);
-    let known = NUMBERS.with_borrow(|kept| Some(of(kept.as_ref()?.get(&parent)?)));
-    known.unwrap_or_else(|| {
-        let numbers = numbers_of(doc, styled, parent);
-        let n = of(&numbers);
-        NUMBERS.with_borrow_mut(|kept| kept.as_mut().map(|k| k.insert(parent, numbers)));
-        n
+    NUMBERS.with_borrow_mut(|kept| match kept {
+        Some(kept) => kept.get_or_insert_with(count).get(&li).copied(),
+        None => count().get(&li).copied(),
     })
-}
-
-fn is_reversed(doc: &Document, list: NodeId) -> bool {
-    doc.tag_name(list) == Some("ol") && doc.get_attribute(list, "reversed").is_some()
-}
-
-/// The sum of what `of` says of the counter `list-item`.
-fn own(of: &[(String, i32)]) -> Option<i32> {
-    of.iter().filter(|c| c.0 == "list-item").map(|c| c.1).reduce(i32::saturating_add)
-}
-
-/// By how much `item` of `list` changes the counter.
-fn step(doc: &Document, styled: &StyledTree, list: NodeId, item: NodeId) -> i32 {
-    let set = styled.get(item).and_then(|s| own(&s.counter_increment));
-    set.unwrap_or(if is_reversed(doc, list) { -1 } else { 1 })
-}
-
-/// The numbers of the items of `parent`: the counter `list-item`, which every item
-/// changes by 1 (HTML §4.4.5: `start` and `reversed` of an `<ol>`, `value` of an
-/// `<li>`; CSS Lists 3 §4.6).
-fn numbers_of(doc: &Document, styled: &StyledTree, parent: NodeId) -> Numbers {
-    #[cfg(test)]
-    NUMBERED.set(NUMBERED.get() + 1);
-    let number = |n, name| doc.get_attribute(n, name).and_then(|v| v.trim().parse::<i32>().ok());
-    let ol = doc.tag_name(parent) == Some("ol");
-    let reversed = is_reversed(doc, parent);
-    let mut items = Vec::new();
-    list_items(doc, styled, parent, &mut items);
-    let step = |n| step(doc, styled, parent, n);
-    let value = |n| {
-        let attribute = number(n, "value").filter(|_| doc.tag_name(n) == Some("li"));
-        styled.get(n).and_then(|s| own(&s.counter_set)).or(attribute)
-    };
-    // What a reversed list starts with, to end at its last step.
-    let from_end = || {
-        let (mut sum, mut last) = (0_i32, 0);
-        for &c in &items {
-            last = if step(c) != 0 { -step(c) } else { last };
-            if let Some(v) = value(c) {
-                sum = sum.saturating_add(v);
-                break;
-            }
-            sum = sum.saturating_add(-step(c));
-        }
-        sum.saturating_add(last)
-    };
-    let start = number(parent, "start").filter(|_| ol);
-    let start = start.map(|v| v.saturating_sub(if reversed { -1 } else { 1 }));
-    let reset = styled.get(parent).and_then(|s| own(&s.counter_reset));
-    let mut n = reset.or(start).unwrap_or_else(|| if reversed { from_end() } else { 0 });
-    let mut numbers = HashMap::with_capacity(items.len());
-    for &c in &items {
-        n = value(c).unwrap_or_else(|| n.saturating_add(step(c)));
-        numbers.insert(c, n);
-    }
-    (numbers, n)
+    .unwrap_or(0)
 }
 
 /// Generate child boxes for an element, applying whitespace dropping between
@@ -1661,7 +1582,7 @@ fn push_children(
     images: &dyn crate::ImageSource,
 ) {
     // E7-M2 / E108-M4: the pseudo-elements are the first and the last child.
-    raw.extend(make_pseudo(styled, elem, PseudoElement::Before));
+    raw.extend(make_pseudo((doc, styled), elem, PseudoElement::Before, images));
     // E90-M3: flex / grid items are blockified (`flexify_children`), not split.
     // E217-M1: nor is what is in a ruby (`ruby::children`).
     let ruby = styled.get(elem).is_some_and(|s| s.ruby.is_some());
@@ -1725,7 +1646,7 @@ fn push_children(
         }
     }
 
-    raw.extend(make_pseudo(styled, elem, PseudoElement::After));
+    raw.extend(make_pseudo((doc, styled), elem, PseudoElement::After, images));
 }
 
 /// E136-M4: whether `display: contents` on the element is `none`: the browser
@@ -2042,7 +1963,7 @@ pub(crate) fn patch_box_tree(
     // random runs; the stale box stayed in the tree).
     let nodes = damage.nodes.iter();
     let rebuilt = damage.styles.iter().filter(|d| d.1 == starfish_style::RestyleDamage::Rebuild);
-    let starts: HashSet<NodeId> =
+    let mut starts: HashSet<NodeId> =
         nodes.filter_map(around).chain(rebuilt.filter_map(|d| doc.composed_parent(d.0))).collect();
     let mut built = HashSet::new(); // E103-M4
     let mut reshaped = HashSet::new();
@@ -2055,15 +1976,23 @@ pub(crate) fn patch_box_tree(
         if let (BoxKind::BlockContainer, BoxStyleRef::Node(id)) = (b.kind, &b.style) {
             blocks[id.index() as usize] = true;
         }
+        // E236-M2: the items whose numbers are others now.
+        if let (BoxKind::Marker, BoxStyleRef::Node(li) | BoxStyleRef::Generated { origin: li, .. }) = (b.kind, &b.style) {
+            let counts = |s: &ComputedStyle| matches!(&s.list_style_type, ListStyleType::Style(c) if c.counts());
+            if !starts.contains(li) && counts(&style_of(styled, b)) {
+                // shortcut: the turned parts of one from right to left are never the same, and
+                // that item is rebuilt; compare the whole when such lists are slow.
+                let now = make_marker(doc, styled, &b.style, images);
+                if now.is_none_or(|m| m.text != b.text) {
+                    starts.insert(*li);
+                }
+            }
+        }
     });
     loop {
-        // E146-M7: `seen`: by a climb that looked for a list, and by any.
-        let (mut roots, mut seen) = (HashSet::new(), [HashSet::new(), HashSet::new()]);
+        let (mut roots, mut seen) = (HashSet::new(), HashSet::new());
         'start: for &start in &starts {
             let (mut cur, mut found) = (start, None);
-            // A change outside of an item may count for those after it, wherever
-            // in the list they are (`ordinal_of`).
-            let mut listed = false;
             while cur != doc.root() {
                 // Nothing under a `display: none` element has a box (E146-M7: but
                 // under the root element, which has one always).
@@ -2072,21 +2001,14 @@ pub(crate) fn patch_box_tree(
                 }
                 // Above a node an earlier climb passed, that climb's block
                 // (or the list item above both) covers this one's.
-                let new = seen[usize::from(listed)].insert(cur);
-                if (!new || listed && seen[0].contains(&cur)) && found.is_some() {
+                if !seen.insert(cur) && found.is_some() {
                     break;
                 }
-                let mut list = !listed && is_list(doc, cur);
-                listed |= list || is_list_item(styled, cur);
-                // (Items in no list are those of their parent.)
-                list |= !listed
-                    && std::iter::successors(doc.first_child(cur), |&c| doc.next_sibling(c))
-                        .any(|c| is_list_item(styled, c));
                 // E146-M3: nor is a block below that the place of a first letter or
                 // a ruby's rows, which are made of all that is in them.
                 let letter = styled.pseudo(cur, PseudoElement::FirstLetter).is_some();
                 let ruby = styled.get(cur).is_some_and(|s| s.ruby.is_some());
-                if is_list_item(styled, cur) || list || letter || ruby {
+                if is_list_item(styled, cur) || letter || ruby {
                     found = None;
                 }
                 if found.is_none()

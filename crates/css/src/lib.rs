@@ -14,6 +14,8 @@ pub mod model;
 pub use color::{split_ws_top, ColorMix, parse_color, serialize_rgba, serialize_canvas_color, serialize_specified_color}; // E107-M6
 pub use color::{dark_system_color, parse_wide_color, WideColor}; // E149
 mod anchor;
+mod counter_style;
+pub use counter_style::{counter_descriptor, counter_style_name, counter_style_text, counter_style_rule_name, CounterStyleRule, CounterSystem}; // E236-M1
 mod math;
 pub use anchor::{anchors_seen, has_anchor, replace_anchors, AnchorFn}; // E227-M1
 pub use math::{math_types, media_px, serialize_specified_math}; // E109-M3, E110-M5
@@ -29,7 +31,7 @@ pub mod tokenizer;
 
 pub use model::{
     font_stretch_keyword, property_name, FaceDescriptors, PREFIXED,
-    ColorScheme, Component, Contrast, CounterStyleRule, Declaration,
+    ColorScheme, Component, Contrast, Declaration,
     in_position_try, PositionTryRule, // E227-M4
     FontFaceRule, FontFaceStyle, FontSrc, Gate, Import, Keyframe, KeyframesRule, LayerBlock, MediaBlock,
     MediaCondition, MediaFeature, MediaQuery, MediaType, Orientation, PointerKind, PropertyRule, RangeAxis,
@@ -189,10 +191,10 @@ mod tests {
         assert_eq!(s.counter_style_rules.len(), 1);
         let c = &s.counter_style_rules[0];
         assert_eq!(c.name, "box");
-        assert_eq!(c.system, "cyclic");
+        assert_eq!(c.system, CounterSystem::Cyclic);
         assert_eq!(c.symbols, vec!["\u{25AA}".to_string()]);
         assert!(c.suffix.is_none());
-        assert!(c.prefix.is_empty());
+        assert!(c.prefix.is_none());
     }
 
     #[test]
@@ -202,7 +204,7 @@ mod tests {
         );
         assert_eq!(s.counter_style_rules.len(), 1);
         let c = &s.counter_style_rules[0];
-        assert_eq!(c.system, "numeric");
+        assert_eq!(c.system, CounterSystem::Numeric);
         assert_eq!(c.symbols, vec!["0", "1", "2"]);
         assert_eq!(c.suffix.as_deref(), Some(")"));
         // A page without @counter-style captures none.

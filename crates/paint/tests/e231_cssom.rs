@@ -67,7 +67,7 @@ fn computed_insets_and_boxless_pseudo_elements() {
         <div style='width:200px;height:100px'><p id=p style='position:relative;top:10%;left:25%'>";
     let js = "const s = getComputedStyle(p), b = getComputedStyle(p, '::\\\\62 efore'), a = getComputedStyle(p, '::after');
         console.log(s.top, s.bottom, s.right, b.width, b.color, b.content, a.width, getComputedStyle(p, '::zz').length, s.item === b.item);";
-    assert_eq!(run(&format!("{html}<script>{js}</script>")), ["10px -10px -50px 5px rgb(0, 255, 0) normal auto 0 true"]);
+    assert_eq!(run(&format!("{html}<script>{js}</script>")), ["10px -10px -50px 5px rgb(0, 255, 0) none auto 0 true"]);
 }
 
 #[test]

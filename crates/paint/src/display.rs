@@ -5637,7 +5637,8 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
     let initial = ComputedStyle::initial();
     let style = b.style(styled).unwrap_or(&initial);
     let text = b.text().unwrap_or("");
-    if text.is_empty() {
+    // (E236-M5: a marker in parts.)
+    if text.is_empty() || b.kind() == BoxKind::Marker && !b.children.is_empty() {
         return;
     }
     let c = b.dimensions().content;
@@ -6259,7 +6260,7 @@ mod tests {
         );
         assert!(
             cmds.iter()
-                .any(|c| matches!(c, PaintCmd::GlyphRun { text, .. } if text == "1.")),
+                .any(|c| matches!(c, PaintCmd::GlyphRun { text, .. } if text == "1. ")),
             "expected a '1.' glyph run: {cmds:?}"
         );
     }

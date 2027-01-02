@@ -61,7 +61,6 @@ fn heap(s: &ComputedStyle) -> usize {
         + vec(&s.counter_reset)
         + vec(&s.counter_increment)
         + vec(&s.counter_set)
-        + boxed(&s.list_style_custom)
         + s.list_style_image.as_ref().map_or(0, |u| u.len())
         + boxed(&s.quotes)
 }
@@ -103,8 +102,7 @@ impl MemoryReport for StyledTree {
         }
         let slot = size_of::<(NodeId, usize)>();
         let tables = (self.styles.capacity() + self.unsampled.capacity()) * slot
-            + maps.iter().map(|m| m.capacity() * slot).sum::<usize>()
-            + self.counted.capacity() * size_of::<(NodeId, usize)>();
+            + maps.iter().map(|m| m.capacity() * slot).sum::<usize>();
         vec![
             ("computed styles", structs),
             ("style vectors", heaps),

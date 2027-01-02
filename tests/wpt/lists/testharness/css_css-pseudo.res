@@ -33,14 +33,14 @@ http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/idlharness.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/input-element-pseudo-open-click.optional.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/input-element-pseudo-open.optional.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/marker-animate.html
+http://web-platform.test:8000/css/css-pseudo/marker-animate.html
 http://web-platform.test:8000/css/css-pseudo/marker-computed-content.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-pseudo/marker-computed-size.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/marker-default-styles.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/marker-display-computed.html
+http://web-platform.test:8000/css/css-pseudo/marker-default-styles.html
+http://web-platform.test:8000/css/css-pseudo/marker-display-computed.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-pseudo/marker-hit-testing.html
 http://web-platform.test:8000/css/css-pseudo/marker-intrinsic-contribution-001.html
-# [vacuous-pass:MARKER_PSEUDO_UNIMPLEMENTED] http://web-platform.test:8000/css/css-pseudo/marker-reverted-styles.html
+http://web-platform.test:8000/css/css-pseudo/marker-reverted-styles.html
 http://web-platform.test:8000/css/css-pseudo/marker-variable-computed-style.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/parsing/highlight-pseudos-search-text.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/parsing/highlight-pseudos.html

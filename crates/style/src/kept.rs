@@ -64,7 +64,7 @@ const PROPS: &[(&str, bool, Kind)] = &[
     ("color-scheme", true, Any),
     ("contain-intrinsic-height", false, Any),
     ("contain-intrinsic-width", false, Any),
-    ("content", false, Any),
+    ("content", false, Image),
     ("field-sizing", false, Words(&["fixed", "content"])),
     ("flood-color", false, Color),
     ("flood-opacity", false, Number),
@@ -154,7 +154,7 @@ fn property(name: &str) -> Option<&'static (&'static str, bool, Kind)> {
 
 /// Whether the kept value goes before the one the engine computes.
 pub(crate) fn is_own(name: &str) -> bool {
-    property(name).is_some_and(|p| matches!(p.2, Align | Image | TextLine) || name == "content")
+    property(name).is_some_and(|p| matches!(p.2, Align | Image | TextLine))
 }
 
 impl ComputedStyle {

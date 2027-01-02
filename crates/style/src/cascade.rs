@@ -15,7 +15,7 @@ use crate::computed::{BorderStyle, ComputedStyle, Content, Length, UnderlinePosi
 use crate::matching::{host_matches, matches};
 use crate::properties::{
     apply_declaration, border_sides, border_width_mut, copy_property, css_wide_keyword,
-    resolve_content, resolve_content_alt, substitute_attr_decl, EmContext,
+    substitute_attr_decl, EmContext,
 };
 use crate::rule_index::{AncestorMemo, RuleIndex, RuleMatch};
 
@@ -241,6 +241,24 @@ pub(crate) fn tree_of(doc: &Document, element: NodeId, context: i32) -> Option<N
 }
 
 /// E229-M3: the names of animations in the declaration of `name` just applied are of its tree.
+/// The tree that the names in a declaration of `context` are of.
+fn name_tree(doc: &Document, element: NodeId, context: i32) -> Option<NodeId> {
+    if doc.has_shadow_trees() { tree_of(doc, element, context) } else { None }
+}
+
+/// `ctx` for a declaration of `context`: with the counter styles of its tree.
+// shortcut: where two trees have the same sheets and other ones around them, an element of the
+// second may share a style of the first (`cascade_shared`); key that by the tree when a page
+// has such.
+fn in_tree<'a>(ctx: EmContext<'a>, decl: &Declaration, context: i32, doc: &Document, element: NodeId) -> EmContext<'a> {
+    match &*decl.name {
+        "list-style" | "list-style-type" | "content" => {
+            EmContext { counter_styles: ctx.counter_styles.within(name_tree(doc, element, context)), ..ctx }
+        }
+        _ => ctx,
+    }
+}
+
 fn names_of_tree(style: &mut ComputedStyle, name: &str, context: i32, doc: &Document, element: NodeId) {
     if matches!(name, "animation" | "animation-name") && !style.animation.is_empty() && doc.has_shadow_trees() {
         let tree = tree_of(doc, element, context);
@@ -1419,7 +1437,7 @@ fn apply_rules(
         apply_cascaded(
             style,
             decl,
-            ctx,
+            in_tree(ctx, decl, m.context, doc, element),
             custom,
             parent,
             &mut border_color_set,
@@ -1698,7 +1716,6 @@ pub(crate) fn cascade_pseudo(
     anc: &AncestorMemo,
     ctx: EmContext<'_>,
     around: Option<crate::container::Around>, // E204-M4
-    counters: &mut crate::counters::CounterState,
     foreign: &[ForeignRule], // E136-M2
     boxless: bool,
     // E53-M3: boxed return so the large `(ComputedStyle, String)` result lives on
@@ -1732,6 +1749,13 @@ pub(crate) fn cascade_pseudo(
     if matches!(side, PseudoElement::Selection | PseudoElement::Highlight(_)) {
         matched.retain(|m| crate::highlight::applies(&m.declaration.name)); // E222-M2
     }
+    // E236-M4
+    if side == PseudoElement::Marker {
+        if !boxless && !element_style.list_item {
+            return None;
+        }
+        matched.retain(|m| crate::animate::of_marker(&m.declaration.name));
+    }
     if matched.is_empty() {
         return None; // no ::side rule at all → no box.
     }
@@ -1750,6 +1774,7 @@ pub(crate) fn cascade_pseudo(
     // E222-M2: a highlight from all that `with_highlights` gives.
     let mut style = match side {
         PseudoElement::Selection | PseudoElement::Highlight(_) => element_style.clone(),
+        PseudoElement::Marker => element_style.marker_base(),
         _ => element_style.inherit_from(),
     };
     let pctx = EmContext {
@@ -1797,8 +1822,7 @@ pub(crate) fn cascade_pseudo(
 
     // font-size first (so `em` resolves), then the rest; `content` resolved from
     // the winning (last) `content` declaration.
-    let mut content = Content::Normal;
-    let mut content_decl = None;
+    let mut content = (Content::Normal, None, None);
     let mut border_color_set = [false; 4];
     medium_borders(&mut style);
     let mut before = Before::new(&matched, |d| !d.name.starts_with("--"));
@@ -1857,15 +1881,14 @@ pub(crate) fn cascade_pseudo(
             // makes it `normal`.
             let decl = crate::properties::substitute_var_decl(m.declaration, custom);
             // E120-M3: an invalid one is dropped.
-            match decl {
-                Some(decl) if content_valid(&decl) => {
-                    if content_uses_counters(&decl) {
-                        counters.touch(); // E95-M2
-                    }
-                    content_decl = Some(decl); // E105-M5: the last one, below
-                }
-                Some(_) => {}
-                None => content_decl = None,
+            let of = |d: &Declaration| {
+                let styles = pctx.counter_styles.within(name_tree(doc, element, m.context));
+                crate::properties::content_of(Some((doc, element)), &d.value.components, styles)
+            };
+            match decl.as_ref().map(of) {
+                Some(Some(new)) => content = new,
+                Some(None) => {}
+                None => content = (Content::Normal, None, None),
             }
         } else {
             let font_size = (style.font_size, style.font_size_absolute);
@@ -1874,7 +1897,7 @@ pub(crate) fn cascade_pseudo(
             apply_cascaded(
                 &mut style,
                 decl,
-                pctx,
+                in_tree(pctx, decl, m.context, doc, element),
                 custom,
                 element_style,
                 &mut border_color_set,
@@ -1898,58 +1921,11 @@ pub(crate) fn cascade_pseudo(
     style.overflow = style.overflow.computed();
     finish_images(&mut style, element_style);
 
-    // E115-M4: `auto` takes the marks of the parent's language, as
-    // Chrome (`quotes-030`: a `<q lang=ja>` in English text gets `‘`).
-    let pairs = || match element_style.quotes.as_deref() {
-        Some(p) => p.clone(),
-        None => {
-            let at = doc.parent(element).filter(|&p| doc.tag_name(p).is_some());
-            crate::counters::auto_quotes(crate::matching::language(doc, at.unwrap_or(element)))
-        }
-    };
-    // E105-M5: a pseudo-element that is generated changes counters itself,
-    // before its own `content` reads them (E120-M2: for what follows it too).
-    // E120-M3: quote keywords among other values move a depth of their own,
-    // which is the live one once the content is final.
-    let mut depth = counters.quote_depth;
-    if let Some(decl) = &content_decl {
-        let mut quote = |op| crate::counters::quote_mark(&mut depth, op, &pairs());
-        content = resolve_content(doc, element, decl, counters, &mut quote);
-        if crate::counters::counts(&style)
-            && style.display != crate::Display::None
-            && !matches!(content, Content::None | Content::Normal)
-        {
-            counters.touch();
-            counters.apply(&style);
-            depth = counters.quote_depth;
-            let mut quote = |op| crate::counters::quote_mark(&mut depth, op, &pairs());
-            content = resolve_content(doc, element, decl, counters, &mut quote);
-        }
-        style.content_alt = resolve_content_alt(doc, element, decl, counters);
-    }
-    counters.quote_depth = depth;
-
-    // E53-M3: a quote `content` keyword resolves to its mark here, using + updating
-    // the live quote depth. The pair set is the originating element's `quotes`
-    // (the UA default when `auto`/unset). The resolved string replaces the quote
-    // variant with `Content::Text` so layout treats it as ordinary text.
-    if let Content::OpenQuote | Content::CloseQuote | Content::NoOpenQuote
-    | Content::NoCloseQuote = content
-    {
-        let op = match content {
-            Content::OpenQuote => crate::counters::QuoteOp::Open,
-            Content::CloseQuote => crate::counters::QuoteOp::Close,
-            Content::NoOpenQuote => crate::counters::QuoteOp::NoOpen,
-            _ => crate::counters::QuoteOp::NoClose,
-        };
-        let mark = counters.apply_quote(op, &pairs());
-        content = Content::Text(mark);
-    }
-
     // E53-M2: carry the resolved `content` on the pseudo's style so the box tree
     // can tell a `url(...)` image pseudo apart from a text pseudo.
-    style.content = content.clone();
-    match content {
+    // (E236-M2: counters and quotes are filled in when all is styled.)
+    (style.content, style.content_parts, style.content_alt) = content;
+    match style.content.clone() {
         Content::Text(s) => Some(Box::new((style, s))),
         // E53-M2: `content: url(...)` → keep the url in the content string so the
         // box tree can build an image replaced box (style.content marks it a Url).
@@ -1968,35 +1944,7 @@ pub(crate) fn cascade_pseudo(
             Some(Box::new((style, String::new())))
         }
         Content::None | Content::Normal => None,
-        // E53-M3: quote variants were already resolved to `Content::Text` above.
-        Content::OpenQuote | Content::CloseQuote | Content::NoOpenQuote
-        | Content::NoCloseQuote => unreachable!("quote content resolved to Text above"),
     }
-}
-
-/// E95-M2: whether a `content` declaration reads the counter / quote state.
-/// E120-M3: whether each `counter()` / `counters()` of a `content` value has
-/// the arguments it takes.
-fn content_valid(decl: &Declaration) -> bool {
-    decl.value.components.iter().all(|c| match c {
-        Component::Function { name, raw_args } if name.eq_ignore_ascii_case("counter") => {
-            crate::counters::counter_args_valid(raw_args, false)
-        }
-        Component::Function { name, raw_args } if name.eq_ignore_ascii_case("counters") => {
-            crate::counters::counter_args_valid(raw_args, true)
-        }
-        _ => true,
-    })
-}
-
-pub(crate) fn content_uses_counters(decl: &Declaration) -> bool {
-    decl.value.components.iter().any(|c| match c {
-        Component::Function { name, .. } => {
-            name.eq_ignore_ascii_case("counter") || name.eq_ignore_ascii_case("counters")
-        }
-        Component::Keyword(k) => k.to_ascii_lowercase().ends_with("-quote"),
-        _ => false,
-    })
 }
 
 #[cfg(test)]
@@ -2012,10 +1960,8 @@ mod tests {
     }
 
     /// E42-M3: an empty `@counter-style` map for `EmContext` in tests.
-    fn no_counter_styles() -> &'static HashMap<String, crate::CounterStyleData> {
-        use std::sync::OnceLock;
-        static M: OnceLock<HashMap<String, crate::CounterStyleData>> = OnceLock::new();
-        M.get_or_init(HashMap::new)
+    fn no_counter_styles() -> &'static crate::CounterStyles {
+        Box::leak(Box::default())
     }
 
     /// UA-important outranks author-important (origin_rank 3 > 2): when both an

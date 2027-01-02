@@ -12,6 +12,7 @@ pub mod canvas; // E235-M3
 mod cascade;
 mod computed;
 pub mod container;
+mod counter_style; // E236-M1
 mod counters;
 mod custom; // E151-M6
 pub mod registered; // E228-M1
@@ -58,8 +59,9 @@ pub use animate::{
     AnimationOverrides, Changed, Changes, Composite, Computed, End, Frame, OverrideEffect, Phase,
     Playing, StyleWatch, Target, Timing,
 };
-// E42-M3: custom `@counter-style` data, consumed by the layout marker formatter.
-pub use counters::{format_counter, CounterStyleData, CounterStyleKind, CounterSystem};
+pub use counter_style::{CounterStyle, CounterStyles};
+pub use properties::specified_list;
+pub use counters::{list_numbers, side_key, ContentPart, CounterReset, QuoteOp};
 pub use gap_rules::{GapRule, GapRules, RuleBreak, RuleList, RuleVisibility}; // E214-M1
 pub use grid::{specified_grid, LineName, ListPart, NamedLine}; // E108-M7
 pub use computed::{
@@ -368,11 +370,6 @@ pub struct StyledTree {
     /// `apply_transitions` sampled into it — what its children inherit from
     /// and `restyle_interaction` restarts from. Not part of `==`.
     unsampled: HashMap<NodeId, Rc<ComputedStyle>>,
-    /// E103-M2: the elements with a pseudo-element whose `content` reads the
-    /// counter / quote state (`CounterState::touched`): cascading one again
-    /// alone cannot reproduce it. E154-M5: with the state before and after each of those.
-    /// Not part of `==`.
-    counted: HashMap<NodeId, Vec<(PseudoElement, Box<Counted>)>>,
     /// E154-M5: `Document::raised` of the styles. Not part of `==`.
     raised: HashSet<(NodeId, bool)>,
     /// E105-M3b: the viewport the styles are for, which layout uses as well.
@@ -608,7 +605,7 @@ impl StyledTree {
         sheets: &ActiveSheets,
         cache: &mut CascadeCache,
         vp: Viewport,
-        counter_styles: &HashMap<String, CounterStyleData>,
+        counter_styles: &CounterStyles,
         changed: Option<&HashSet<NodeId>>,
     ) {
         let up = |n: NodeId| std::iter::successors(Some(n), |&n| doc.flat_parent(n));
@@ -846,12 +843,9 @@ pub fn style_tree_containers(
     let mut tree = StyledTree { viewport: Some(vp), shadow_version, transition_version, raised, scopes, containers, ..StyledTree::default() };
     tree.styles.reserve(doc.node_count() as usize); // E94-M5: no rehash while styling
     let parent_initial = Rc::new(root_parent_style(doc, author_sheets, &tree.scopes, vp));
-    let counter_styles = counter_style_map(author_sheets);
+    let counter_styles = CounterStyles::of(doc, author_sheets, vp, &tree.scopes);
     tree.try_rules = Rc::new(anchor::try_rules(author_sheets, &tree.scopes, vp));
     let root_font_size = parent_initial.font_size;
-
-    // E16-M1: live counter stack, threaded through the pre-order walk.
-    let mut counters = counters::CounterState::default();
 
     // E33-M3: bundle the shadow scopes (empty maps on the non-shadow path).
     let mut scopes = Scopes {
@@ -872,12 +866,12 @@ pub fn style_tree_containers(
             &mut tree,
             &mut cache,
             &mut scopes,
-            &mut counters,
             None,
             &counter_styles,
         );
     }
     tree.derive_first_lines(doc, &active, &mut cache, vp, &counter_styles, None); // E115-M3
+    counters::fill_in(doc, &mut tree); // E236-M2
     let mut rules = active.iter().chain(scoped_active.lists.iter().flatten()).flat_map(|l| &l.1);
     tree.queries = rules.any(|r| r.0.queries.is_some() || highlight::asks_size(r.0)) || UNITS_USED.get();
     tree
@@ -952,20 +946,6 @@ pub fn restyle_interaction(
             }
             for sel in &rule.selectors {
                 states |= matching::state_reach(sel, &mut reach).ok()?;
-            }
-            // A state-dependent counter / quote in `content` shifts later ones.
-            if states != 0
-                && rule
-                    .declarations
-                    .iter()
-                    .any(|d| {
-                        d.name == "content" && cascade::content_uses_counters(d)
-                            // E105-M5: an element's own are compared below.
-                            || d.name.starts_with("counter-")
-                                && rule.selectors.iter().any(|s| s.pseudo_element().is_some())
-                    })
-            {
-                return None;
             }
             used |= states;
         }
@@ -1057,7 +1037,7 @@ fn restyle_marked(
         }
     }
 
-    let counter_styles = counter_style_map(author_sheets);
+    let counter_styles = CounterStyles::of(doc, author_sheets, vp, &tree.scopes);
     // `apply_animations`' root font size: the root element's, unsampled.
     let html = doc
         .children(doc.root())
@@ -1167,6 +1147,20 @@ fn restyle_marked(
             }
         }
     }
+    // E236-M2
+    let counted = counters::fill_in(doc, tree);
+    let any = any || !counted.is_empty();
+    for (node, side, was) in counted {
+        match damage.iter_mut().find(|d| d.0 == node) {
+            Some(d) => d.1 = RestyleDamage::Rebuild,
+            None => damage.push((node, RestyleDamage::Rebuild)),
+        }
+        match changed.iter_mut().find(|c| c.node == node) {
+            Some(c) if c.pseudos.iter().any(|p| p.0 == side) => {}
+            Some(c) => c.pseudos.push((side, Some(was))),
+            None => changed.push(Restyled { node, style: tree.styles[&node].clone(), pseudos: vec![(side, Some(was))] }),
+        }
+    }
     damage.sort_by_key(|d| d.0.index());
     Some((any, changed, damage))
 }
@@ -1183,9 +1177,6 @@ fn pseudo_damage(
         _ => RestyleDamage::Rebuild,
     }
 }
-
-/// E154-M5: the counters before and after a pseudo-element.
-type Counted = (counters::CounterState, counters::CounterState);
 
 /// E95-M2: the pseudo-elements `style_node` cascades per element.
 const PSEUDO_SIDES: [PseudoElement; 6] = [
@@ -1213,7 +1204,7 @@ struct Restyle<'a> {
     /// E155-M1: of the shadow trees.
     scoped: &'a scoped::Scoped<'a>,
     scoped_caches: Vec<CascadeCache>,
-    counter_styles: &'a HashMap<String, CounterStyleData>,
+    counter_styles: &'a CounterStyles,
     /// Elements entering / leaving a state.
     dirty: HashSet<NodeId>,
     /// Roots of subtrees a state reaches (every element in them is cascaded).
@@ -1308,19 +1299,12 @@ impl Restyle<'_> {
         let (index, anc) = (cache.index.clone(), cache.anc.clone());
         // E103-M2: a new element (no old style) counts as restyled / changed.
         let restyled = old_raw.is_none_or(|o| !Rc::ptr_eq(&style, o) && style != *o);
-        // Counters run in document order: a changed reset / increment shifts
-        // later elements' counters; the root font size is `apply_animations`'.
-        let ops = |s: &ComputedStyle| {
-            // E154-M5: one that is not displayed changes none.
-            let shown = |ops: &Vec<_>| if s.display == Display::None { Vec::new() } else { ops.clone() };
-            [shown(&s.counter_reset), shown(&s.counter_increment), shown(&s.counter_set)]
-        };
+        // The root font size is `apply_animations`'.
         let font_size = old_raw.map_or(f32::NAN, |o| o.font_size);
         if restyled
-            && (ops(&style) != old_raw.map(|o| ops(o)).unwrap_or_default()
-                || tag == "html"
-                    && (style.font_size != font_size || old_raw.is_some_and(|o| in_root(self.vp, Some(&style)).root != in_root(self.vp, Some(o)).root))
-                    && self.cache.animated.is_empty())
+            && tag == "html"
+            && (style.font_size != font_size || old_raw.is_some_and(|o| in_root(self.vp, Some(&style)).root != in_root(self.vp, Some(o)).root))
+            && self.cache.animated.is_empty()
         {
             return Err(());
         }
@@ -1350,10 +1334,6 @@ impl Restyle<'_> {
         let within = container::Around { from: Some(node), ..around };
         let mut pseudo_changed = false;
         for side in PSEUDO_SIDES {
-            // E154-M5: the state it started with, which is what it was: what changes a
-            // counter stays as it is. It must leave the one it left then.
-            let counted = tree.counted.get(&node).and_then(|c| c.iter().find(|c| c.0 == side));
-            let mut counters = counted.map(|c| c.1 .0.clone()).unwrap_or_default();
             let mut p = cascade_pseudo(
                 doc,
                 node,
@@ -1364,13 +1344,16 @@ impl Restyle<'_> {
                 &anc,
                 EmContext { viewport: within.viewport(), ..ctx },
                 Some(within),
-                &mut counters,
                 &foreign_rules(doc, node, Some(&side), self.scoped, Some(within)),
                 false,
             );
-            let read = counters.touched.take().is_some();
-            if counted.map_or(read, |c| c.1 .1 != counters) {
-                return Err(());
+            // E236-M2: with the text it had, until the counters are known.
+            if let (Some(new), Some(old)) = (&mut p, tree.cascaded(node, side.clone())) {
+                if new.0.content_parts.is_some() && new.0.content_parts == old.0.content_parts {
+                    new.0.content.clone_from(&old.0.content);
+                    new.0.content_alt.clone_from(&old.0.content_alt);
+                    new.1.clone_from(&old.1);
+                }
             }
             // The sampling passes cover `::before` / `::after` only.
             if let Some(entry) = p.as_mut().filter(|_| side == PseudoElement::Before) {
@@ -1463,7 +1446,7 @@ fn root_parent_style(doc: &Document, author_sheets: &[Stylesheet], scopes: &Hash
     // (inherited down the tree). A real `--x` declaration overrides it.
     let mut registered = HashMap::new();
     // E228-M2: those in a shadow tree are for the page as well, before its own.
-    let none = HashMap::new();
+    let none = CounterStyles::default();
     let ctx = properties::EmContext { parent_font_size: 16.0, root_font_size: 16.0, viewport: vp, counter_styles: &none };
     let shadow = scopes.values().flat_map(|s| s.iter());
     for pr in shadow.chain(author_sheets).filter(|s| applies(s, vp)).flat_map(|s| &s.property_rules) {
@@ -1495,51 +1478,6 @@ fn meta_scheme(doc: &Document, vp: Viewport) -> bool {
         .filter(named)
         .find_map(|n| properties::dark_scheme(doc.get_attribute(n, "content")?, vp.prefs, false))
         .unwrap_or(false)
-}
-
-/// E42-M3: gather every `@counter-style` (author sheets, last wins) into a
-/// name → resolved-data map, threaded into each element's cascade context
-/// (`EmContext`) so `list-style-type: <name>` resolves against it. Empty (the
-/// common case) keeps pages byte-identical.
-fn counter_style_map(author_sheets: &[Stylesheet]) -> HashMap<String, CounterStyleData> {
-    let mut counter_styles: HashMap<String, CounterStyleData> = HashMap::new();
-    let rules: HashMap<&str, &starfish_css::CounterStyleRule> =
-        author_sheets.iter().flat_map(|s| &s.counter_style_rules).map(|cr| (cr.name.as_str(), cr)).collect();
-    for cr in author_sheets.iter().flat_map(|s| &s.counter_style_rules) {
-        // E108-M6: `system: extends <name>` takes the system and symbols of the
-        // one it names, and its prefix and suffix unless it has its own.
-        // shortcut: another `@counter-style` a few levels deep, or (E120-M1)
-        // a numeric, alphabetic or cyclic built-in one.
-        let mut base = cr;
-        for _ in 0..8 {
-            let mut words = base.system.split_whitespace();
-            match (words.next(), words.next().and_then(|n| rules.get(n.to_ascii_lowercase().as_str()))) {
-                (Some("extends"), Some(next)) => base = next,
-                _ => break,
-            }
-        }
-        let builtin = match base.system.split_whitespace().collect::<Vec<_>>()[..] {
-            ["extends", name] => crate::counters::builtin_symbols(name),
-            _ => None,
-        };
-        let (system, symbols) = builtin.unwrap_or_else(|| {
-            (
-                CounterSystem::from_keyword(&base.system),
-                base.symbols.clone(),
-            )
-        });
-        let prefix = if cr.prefix.is_empty() { &base.prefix } else { &cr.prefix };
-        counter_styles.insert(
-            cr.name.clone(),
-            CounterStyleData {
-                system,
-                symbols,
-                prefix: prefix.clone(),
-                suffix: cr.suffix.clone().or_else(|| base.suffix.clone()),
-            },
-        );
-    }
-    counter_styles
 }
 
 /// The active rules of the UA sheet and of `sheets`. E151-M16: a layer of the same
@@ -1833,11 +1771,9 @@ fn style_node(
     tree: &mut StyledTree,
     cache: &mut CascadeCache,
     scopes: &mut Scopes,
-    counters: &mut counters::CounterState,
     // E204-M2: the element its box is in.
     parent: Option<NodeId>,
-    // E42-M3: the document's registered `@counter-style` map.
-    counter_styles: &HashMap<String, CounterStyleData>,
+    counter_styles: &CounterStyles,
 ) {
     // Only element nodes are styled; descend through their children.
     if doc.tag_name(node).is_none() {
@@ -1884,24 +1820,11 @@ fn style_node(
 
     // E204-M2: what is in it may ask about it.
     tree.styles.insert(node, style.clone());
-    // E16-M1: apply this element's counter operations. `counter-reset` opens a
-    // scope; `counter-increment` accumulates and persists for later siblings.
-    // E120-M2: an element that is not displayed changes none.
-    if style.display != Display::None {
-        counters.apply(&style);
-    }
-    counters.enter();
 
-    // E7-M2: ::before / ::after generated-content pseudos. `counter()`/
-    // `counters()` in their content read the now-updated counter state.
+    // E7-M2: ::before / ::after generated-content pseudos.
     // E35-M1: `::marker` joins the pseudo cascade loop.
     // E35-M2: `::placeholder` likewise.
     // E35-M3: `::first-letter` likewise.
-    // E53-M3: `::before` is resolved BEFORE the subtree and `::after` AFTER it, so
-    // an `open-quote` in `::before` raises the quote depth seen by descendants and
-    // a `close-quote` in `::after` lowers it once the subtree is done (correct
-    // nesting for `<q><q></q></q>`).
-    let mut counted = Vec::new(); // E103-M2, E154-M5
     // E204-M4: the element itself is a container of them.
     let rem = *root_font_size;
     for side in [
@@ -1922,11 +1845,9 @@ fn style_node(
             &anc,
             EmContext { viewport: container::Around { doc, tree, from: Some(node), rem, vp }.viewport(), ..ctx },
             Some(container::Around { doc, tree, from: Some(node), rem, vp }),
-            counters,
             &foreign_rules(doc, node, Some(&side), scopes.scoped_active, Some(container::Around { doc, tree, from: Some(node), rem, vp })),
             false,
         );
-        counted.extend(counters.take_touched().map(|c| (side.clone(), c)));
         if let Some(entry) = entry {
             match side {
                 PseudoElement::Before => tree.before.insert(node, entry),
@@ -1965,15 +1886,11 @@ fn style_node(
             tree,
             cache,
             scopes,
-            counters,
             Some(node),
             counter_styles,
         );
     }
 
-    // E53-M3: `::after` is resolved AFTER the subtree so a `close-quote` lowers the
-    // quote depth only once all descendants (which may themselves open/close
-    // quotes) have been processed. Other pseudos are resolved before the subtree.
     if let Some(entry) = cascade_pseudo(
         doc,
         node,
@@ -1984,19 +1901,11 @@ fn style_node(
         &anc,
         EmContext { viewport: container::Around { doc, tree, from: Some(node), rem, vp }.viewport(), ..ctx },
         Some(container::Around { doc, tree, from: Some(node), rem, vp }),
-        counters,
         &foreign_rules(doc, node, Some(&PseudoElement::After), scopes.scoped_active, Some(container::Around { doc, tree, from: Some(node), rem, vp })),
         false,
     ) {
         tree.after.insert(node, entry);
     }
-    counted.extend(counters.take_touched().map(|c| (PseudoElement::After, c)));
-    if !counted.is_empty() {
-        tree.counted.insert(node, counted); // E103-M2
-    }
-
-    // E120-M2: what its pseudo-elements and children made ends here.
-    counters.leave();
 }
 
 // --- E17-M1: animation sampling pass ---
@@ -2020,7 +1929,7 @@ pub fn apply_animations(
         return;
     }
 
-    let no_counter_styles = HashMap::new();
+    let no_counter_styles = CounterStyles::default();
     let root_font_size = animate::root_font_size(doc, tree);
     let vp = in_root(vp, animate::root_style(doc, tree));
     let ctx = |parent: &ComputedStyle| EmContext {
@@ -2076,7 +1985,7 @@ pub fn parse_easing(value: &str) -> Option<Easing> {
         return None;
     }
     let mut style = ComputedStyle::initial();
-    let no_counter_styles = HashMap::new();
+    let no_counter_styles = CounterStyles::default();
     let ctx = EmContext {
         parent_font_size: 16.0,
         root_font_size: 16.0,
@@ -4850,10 +4759,7 @@ mod tests {
     #[test]
     fn list_style_type_values() {
         let (doc, t) = style("<ul><li>a</li></ul>", "li { list-style-type: square }");
-        assert_eq!(
-            t.computed(find(&doc, "li")).list_style_type,
-            ListStyleType::Square
-        );
+        assert_eq!(named(t.computed(find(&doc, "li"))), "square");
         let (doc2, t2) = style("<ul><li>a</li></ul>", "li { list-style-type: none }");
         assert_eq!(
             t2.computed(find(&doc2, "li")).list_style_type,
@@ -4861,57 +4767,56 @@ mod tests {
         );
     }
 
-    // E42-M3: `list-style-type: <name>` resolves a registered @counter-style.
-    #[test]
-    fn custom_counter_style_resolved() {
-        let (doc, t) = style(
-            "<ul><li>a</li></ul>",
-            "@counter-style box { system: cyclic; symbols: \"\u{25AA}\" } \
-             ul { list-style-type: box }",
-        );
-        let cs = t
-            .computed(find(&doc, "ul"))
-            .list_style_custom
-            .clone()
-            .expect("custom counter style resolved");
-        assert_eq!(cs.system, CounterSystem::Cyclic);
-        assert_eq!(cs.format_marker(1), "\u{25AA}. ");
-        // Inherits to the <li>.
-        assert!(t.computed(find(&doc, "li")).list_style_custom.is_some());
+    fn named(s: &ComputedStyle) -> &str {
+        match &s.list_style_type {
+            ListStyleType::Style(s) => &s.name,
+            _ => "",
+        }
     }
 
+    /// E42-M3, E236-M1: `list-style-type` takes the names of counter styles, `symbols()` and a string.
     #[test]
-    fn custom_counter_style_numeric_counts() {
-        let (doc, t) = style(
-            "<ul><li>a</li></ul>",
-            "@counter-style g { system: numeric; symbols: \"0\" \"1\" \"2\"; suffix: \"\" } \
-             ul { list-style-type: g }",
-        );
-        let cs = t.computed(find(&doc, "ul")).list_style_custom.clone().unwrap();
-        let got: Vec<String> = (1..=4).map(|v| cs.format_marker(v)).collect();
-        assert_eq!(got, ["1", "2", "10", "11"]);
+    fn counter_styles_of_lists() {
+        let of = |css: &str| {
+            let (doc, t) = style("<ul><li>a</li></ul>", css);
+            let li = t.computed(find(&doc, "li")).clone();
+            let text = |v| match &li.list_style_type {
+                ListStyleType::Style(s) => s.marker(v, &li),
+                other => format!("{other:?}"),
+            };
+            [1, 3, 4].map(text).join("|")
+        };
+        let box_ = "@counter-style box { system: cyclic; symbols: '\u{25AA}' } ul { list-style-type: box }";
+        assert_eq!(of(box_), "\u{25AA}. |\u{25AA}. |\u{25AA}. ");
+        assert_eq!(of("ul { list-style: symbols(cyclic '*' '\\2020') }"), "* |* |\u{2020} ");
+        let extends = "@counter-style a { system: fixed; symbols: Y E S; suffix: ')' }
+            @counter-style b { system: extends a; prefix: '<' } ul { list-style-type: b }";
+        assert_eq!(of(extends), "<Y)|<S)|<4. ".replace(". ", ")"));
+        assert_eq!(of("ul { list-style-type: bogus }"), "1. |3. |4. ");
+        assert_eq!(of("ul { list-style-type: disc; list-style: circle square }"), "\u{2022}|\u{2022}|\u{2022}");
+        assert!(of("ul { list-style: none '-' }").starts_with("Text(\"-\")"));
     }
 
-    /// E108-M6: `symbols()`, a counter style with no name.
+    /// E236-M2: the counter of the list items, what ends a counter, and reversed ones.
     #[test]
-    fn symbols_function() {
-        let (doc, t) = style("<ul><li>a</li></ul>", "ul { list-style-type: symbols(cyclic '*' '\\2020') }");
-        let cs = t.computed(find(&doc, "ul")).list_style_custom.clone().unwrap();
-        assert_eq!([1, 2, 3].map(|v| cs.format_marker(v)), ["* ", "\u{2020} ", "* "]);
-        assert_eq!(crate::counters::format_in(3, Some(" symbols(numeric '0' '1')"), CounterStyleKind::Decimal), "11");
-        assert!(crate::counters::symbols_fn("alphabetic 'a'").is_none());
-    }
-
-    /// E108-M6: `system: extends` another `@counter-style`.
-    #[test]
-    fn custom_counter_style_extends() {
-        let (doc, t) = style(
-            "<ul><li>a</li></ul>",
-            "@counter-style a { system: fixed; symbols: Y E S; suffix: ')' } \
-             @counter-style b { system: extends a; prefix: '<' } ul { list-style-type: b }",
-        );
-        let cs = t.computed(find(&doc, "ul")).list_style_custom.clone().unwrap();
-        assert_eq!([1, 3, 4].map(|v| cs.format_marker(v)), ["<Y)", "<S)", "<4)"]);
+    fn counters_in_a_walk() {
+        let of = |html: &str, css: &str| {
+            let (doc, t) = style(html, css);
+            let mut all: Vec<_> = t.before.iter().map(|(n, e)| (n.index(), e.1.clone())).collect();
+            all.sort();
+            let _ = &doc;
+            all.into_iter().map(|e| e.1).collect::<Vec<_>>().join(" ")
+        };
+        let item = "li::before { content: counters(list-item, '.') }";
+        assert_eq!(of("<ol start=3><li><li value=7><li><ol><li></ol></ol>", item), "3 7 8 8.1");
+        assert_eq!(of("<ol reversed><li><li><li></ol>", item), "3 2 1");
+        assert_eq!(of("<ol reversed><li><li value=9><li></ol>", item), "10 9 8");
+        let css = "div { counter-reset: reversed(a) } p { counter-increment: a -2 } p::before { content: counter(a) }";
+        assert_eq!(of("<div><p></p><p></p></div><div><p></p></div>", css), "4 2 2");
+        let css = "p { counter-increment: a } p::before { content: counter(a) } div { contain: style }";
+        assert_eq!(of("<p></p><div><p></p></div><p></p>", css), "1 1 2");
+        let css = "p { counter-increment: a 2000000000 } p::before { content: counter(a) }";
+        assert_eq!(of("<p></p><p></p>", css), "2000000000 2000000000");
     }
 
     // E53-M1: `list-style-image: url(...)` / `none`, inheritance, and the
@@ -5128,49 +5033,27 @@ mod tests {
         );
         let s = t.computed(find(&doc, "ul"));
         assert_eq!(s.list_style_image.as_deref(), Some("d.png"));
-        assert_eq!(s.list_style_type, ListStyleType::Square);
-    }
-
-    #[test]
-    fn unknown_list_style_type_without_rule_unchanged() {
-        // A custom name with no matching @counter-style leaves the type untouched
-        // (UA default) and sets no custom style.
-        let (doc, t) = style("<ul><li>a</li></ul>", "ul { list-style-type: bogus }");
-        let s = t.computed(find(&doc, "ul"));
-        assert_eq!(s.list_style_type, ListStyleType::Disc);
-        assert!(s.list_style_custom.is_none());
+        assert_eq!(named(s), "square");
     }
 
     #[test]
     fn list_style_shorthand_type() {
         let (doc, t) = style("<ul><li>a</li></ul>", "ul { list-style: circle }");
-        assert_eq!(
-            t.computed(find(&doc, "ul")).list_style_type,
-            ListStyleType::Circle
-        );
+        assert_eq!(named(t.computed(find(&doc, "ul"))), "circle");
     }
 
     #[test]
     fn ua_list_style_defaults() {
         let (doc, t) = style("<ul><li>a</li></ul><ol><li>b</li></ol>", "");
-        assert_eq!(
-            t.computed(find(&doc, "ul")).list_style_type,
-            ListStyleType::Disc
-        );
-        assert_eq!(
-            t.computed(find(&doc, "ol")).list_style_type,
-            ListStyleType::Counter(CounterStyleKind::Decimal)
-        );
+        assert_eq!(named(t.computed(find(&doc, "ul"))), "disc");
+        assert_eq!(named(t.computed(find(&doc, "ol"))), "decimal");
     }
 
     #[test]
     fn list_style_inherits_to_li() {
         let (doc, t) = style("<ul><li>a</li></ul>", "ul { list-style-type: square }");
         // <li> has no own list-style-type → inherits the <ul>'s computed Square.
-        assert_eq!(
-            t.computed(find(&doc, "li")).list_style_type,
-            ListStyleType::Square
-        );
+        assert_eq!(named(t.computed(find(&doc, "li"))), "square");
     }
 
     #[test]
@@ -8105,23 +7988,6 @@ mod tests {
         assert!(q.is_empty());
     }
 
-    // `content: open-quote` parses to the `OpenQuote` item (then resolves to a
-    // mark on the pseudo, but the parser classifies it as OpenQuote first).
-    #[test]
-    fn content_open_quote_parses() {
-        use crate::properties::resolve_content;
-        let doc = parse("<p>x</p>");
-        let p = find(&doc, "p");
-        let sheet = parse_stylesheet("p::before { content: open-quote }");
-        let decl = &sheet.rules[0].declarations[0];
-        let cs = crate::counters::CounterState::default();
-        let mut quote = |_| String::new();
-        assert_eq!(
-            resolve_content(&doc, p, decl, &cs, &mut quote),
-            Content::OpenQuote
-        );
-    }
-
     // A `<q>` with `q{quotes:'«' '»'}`: its ::before resolves to "«", ::after "»".
     #[test]
     fn q_before_after_use_quotes() {
@@ -10896,7 +10762,7 @@ mod e95_tests {
     }
 
     #[test]
-    fn state_dependent_counters_fall_back_and_quotes_do_not() {
+    fn state_dependent_counters_and_quotes() {
         // E154-M5: a restyled `q`'s quote marks are made with the depth they had.
         let html = "<p id='p'>a <q id='q'>b</q></p>";
         let doc = starfish_html::parse(html);
@@ -10918,11 +10784,8 @@ mod e95_tests {
         };
         let states = hovers(&doc);
         let css = "li:hover { counter-increment: x 2 } li::after { content: counter(x) }";
-        assert_eq!(walk(css, &states, 0.0), states.len() - 3);
-        assert_eq!(
-            walk("li:hover::after { content: counter(x) }", &states, 0.0),
-            0
-        );
+        assert_eq!(walk(css, &states, 0.0), states.len());
+        assert_eq!(walk("li:hover::after { content: counter(x) }", &states, 0.0), states.len());
         // A counter the change does not reach does not matter.
         let css = "li::after { content: counter(x) } .a:hover { color: red }";
         assert_eq!(walk(css, &at("a1"), 0.0), 1);

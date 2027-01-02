@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use starfish_dom::{Document, NodeId};
-use starfish_style::{ComputedStyle, Direction, Display, StyledTree, UnicodeBidi};
+use starfish_style::{ComputedStyle, Direction, Display, PseudoElement, StyledTree, UnicodeBidi};
 use unicode_bidi::{bidi_class, BidiClass, Level, ParagraphBidiInfo};
 
 use crate::boxtree::{BoxStyleRef, LayoutBox};
@@ -20,6 +20,8 @@ pub(crate) struct Bidi<'a> {
     pub container: NodeId,
     pub style: &'a ComputedStyle,
     pub dir: Direction,
+    /// E236-M5: what the first item, a list marker, has as its `unicode-bidi` and direction.
+    pub marker: Option<(UnicodeBidi, Direction)>,
 }
 
 /// What stands on the line, with the element it is in: an item, or a space so wide.
@@ -29,10 +31,10 @@ enum Token {
 }
 
 /// The characters that start what `unicode-bidi` says, and those that end it.
-fn controls(s: &ComputedStyle) -> (&'static str, &'static str) {
-    let rtl = s.direction == Direction::Rtl;
+fn controls(bidi: UnicodeBidi, dir: Direction) -> (&'static str, &'static str) {
+    let rtl = dir == Direction::Rtl;
     let pick = |r, l| if rtl { r } else { l };
-    match s.unicode_bidi {
+    match bidi {
         UnicodeBidi::Normal => ("", ""),
         UnicodeBidi::Embed => (pick("\u{202B}", "\u{202A}"), "\u{202C}"),
         UnicodeBidi::BidiOverride => (pick("\u{202E}", "\u{202D}"), "\u{202C}"),
@@ -97,9 +99,16 @@ fn turned(text: &str) -> String {
 }
 
 impl Bidi<'_> {
-    /// Whether text in `n` can be out of its logical order whatever it is.
-    pub fn turns(&self, n: NodeId) -> bool {
-        self.isolates(n).next().is_some()
+    /// Whether text with this style can be out of its logical order whatever it is.
+    pub fn turns(&self, r: &BoxStyleRef) -> bool {
+        self.pseudo(r).is_some() || self.isolates(r.node()).next().is_some()
+    }
+
+    /// E236-M5: the style of the `::before` or `::after` that `r` is, if that has a
+    /// `unicode-bidi`.
+    fn pseudo(&self, r: &BoxStyleRef) -> Option<&ComputedStyle> {
+        let BoxStyleRef::Generated { origin, side: side @ (PseudoElement::Before | PseudoElement::After) } = r else { return None };
+        self.styled.pseudo_style(*origin, side.clone()).filter(|s| s.display == Display::Inline && s.unicode_bidi != UnicodeBidi::Normal)
     }
 
     /// `n` and the elements around it in the block with a `unicode-bidi`.
@@ -128,12 +137,12 @@ impl Bidi<'_> {
                     matches!(bidi_class(*c), BidiClass::L | BidiClass::R | BidiClass::AL)
                 };
                 let found = if last { text.chars().rev().find(strong) } else { text.chars().find(strong) };
-                found.map(|c| (c, style_ref.node()))
+                found.map(|c| (c, self.turns(style_ref)))
             }
             PlacedItem::Atomic { .. } => None,
         };
         let found = if last { line.iter().rev().find_map(letter) } else { line.iter().find_map(letter) };
-        found.filter(|f| !self.turns(f.1)).map(|f| f.0)
+        found.filter(|f| !f.1).map(|f| f.0)
     }
 
     /// The items of a line in visual order, placed from `start` on; `beside`: the letters
@@ -173,7 +182,7 @@ impl Bidi<'_> {
         // The text of the line; for each token where it starts there.
         let mut text: String = beside.0.into_iter().collect();
         let from = text.len();
-        let mut open: Vec<(NodeId, &str)> = Vec::new();
+        let mut open: Vec<(BoxStyleRef, &str)> = Vec::new();
         if matches!(
             self.style.unicode_bidi,
             UnicodeBidi::BidiOverride | UnicodeBidi::IsolateOverride
@@ -187,9 +196,11 @@ impl Bidi<'_> {
         let mut tokens: Vec<(NodeId, usize, Token)> = Vec::new();
         let mut edges: Vec<(NodeId, PlacedItem)> = Vec::new();
         let mut right = start;
-        // Go into the elements around `n`, and out of the others.
-        let enter = |text: &mut String, open: &mut Vec<(NodeId, &str)>, n: NodeId| {
-            let mut chain: Vec<_> = self.isolates(n).collect();
+        // Go into the elements around what has the style `r`, and out of the others.
+        let enter = |text: &mut String, open: &mut Vec<(BoxStyleRef, &str)>, r: BoxStyleRef| {
+            let n = r.node();
+            let pseudo = self.pseudo(&r).map(|s| (r, s));
+            let mut chain: Vec<_> = pseudo.into_iter().chain(self.isolates(n).map(|(n, s)| (BoxStyleRef::Node(n), s))).collect();
             chain.reverse();
             let same = open
                 .iter()
@@ -198,11 +209,12 @@ impl Bidi<'_> {
                 .count();
             open.drain(same..).rev().for_each(|o| text.push_str(o.1));
             for (n, s) in &chain[same..] {
-                let (from, to) = controls(s);
+                let (from, to) = controls(s.unicode_bidi, s.direction);
                 text.push_str(from);
-                open.push((*n, to));
+                open.push((n.clone(), to));
             }
         };
+        let mut marker = self.marker.map(|(bidi, dir)| controls(bidi, dir));
         for (item, around) in line.into_iter().zip(around) {
             let (PlacedItem::Word { x, space_from, .. } | PlacedItem::Atomic { x, space_from, .. }) =
                 &item;
@@ -210,7 +222,12 @@ impl Bidi<'_> {
             right = item.right_edge();
             if gap != 0.0 {
                 let n = from.unwrap_or(n);
-                enter(&mut text, &mut open, n);
+                // (One in a pseudo-element says only where that is.)
+                let within = match &item {
+                    PlacedItem::Word { style_ref, .. } if open.last().is_some_and(|o| o.0 == *style_ref) => style_ref.clone(),
+                    _ => BoxStyleRef::Node(n),
+                };
+                enter(&mut text, &mut open, within);
                 tokens.push((n, text.len(), Token::Space(from, gap)));
                 text.push(' ');
             }
@@ -220,10 +237,12 @@ impl Bidi<'_> {
             }
             // (An atomic inline is outside of what its own `unicode-bidi` is about.)
             let outer = match &item {
-                PlacedItem::Word { .. } => n,
-                PlacedItem::Atomic { .. } => self.doc.composed_parent(n).unwrap_or(n),
+                PlacedItem::Word { style_ref, .. } => style_ref.clone(),
+                PlacedItem::Atomic { .. } => BoxStyleRef::Node(self.doc.composed_parent(n).unwrap_or(n)),
             };
             enter(&mut text, &mut open, outer);
+            let (from, to) = marker.take().unwrap_or_default();
+            text.push_str(from);
             let at = text.len();
             match &item {
                 PlacedItem::Word { text: t, .. } if !t.is_empty() => text.push_str(t),
@@ -233,6 +252,7 @@ impl Bidi<'_> {
                 }
                 _ => text.push('\u{200B}'),
             }
+            text.push_str(to);
             tokens.push((n, at, Token::Item(item)));
         }
         open.iter().rev().for_each(|o| text.push_str(o.1));
@@ -251,7 +271,18 @@ impl Bidi<'_> {
         let by_byte = info.reordered_levels(from..to);
         let mut levels = Vec::new();
         let mut pieces: Vec<(NodeId, Option<Token>)> = Vec::new();
+        let mut seen = from;
         for (n, at, token) in tokens {
+            // E236-M5: where an isolate begins or ends stays there: without it, one goes
+            // together with the text beside it.
+            for (i, _) in text[seen..at].match_indices(['\u{2066}', '\u{2067}', '\u{2068}', '\u{2069}']) {
+                levels.push(by_byte[seen + i]);
+                pieces.push((self.container, None));
+            }
+            seen = at + match &token {
+                Token::Item(PlacedItem::Word { text, .. }) => text.len(),
+                _ => 0,
+            };
             match token {
                 Token::Item(PlacedItem::Word {
                     text,

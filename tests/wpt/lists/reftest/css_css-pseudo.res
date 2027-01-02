@@ -150,11 +150,11 @@ http://web-platform.test:8000/css/css-pseudo/marker-color.html
 http://web-platform.test:8000/css/css-pseudo/marker-content-001.html
 http://web-platform.test:8000/css/css-pseudo/marker-content-001b.html
 http://web-platform.test:8000/css/css-pseudo/marker-content-001c.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/marker-content-002.html
+http://web-platform.test:8000/css/css-pseudo/marker-content-002.html
 http://web-platform.test:8000/css/css-pseudo/marker-content-003.html
 http://web-platform.test:8000/css/css-pseudo/marker-content-003b.html
 http://web-platform.test:8000/css/css-pseudo/marker-content-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/marker-content-005.html
+http://web-platform.test:8000/css/css-pseudo/marker-content-005.html
 http://web-platform.test:8000/css/css-pseudo/marker-content-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/marker-content-008.tentative.html
 http://web-platform.test:8000/css/css-pseudo/marker-content-010.html
@@ -165,9 +165,9 @@ http://web-platform.test:8000/css/css-pseudo/marker-content-015.html
 http://web-platform.test:8000/css/css-pseudo/marker-content-016.html
 http://web-platform.test:8000/css/css-pseudo/marker-content-017.html
 http://web-platform.test:8000/css/css-pseudo/marker-content-018.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/marker-content-019.html
+http://web-platform.test:8000/css/css-pseudo/marker-content-019.html
 http://web-platform.test:8000/css/css-pseudo/marker-content-020.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/marker-content-021.html
+http://web-platform.test:8000/css/css-pseudo/marker-content-021.html
 http://web-platform.test:8000/css/css-pseudo/marker-content-022.html
 http://web-platform.test:8000/css/css-pseudo/marker-content-023.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/marker-content-024.html
@@ -195,10 +195,10 @@ http://web-platform.test:8000/css/css-pseudo/marker-text-align-003.html
 http://web-platform.test:8000/css/css-pseudo/marker-text-emphasis.html
 http://web-platform.test:8000/css/css-pseudo/marker-text-shadow.html
 http://web-platform.test:8000/css/css-pseudo/marker-text-transform-default.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/marker-text-transform-dynamic.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/marker-text-transform-uppercase.html
+http://web-platform.test:8000/css/css-pseudo/marker-text-transform-dynamic.html
+http://web-platform.test:8000/css/css-pseudo/marker-text-transform-uppercase.html
 http://web-platform.test:8000/css/css-pseudo/marker-unicode-bidi-default-ref.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/marker-unicode-bidi-default.html
+http://web-platform.test:8000/css/css-pseudo/marker-unicode-bidi-default.html
 http://web-platform.test:8000/css/css-pseudo/marker-unicode-bidi-normal-ref.html
 http://web-platform.test:8000/css/css-pseudo/marker-unicode-bidi-normal.html
 http://web-platform.test:8000/css/css-pseudo/marker-variable.html

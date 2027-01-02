@@ -234,6 +234,10 @@ fn normalize_value(prop: &str, raw: &str) -> Option<String> {
     if let Some(v) = starfish_style::text_lines::specified(prop, raw) {
         return v;
     }
+    // E236-M3
+    if let Some(v) = starfish_style::specified_list(prop, raw) {
+        return v;
+    }
     // E149-M4
     if prop == "object-position" || ["gradient(", "image(", "image-set(", "cross-fade("].iter().any(|f| lower.contains(f)) {
         return Some(starfish_style::images_text(prop, raw));
@@ -261,19 +265,6 @@ fn normalize_value(prop: &str, raw: &str) -> Option<String> {
                 _ => l.trim().to_string(),
             };
             return Some(lower.split(',').map(both).collect::<Vec<_>>().join(", "));
-        }
-        ("counter-reset" | "counter-set" | "counter-increment", _) if lower != "none" && !raw.contains('(') => {
-            let by = if prop == "counter-increment" { "1" } else { "0" };
-            let words = starfish_css::split_ws_top(raw);
-            let number = |w: &str| w.parse::<i32>().is_ok();
-            let mut out = Vec::new();
-            for (i, w) in words.iter().enumerate() {
-                out.push(*w);
-                if !number(w) && !words.get(i + 1).is_some_and(|n| number(n)) {
-                    out.push(by);
-                }
-            }
-            return Some(out.join(" "));
         }
         ("color-scheme", ["only", rest @ ..]) => return Some(format!("{} only", rest.join(" "))),
         ("text-wrap", _) => {

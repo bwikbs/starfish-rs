@@ -1,5 +1,7 @@
 //! `ComputedStyle` and its typed value enums. See M3 design §1.
 
+use std::rc::Rc;
+
 pub use starfish_css::Rgba;
 
 /// Computed length for box-model sizing/spacing. `em`/`rem` are resolved to
@@ -1492,16 +1494,12 @@ pub enum TextDecorationStyle {
     Wavy,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ListStyleType {
-    Disc,
-    Circle,
-    Square,
-    /// E108-M7: the triangles of a `<summary>`.
-    DisclosureClosed,
-    DisclosureOpen,
-    /// E108-M7: numbered.
-    Counter(crate::CounterStyleKind),
+    /// E236-M1: a `<counter-style>`.
+    Style(Rc<crate::counter_style::CounterStyle>),
+    /// E108-M7: a string is the marker of every item.
+    Text(Rc<str>),
     None,
 }
 
@@ -1937,15 +1935,13 @@ pub enum Content {
     /// E53-M2: `content: url(...)` → the pseudo is an image replaced box whose
     /// source is this (quote-stripped) url.
     Url(String),
-    /// E53-M3: `content: open-quote` — emit the open mark for the current quote
-    /// nesting depth, then descend a level.
-    OpenQuote,
-    /// E53-M3: `content: close-quote` — ascend a level, then emit the close mark.
-    CloseQuote,
-    /// E53-M3: `content: no-open-quote` — descend a level, emit nothing.
-    NoOpenQuote,
-    /// E53-M3: `content: no-close-quote` — ascend a level, emit nothing.
-    NoCloseQuote,
+}
+
+/// E236-M2: the parts of a `content` value, and of the alternative after its `/`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ContentParts {
+    pub shown: Vec<crate::counters::ContentPart>,
+    pub alt: Option<Vec<crate::counters::ContentPart>>,
 }
 
 /// `line-height`. Resolved to px against the element's own font-size in M4.
@@ -2764,6 +2760,8 @@ pub struct ComputedStyle {
     pub content: Content,
     /// E105-M5: `content: … / <alternative text>`.
     pub content_alt: Option<Box<str>>,
+    /// E236-M2: what it is made of, if that is not one string.
+    pub content_parts: Option<Rc<ContentParts>>,
 
     // animation (E17-M1) — NOT inherited; initial empty (no animation). Only
     // populated when an `animation-*` property is set, so non-animated pages keep
@@ -2779,9 +2777,9 @@ pub struct ComputedStyle {
 
     // CSS counters (E16-M1) — NOT inherited. `(name, value)` pairs in source
     // order; applied to the live counter stack during the style walk.
-    pub counter_reset: Vec<(String, i32)>,
-    pub counter_increment: Vec<(String, i32)>,
-    pub counter_set: Vec<(String, i32)>, // E105-M5
+    pub counter_reset: Vec<crate::counters::CounterReset>,
+    pub counter_increment: Vec<(String, i64)>,
+    pub counter_set: Vec<(String, i64)>, // E105-M5
 
     // table (E7-M3) — INHERITED.
     /// Horizontal + vertical spacing between/around cell borders, in px. Only
@@ -2803,12 +2801,6 @@ pub struct ComputedStyle {
     // values. Shared via `Rc` so inheritance is a cheap pointer clone; an empty
     // map (the common case) keeps non-`var()` pages byte-identical.
     pub(crate) custom_props: std::rc::Rc<crate::custom::CustomProps>,
-
-    // E42-M3: the resolved custom counter style for THIS element's list marker,
-    // set when `list-style-type` names a registered `@counter-style`. Boxed to
-    // keep `ComputedStyle` small (near the layout stack limit). Inherited like
-    // `list-style-type`.
-    pub list_style_custom: Option<Box<crate::CounterStyleData>>,
 
     // E53-M1: `list-style-image: url(...)` — the marker image url (None = `none`,
     // the default). Boxed to keep `ComputedStyle` small (near the layout stack
@@ -3623,7 +3615,7 @@ impl ComputedStyle {
             touch_action: crate::TouchAction::AUTO,
             list_item: false,
             ruby: None,
-            list_style_type: ListStyleType::Disc, // CSS initial is `disc`
+            list_style_type: ListStyleType::Style(crate::counter_style::CounterStyle::disc()),
             list_style_position: ListStylePosition::Outside,
             position: Position::Static,
             float: Float::None,
@@ -3693,6 +3685,7 @@ impl ComputedStyle {
             grid_template_areas: Vec::new(),
             content: Content::Normal,
             content_alt: None,
+            content_parts: None,
             animation: Vec::new(), // E59-M1
             transitions: Vec::new(),
             counter_reset: Vec::new(),
@@ -3705,7 +3698,6 @@ impl ComputedStyle {
             hide_empty_cells: false,
             custom_props: Default::default(),
             // E42-M3
-            list_style_custom: None,
             list_style_image: None, // E53-M1
             quotes: None,           // E53-M3 (None = auto / UA-default pairs)
             container_type: ContainerType::Normal,
@@ -3736,6 +3728,26 @@ impl ComputedStyle {
 
     /// Produce a fresh child style: inherited properties copied from `self`,
     /// everything else reset to initial. The cascade then overwrites onto this.
+    /// E236-M7: the image that stands for the marker: the `content` of a `::marker`, or the
+    /// `list-style-image`.
+    pub fn marker_image(&self) -> Option<&str> {
+        match &self.content {
+            Content::Url(src) => Some(src),
+            _ => self.list_style_image.as_deref(),
+        }
+    }
+
+    /// E236-M4: what the `::marker` of this list item starts with (CSS Lists 3, the UA sheet).
+    pub fn marker_base(&self) -> ComputedStyle {
+        ComputedStyle {
+            unicode_bidi: UnicodeBidi::Isolate,
+            font_variant_numeric: FontVariantNumeric::Tabular,
+            text_transform: TextTransform::None,
+            text_indent: ComputedStyle::initial().text_indent,
+            ..self.inherit_from()
+        }
+    }
+
     pub fn inherit_from(&self) -> ComputedStyle {
         let mut child = ComputedStyle::initial();
         // Inherited set (§1.3): color, font_size, font_weight, line_height,
@@ -3814,10 +3826,9 @@ impl ComputedStyle {
         // E107-M5: cursor is inherited (user-select is NOT).
         child.cursor = self.cursor;
         // list-style-* are inherited; text-decoration-line is NOT (§1.3).
-        child.list_style_type = self.list_style_type;
+        child.list_style_type = self.list_style_type.clone();
         child.list_style_position = self.list_style_position;
         // E42-M3: the custom counter style inherits with list-style-type.
-        child.list_style_custom = self.list_style_custom.clone();
         // E53-M1: list-style-image inherits like the other list-style-* props.
         child.list_style_image = self.list_style_image.clone();
         // E53-M3: quotes is inherited.

@@ -162,7 +162,7 @@ fn around(a: Rect, b: Rect) -> Rect {
 /// As [`border_rect_of`] but returns the padding box (content + padding); none
 /// for an inline element.
 fn padding_rect_of(root: &Boxes, styled: &StyledTree, id: starfish_dom::NodeId) -> Option<Rect> {
-    let b = box_for(root, id).filter(|b| !matches!(b.kind(), BoxKind::InlineBox | BoxKind::TextRun))?;
+    let b = box_for(root, id).filter(|b| !matches!(b.kind(), BoxKind::InlineBox | BoxKind::TextRun | BoxKind::Marker))?;
     // E108-M7: collapsed borders are in the table. E207-M4: a table is in a box without borders
     // of its own (CSS Tables 3 §3.1), with its captions.
     let collapsed = b.border_lines.is_some() || b.is_table(styled);
@@ -197,8 +197,14 @@ pub(crate) fn used_box(ctx: &mut Context, id: NodeId, pseudo: Option<PseudoEleme
     fn find<'a>(b: &'a LayoutBox, of: &BoxStyleRef) -> Option<&'a LayoutBox> {
         (b.style == *of && !matches!(b.kind(), BoxKind::LineBox)).then_some(b).or_else(|| b.children().iter().find_map(|c| find(c, of)))
     }
+    fn marker(b: &LayoutBox, id: NodeId) -> Option<&LayoutBox> {
+        let own = matches!(&b.style, BoxStyleRef::Node(n) | BoxStyleRef::Generated { origin: n, side: PseudoElement::Marker } if *n == id);
+        (own && b.kind() == BoxKind::Marker).then_some(b).or_else(|| b.children().iter().find_map(|c| marker(c, id)))
+    }
     with_layout(ctx, |root| {
         let b = match pseudo {
+            // (E236-M4: a marker no rule is for has the style of its item.)
+            Some(PseudoElement::Marker) => marker(root.root, id)?,
             Some(side) => find(root.root, &BoxStyleRef::Generated { origin: id, side })?,
             None => box_for(root, id)?,
         };
