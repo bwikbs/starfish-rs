@@ -150,6 +150,16 @@ impl Resource {
     }
 }
 
+impl Resource {
+    /// E231-M8: whether what `url` gave is no style sheet, by its type. `quirks`: the URL of
+    /// a document in quirks mode, where one of its own origin may have any.
+    pub fn refused_as_sheet(&self, url: &Url, quirks: Option<&Url>) -> bool {
+        let own = |d: &Url| std::iter::once(url.clone()).chain(self.hops()).all(|u| u.origin() == d.origin());
+        let other = self.content_type.as_deref().map(mime_essence).is_some_and(|t| t.contains('/') && t != "text/css");
+        self.blocked_by_nosniff(false) || other && !quirks.is_some_and(own)
+    }
+}
+
 /// `text/html` of `text/HTML; charset=utf-8`.
 pub fn mime_essence(content_type: &str) -> String {
     content_type.split(';').next().unwrap_or_default().trim().to_ascii_lowercase()

@@ -99,7 +99,7 @@ pub use computed::{ShapeCmd, ShapeControl, ShapeFrom, ShapeKind}; // E138-M4
 pub use restyle_mutation::{prepare_restyle, restyle_mutation}; // E103-M2
 pub use matching::{language, matches, with_scope};
 pub use memory::sheets_memory; // E104-M2
-pub use highlight::{with_highlights, Highlight, Highlights}; // E101-M2, E222-M2
+pub use highlight::{boxless_pseudo, with_highlights, Highlight, Highlights}; // E101-M2, E222-M2
 pub use validity::{validity, will_validate, Validity}; // E58-M3
 pub use properties::{clip_path_attribute, declaration_valid}; // E107-M7
 pub use grammar::images_text; // E149-M4
@@ -1362,6 +1362,7 @@ impl Restyle<'_> {
                 Some(within),
                 &mut counters,
                 &foreign_rules(doc, node, Some(&side), self.scoped, Some(within)),
+                false,
             );
             let read = counters.touched.take().is_some();
             if counted.map_or(read, |c| c.1 .1 != counters) {
@@ -1917,6 +1918,7 @@ fn style_node(
             Some(container::Around { doc, tree, from: Some(node), rem, vp }),
             counters,
             &foreign_rules(doc, node, Some(&side), scopes.scoped_active, Some(container::Around { doc, tree, from: Some(node), rem, vp })),
+            false,
         );
         counted.extend(counters.take_touched().map(|c| (side.clone(), c)));
         if let Some(entry) = entry {
@@ -1977,6 +1979,7 @@ fn style_node(
         Some(container::Around { doc, tree, from: Some(node), rem, vp }),
         counters,
         &foreign_rules(doc, node, Some(&PseudoElement::After), scopes.scoped_active, Some(container::Around { doc, tree, from: Some(node), rem, vp })),
+        false,
     ) {
         tree.after.insert(node, entry);
     }

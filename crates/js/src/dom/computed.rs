@@ -8,7 +8,7 @@ use boa_engine::property::Attribute;
 use boa_engine::object::builtins::JsArray;
 use boa_engine::{js_string, Context, JsResult, JsString, JsValue};
 use starfish_style::serialize::{self, Used};
-use starfish_style::{ComputedStyle, Display, Float, Length, Position, PseudoElement};
+use starfish_style::{ComputedStyle, Display, Float, Length, Overflow, Position, PseudoElement};
 
 use super::{DomState, NodeHandle};
 
@@ -44,12 +44,41 @@ pub(crate) fn install(ctx: &mut Context) {
     }
 }
 
+/// E231-M5: `:bef\\oRE` → `:before`, `::highlight( a` → `::highlight(a)`; another stays.
+fn plain_pseudo(arg: &str) -> std::borrow::Cow<'_, str> {
+    use starfish_css::tokenizer::{Token, Tokenizer};
+    if !arg.contains(['\\', '(']) {
+        return arg.into();
+    }
+    let mut from = Tokenizer::new(arg);
+    let tokens: Vec<Token> = std::iter::from_fn(|| Some(from.next_token()).filter(|t| *t != Token::Eof)).collect();
+    let inner = |rest: &[Token]| {
+        let mut words = rest.iter().filter(|t| !matches!(t, Token::Whitespace | Token::RightParen));
+        match (words.next(), words.next()) {
+            (Some(Token::Ident(n)), None) => Some(starfish_css::escape_ident(n)),
+            _ => None,
+        }
+    };
+    match &tokens[..] {
+        [Token::Colon, Token::Ident(n)] => format!(":{n}").into(),
+        [Token::Colon, Token::Colon, Token::Ident(n)] => format!("::{n}").into(),
+        [Token::Colon, Token::Colon, Token::Function(f), rest @ ..]
+            if rest.iter().position(|t| *t == Token::RightParen).is_none_or(|i| i == rest.len() - 1) =>
+        {
+            inner(rest).map_or(arg.into(), |n| format!("::{f}({n})").into())
+        }
+        _ => arg.into(),
+    }
+}
+
 /// The pseudo-element a `getComputedStyle` argument names: `Ok(None)` for the
 /// element itself, `Err(())` for one that is not there.
 fn pseudo_of(arg: &str) -> Result<Option<PseudoElement>, ()> {
-    if arg.is_empty() {
+    // E231-M5: what has no colon is ignored.
+    if !arg.starts_with(':') {
         return Ok(None);
     }
+    let arg = &*plain_pseudo(arg);
     // E222-M2
     if arg.get(..12).is_some_and(|a| a.eq_ignore_ascii_case("::highlight(")) {
         let sheet = starfish_css::parse_stylesheet(&format!("{arg}{{}}"));
@@ -59,7 +88,7 @@ fn pseudo_of(arg: &str) -> Result<Option<PseudoElement>, ()> {
     }
     let name = arg.strip_prefix("::").or_else(|| {
         arg.strip_prefix(':')
-            .filter(|n| matches!(*n, "before" | "after" | "first-letter" | "first-line"))
+            .filter(|n| ["before", "after", "first-letter", "first-line"].iter().any(|k| n.eq_ignore_ascii_case(k)))
     });
     Ok(Some(match name.map(str::to_ascii_lowercase).as_deref() {
         Some("before") => PseudoElement::Before,
@@ -106,13 +135,13 @@ fn custom(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue
 }
 
 /// E182: the realm whose page shows `el`: this one's, or a frame's. `None` when `el` is
-/// outside the flat tree of its document, or that is no page's (Chrome).
-// shortcut: also in an `<iframe>` that is not rendered, where Chrome has no style; ask the
-// frame's element when a page is seen to look at that.
+/// outside the flat tree of its document, or that is no page's, or (E231-M5) the page of a
+/// frame that is not rendered (Chrome).
 fn page_of(el: &NodeHandle, ctx: &Context) -> Option<boa_engine::realm::Realm> {
     let realm = crate::frames::realm_with(ctx, &el.shared)?;
     let doc = el.shared.borrow();
-    std::iter::successors(Some(el.id), |&n| doc.flat_parent(n)).any(|n| n == doc.root()).then_some(realm)
+    let inside = std::iter::successors(Some(el.id), |&n| doc.flat_parent(n)).any(|n| n == doc.root());
+    (inside && !crate::frames::unrendered(&realm)).then_some(realm)
 }
 
 /// `value(el, pseudo, name)`: the value of property `name`, `undefined` for a
@@ -135,6 +164,7 @@ fn value(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
 
 fn value_in_page(el: &NodeHandle, pseudo: Option<PseudoElement>, name: &str, ctx: &mut Context) -> JsResult<JsValue> {
     super::animation::flush(ctx); // E139-M1
+    crate::frames::fit(ctx); // (E231-M5: for its media queries)
     let Some((style, auto_min)) = style_of(el, pseudo.clone(), ctx) else {
         return Ok(JsValue::undefined());
     };
@@ -152,11 +182,19 @@ fn value_in_page(el: &NodeHandle, pseudo: Option<PseudoElement>, name: &str, ctx
     let absolute_box = matches!(style.position, Position::Absolute | Position::Fixed);
     let asks = asks && style.asks_anchor() || absolute_box && !insets.iter().all(|l| matches!(l, Length::Px(_)));
     let placed = if asks { super::geometry::placed_style(ctx, el.id, pseudo.clone())? } else { None };
+    let style = match &style.position {
+        Position::Relative | Position::Sticky if !insets.is_empty() && pseudo.is_none() => {
+            moved(el, &style, ctx)?.unwrap_or(style)
+        }
+        _ => style,
+    };
     let (style, inset) = placed.map_or((style.clone(), None), |(s, inset)| (s.unwrap_or(style.clone()), Some(inset)));
     // Only the sizes need a layout.
     let sized = ["width", "height", "size", "margin", "padding", "transform", "origin"].iter().any(|k| name.contains(k));
-    let used = match sized && pseudo.is_none() {
-        true => super::geometry::used_box(ctx, el.id)?.map(|u| Used { auto_min, ..u }),
+    // (A pseudo-element has no box then, where the content may have one.)
+    let boxless = pseudo.is_some() && matches!(style.display, Display::Contents | Display::None);
+    let used = match sized && !boxless {
+        true => super::geometry::used_box(ctx, el.id, pseudo.clone())?.map(|u| Used { auto_min, ..u }),
         false => inset.map(|inset| Used { inset: Some(inset), ..Used::default() }),
     };
     // E201-M1: the tracks of a grid are those it has.
@@ -197,6 +235,59 @@ fn value_in_page(el: &NodeHandle, pseudo: Option<PseudoElement>, name: &str, ctx
     Ok(JsString::from(v).into())
 }
 
+/// E231-M5: `style` with the insets a relative or sticky box has as lengths: a percentage of its
+/// containing block or its scrollport, and for a relative one no `auto` (CSSOM 1 §9). `None`:
+/// it has no box.
+// shortcut: a math function of both stays; resolve it with the containing block when a page
+// reads one back.
+fn moved(el: &NodeHandle, style: &ComputedStyle, ctx: &mut Context) -> JsResult<Option<ComputedStyle>> {
+    if super::geometry::used_box(ctx, el.id, None)?.is_none() {
+        return Ok(None);
+    }
+    let sticky = style.position == Position::Sticky;
+    let mut at = el.shared.borrow().flat_parent(el.id);
+    let mut around = None;
+    while let Some(n) = at.filter(|&n| el.shared.borrow().tag_name(n).is_some()) {
+        let of = NodeHandle { shared: el.shared.clone(), id: n };
+        let Some((s, _)) = style_of(&of, None, ctx) else { break };
+        let scrolls = !matches!(s.overflow.x, Overflow::Visible | Overflow::Clip);
+        if if sticky { scrolls } else { !matches!(s.display, Display::Contents | Display::Inline) } {
+            around = super::geometry::used_box(ctx, n, None)?.map(|u| (u, s.height == Length::Auto));
+            break;
+        }
+        at = el.shared.borrow().flat_parent(n);
+    }
+    let (width, height) = match around {
+        Some((u, _)) if sticky => (u.width, Some(u.height)),
+        Some((u, auto)) => (u.width, Some(u.height).filter(|_| !auto)),
+        None => {
+            let vp = ctx.realm().host_defined().get::<DomState>().map(|s| s.viewport.get());
+            vp.map_or((0.0, None), |vp| (vp.width, Some(vp.height)))
+        }
+    };
+    let px = |l: &Length, basis: Option<f32>| match *l {
+        Length::Percent(p) => basis.map_or(Length::Auto, |b| Length::Px(b * p / 100.0)),
+        Length::Calc { px, percent } => basis.map_or(Length::Auto, |b| Length::Px(px + b * percent / 100.0)),
+        _ => l.clone(),
+    };
+    let mut style = style.clone();
+    style.top = px(&style.top, height);
+    style.bottom = px(&style.bottom, height);
+    style.left = px(&style.left, Some(width));
+    style.right = px(&style.right, Some(width));
+    let pair = |a: &mut Length, b: &mut Length| match (&*a, &*b) {
+        (Length::Auto, Length::Auto) => (*a, *b) = (Length::Px(0.0), Length::Px(0.0)),
+        (Length::Auto, Length::Px(x)) => *a = Length::Px(-x),
+        (Length::Px(x), Length::Auto) => *b = Length::Px(-x),
+        _ => {}
+    };
+    if !sticky {
+        pair(&mut style.top, &mut style.bottom);
+        pair(&mut style.left, &mut style.right);
+    }
+    Ok(Some(style))
+}
+
 /// `url("x.png")` with the address the document has it at, as browsers write it.
 fn absolute(v: &str, base: &Option<starfish_net::Url>) -> String {
     let mut out = String::new();
@@ -226,8 +317,6 @@ pub(super) fn style_of(
     let tree = smil.as_deref().unwrap_or(&styled);
     let doc = state.doc.borrow();
     let own = tree.get(el.id);
-    // shortcut: a pseudo-element that is not generated answers as its element;
-    // cascade one when a page asks for its style.
     let own_style = pseudo.is_none();
     if let Some(pe @ (PseudoElement::Selection | PseudoElement::Highlight(_))) = &pseudo {
         let sheets = state.sheets();
@@ -242,14 +331,17 @@ pub(super) fn style_of(
         return Some((of.map_or_else(none, |h| h.style(own.map_or(ComputedStyle::initial().color, |o| o.color))), false));
     }
     let mut computed = pseudo
-        .and_then(|p| tree.pseudo_style(el.id, p))
-        .or(own)
-        .cloned()
+        .map_or(own.cloned(), |p| {
+            let made = tree.pseudo_style(el.id, p.clone()).cloned();
+            let boxless = || state.shown.borrow().as_ref()?.boxless(state, el.id, p);
+            made.or_else(boxless).or_else(|| own.map(ComputedStyle::inherit_from))
+        })
         .unwrap_or_else(ComputedStyle::initial);
     // E107-M6: `min-width/height: auto` resolves to `auto` only on a
     // generated flex / grid item or a box with an `aspect-ratio`, else 0px.
     // E141-M2: a `display: contents` box in between is not there.
-    let parent = std::iter::successors(doc.parent(el.id), |&p| doc.parent(p))
+    let first = if own_style { doc.parent(el.id) } else { Some(el.id) };
+    let parent = std::iter::successors(first, |&p| doc.parent(p))
         .filter_map(|p| tree.get(p))
         .find(|p| p.display != Display::Contents);
     let item = parent.is_some_and(|p| {
@@ -257,7 +349,7 @@ pub(super) fn style_of(
     });
     // E108-M3: a float, an absolutely positioned box and a flex / grid item
     // are blockified (CSS Display §2.7).
-    if own_style && (item || computed.float != Float::None || matches!(computed.position, Position::Absolute | Position::Fixed)) {
+    if item || computed.float != Float::None || matches!(computed.position, Position::Absolute | Position::Fixed) {
         computed.display = match computed.display {
             Display::Inline
             | Display::InlineBlock

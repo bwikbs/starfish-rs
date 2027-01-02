@@ -95,6 +95,8 @@ pub struct Compound {
 /// `[name op value flag]`. `value` is `None` only for `Exists` (`[name]`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AttrSelector {
+    /// E231-M1: the name of its namespace, "*" for any.
+    pub ns: Option<String>,
     /// Lowercased (HTML attrs are ASCII-case-insensitive).
     pub name: String,
     pub op: AttrOp,
@@ -102,6 +104,20 @@ pub struct AttrSelector {
     pub value: Option<String>,
     /// The trailing `i`/`I` flag.
     pub case_insensitive: bool,
+}
+
+impl AttrSelector {
+    /// E231-M1: the attributes it may be about, as they are called in a document.
+    // shortcut: with a namespace, those whose prefix is the usual one; the DOM crate does not
+    // keep the namespaces that scripts give.
+    pub fn names(&self) -> Vec<String> {
+        const KNOWN: [(&str, &str); 2] =
+            [("http://www.w3.org/1999/xlink", "xlink"), ("http://www.w3.org/XML/1998/namespace", "xml")];
+        let Some(ns) = &self.ns else { return vec![self.name.clone()] };
+        let own = (ns == "*").then(|| self.name.clone());
+        let known = KNOWN.iter().filter(|(uri, _)| ns == "*" || ns == uri);
+        own.into_iter().chain(known.map(|(_, prefix)| format!("{prefix}:{}", self.name))).collect()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

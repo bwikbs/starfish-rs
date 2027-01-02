@@ -15,7 +15,7 @@
   const dispatch = EventTarget.prototype.dispatchEvent;
   const Element = g.Element;
   const mainDoc = g.document;
-  const styleProto = g.CSSStyleDeclaration ? g.CSSStyleDeclaration.prototype : {};
+  const styleProto = g.CSSStyleProperties ? g.CSSStyleProperties.prototype : {};
   const TOKEN = {};
   const expose = (name, v) => defineProperty(g, name, { value: v, writable: true, configurable: true });
   const invalidState = (msg) => new g.DOMException(msg, 'InvalidStateError');

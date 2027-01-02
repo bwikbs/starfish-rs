@@ -392,7 +392,7 @@ fn compound_is_position_dependent(c: &Compound) -> bool {
 /// match. Mirrors the `:not` recursion in `pseudo_is_position_dependent`.
 fn collect_attr_names(c: &Compound, names: &mut Vec<String>) {
     for a in &c.attrs {
-        names.push(a.name.clone());
+        names.extend(a.names());
     }
     for p in &c.pseudos {
         match p {
@@ -1266,28 +1266,22 @@ fn apply_rules(
     // outrank every author selector (normal declarations). Held in a local so
     // its declarations can be borrowed for the lifetime of the cascade. `!important`
     // inside the inline style is honored via `decl.important` + `origin_rank`.
-    let inline_sheet = doc
-        .get_attribute(element, "style")
-        .filter(|s| !s.trim().is_empty())
-        // E126-M2: closed by the end (an unclosed `url(` would take a `}` in).
-        .map(|s| starfish_css::parse_stylesheet(&format!("*{{{s}")));
-    if let Some(sheet) = &inline_sheet {
-        if let Some(rule) = sheet.rules.first() {
-            let from = source_order;
-            for decl in &rule.declarations {
-                matched.push(MatchedDecl {
-                    origin: Origin::Author,
-                    inline: true,
-                    layer: crate::UNLAYERED,
-                    specificity: Specificity { a: 0, b: 0, c: 0 },
-                    near: 0,
-                    rule: from,
-                    source_order,
-                    declaration: decl,
-                    context: 0,
-                });
-                source_order += 1;
-            }
+    let inline_style = doc.get_attribute(element, "style").map(starfish_css::parse_declarations);
+    if let Some(declarations) = &inline_style {
+        let from = source_order;
+        for decl in declarations {
+            matched.push(MatchedDecl {
+                origin: Origin::Author,
+                inline: true,
+                layer: crate::UNLAYERED,
+                specificity: Specificity { a: 0, b: 0, c: 0 },
+                near: 0,
+                rule: from,
+                source_order,
+                declaration: decl,
+                context: 0,
+            });
+            source_order += 1;
         }
     }
 
@@ -1689,6 +1683,7 @@ fn disables_appearance(matched: &[MatchedDecl], drop_down: impl Fn() -> bool) ->
 /// element, so it inherits from `element_style`. Returns `Some((style, text))`
 /// iff a box-generating `content` (a `Text`, including `""`) was resolved;
 /// `None` for no matching rule, no `content`, or `content:none/normal`.
+/// E231-M6: with `boxless`, just for no matching rule.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn cascade_pseudo(
     doc: &Document,
@@ -1704,6 +1699,7 @@ pub(crate) fn cascade_pseudo(
     around: Option<crate::container::Around>, // E204-M4
     counters: &mut crate::counters::CounterState,
     foreign: &[ForeignRule], // E136-M2
+    boxless: bool,
     // E53-M3: boxed return so the large `(ComputedStyle, String)` result lives on
     // the heap, not in the recursive caller's (`style_node`) stack frame.
 ) -> Option<Box<(ComputedStyle, String)>> {
@@ -1741,7 +1737,8 @@ pub(crate) fn cascade_pseudo(
     // E93-M3: `::before`/`::after` without a `content` declaration resolve to
     // `Content::Normal` → no box (and no counter / quote side effect), so skip
     // computing a style that would be dropped.
-    if matches!(side, PseudoElement::Before | PseudoElement::After)
+    if !boxless
+        && matches!(side, PseudoElement::Before | PseudoElement::After)
         && !matched.iter().any(|m| m.declaration.name == "content")
     {
         return None;
@@ -1965,7 +1962,7 @@ pub(crate) fn cascade_pseudo(
         // E35-M3: `::first-letter` likewise keeps a style-only rule; the styled
         // letter comes from the block's first text run, not `content`.
         Content::None | Content::Normal
-            if !matches!(side, PseudoElement::Before | PseudoElement::After) =>
+            if boxless || !matches!(side, PseudoElement::Before | PseudoElement::After) =>
         {
             Some(Box::new((style, String::new())))
         }

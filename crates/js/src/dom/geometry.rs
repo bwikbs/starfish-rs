@@ -177,11 +177,17 @@ fn this_node(this: &JsValue) -> JsResult<NodeHandle> {
     NodeHandle::from_this(this)
 }
 
-/// E108-M3: what layout made of `id`, for `getComputedStyle`: `None` without
-/// a box.
-pub(crate) fn used_box(ctx: &mut Context, id: NodeId) -> JsResult<Option<starfish_style::serialize::Used>> {
+/// E108-M3: what layout made of `id` (E231-M5: or its `pseudo`), for `getComputedStyle`:
+/// `None` without a box.
+pub(crate) fn used_box(ctx: &mut Context, id: NodeId, pseudo: Option<PseudoElement>) -> JsResult<Option<starfish_style::serialize::Used>> {
+    fn find<'a>(b: &'a LayoutBox, of: &BoxStyleRef) -> Option<&'a LayoutBox> {
+        (b.style == *of && !matches!(b.kind(), BoxKind::LineBox)).then_some(b).or_else(|| b.children().iter().find_map(|c| find(c, of)))
+    }
     with_layout(ctx, |root| {
-        let b = box_for(root, id)?;
+        let b = match pseudo {
+            Some(side) => find(root.root, &BoxStyleRef::Generated { origin: id, side })?,
+            None => box_for(root, id)?,
+        };
         let d = b.dimensions();
         let edges = |e: &starfish_layout::EdgeSizes| [e.top, e.right, e.bottom, e.left];
         Some(starfish_style::serialize::Used {

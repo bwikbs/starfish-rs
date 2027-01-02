@@ -7,7 +7,7 @@
 // shortcut: an animated page a script measures is laid out again for each
 // time of the clock, where the change of a style is not a paint-only one.
 
-use std::cell::Ref;
+use std::cell::{Ref, RefCell};
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -15,6 +15,8 @@ use starfish_dom::{Document, NodeId};
 use starfish_layout::snap::Snapper;
 use starfish_layout::{damaged_node, relayout, LayoutBox, LayoutDamage, Rect};
 use starfish_style::container::Containers;
+use starfish_css::PseudoElement;
+use starfish_style::ComputedStyle;
 use starfish_style::{apply_overrides, restyle_interaction, Changes, Restyled}; // E139-M2, M10
 use starfish_style::{prepare_restyle, restyle_mutation, style_tree_containers, RestyleDamage, StyledTree};
 
@@ -42,9 +44,24 @@ pub(crate) struct Shown {
     unsnapped: bool,
     /// E225-M1: how far the window was scrolled for the styles.
     scroll: (f32, f32),
+    /// E231-M6: what `boxless` gave last.
+    boxless: RefCell<Option<Boxless>>,
 }
 
+type Boxless = ((u64, NodeId, PseudoElement), Option<ComputedStyle>);
+
 impl Shown {
+    /// E231-M6: the style of a pseudo-element of `node` that has no box; `None`: no rule is for it.
+    pub fn boxless(&self, state: &DomState, node: NodeId, pe: PseudoElement) -> Option<ComputedStyle> {
+        let key = (self.version, node, pe);
+        let mut kept = self.boxless.borrow_mut();
+        if kept.as_ref().is_none_or(|k| k.0 != key) {
+            let style = starfish_style::boxless_pseudo(&self.doc, &self.sheets, state.viewport.get(), &self.styled, node, &key.2);
+            *kept = Some((key, style));
+        }
+        kept.as_ref().expect("filled above").1.clone()
+    }
+
     /// The scroll offsets changed, which boxes do not depend on, nor mostly styles.
     pub fn scrolled(&mut self, from: u64, to: u64) {
         if self.version == from && !self.styled.asks_scroll() {
@@ -105,6 +122,7 @@ impl Shown {
 
     /// E139-M10: styles are others now than `was`.
     fn changed(&mut self, was: Vec<Restyled>) {
+        self.boxless.take();
         if self.root.is_some() && !was.is_empty() {
             self.stale.get_or_insert_with(Default::default).2.extend(was);
         }
@@ -340,6 +358,7 @@ impl DomState {
                     pinned: None,
                     unsnapped: true,
                     scroll,
+                    boxless: Default::default(),
                 };
                 if s.styled.has_containers() {
                     starfish_layout::want_fonts(&doc, &s.styled, &**self.measurer.borrow());

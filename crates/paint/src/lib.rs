@@ -123,6 +123,7 @@ fn collect_author_sheets(
     let mut sheets = Vec::new();
     let csp = &Csp::of(doc.csp()); // E102-M5
     let imports = &guarded(doc, base, loader, "style-src"); // E145-M3
+    let mut preferred = None; // E231-M3
     let mut stack = vec![doc.root()];
     // DFS; children are pushed reversed so we visit them in document order.
     while let Some(id) = stack.pop() {
@@ -146,7 +147,7 @@ fn collect_author_sheets(
                 if let Some((_, now)) = doc.cssom().rewritten.get(&id).filter(|(s, _)| *s == text) {
                     css = now.to_string();
                 }
-                if doc.cssom().disabled.contains(&id) {
+                if !doc.sheet_applies(id, &mut preferred) {
                     continue;
                 }
                 let sheet = starfish_css::parse_stylesheet(&css);
@@ -157,8 +158,7 @@ fn collect_author_sheets(
             Some("noscript") if cfg!(not(feature = "js")) => {
                 sheets.insert(0, starfish_css::parse_stylesheet("noscript { display: inline }"));
             }
-            Some("link") if doc.cssom().disabled.contains(&id) => {}
-            Some("link") if links_sheet(doc, id) => {
+            Some("link") if links_sheet(doc, id) && doc.sheet_applies(id, &mut preferred) => {
                 let href = doc.get_attribute(id, "href").unwrap_or("");
                 let rewritten = doc.cssom().rewritten.get(&id).filter(|(s, _)| s == href);
                 if let Some((_, css)) = rewritten {
@@ -219,7 +219,7 @@ fn shadow_sheets(
         let link = doc.tag_name(id) == Some("link");
         let nonce = doc.get_attribute(id, "nonce");
         let sheet = match now {
-            _ if doc.cssom().disabled.contains(&id) => None,
+            _ if !doc.sheet_applies(id, &mut None) => None,
             _ if !link && !csp.allows_inline("style-src", nonce, Some(&source), true) => None,
             Some(css) => Some((css, link.then(|| base.join(&source).ok()).flatten().unwrap_or_else(|| base.clone()))),
             None if link => load_link_text(doc, id, base, loader, csp),
@@ -315,6 +315,12 @@ fn client_of(doc: &Document, url: &Url) -> Client {
     Client::of(own.as_ref().unwrap_or(url), &Csp::of(doc.csp()), doc.in_secure())
 }
 
+/// E231-M8: the URL of `doc`, when it is in quirks mode.
+fn quirks_of(doc: &Document, base: &Url) -> Option<Url> {
+    let own = || doc.own_url().and_then(|u| Url::parse(u).ok()).unwrap_or_else(|| base.clone());
+    (doc.mode() == starfish_dom::DocumentMode::Quirks).then(own)
+}
+
 /// E145-M3: a loader that gives a document only what it may load as `directive`, for
 /// code that knows no element. (An image says by its key how it is asked for.)
 struct Guarded<'a> {
@@ -322,6 +328,7 @@ struct Guarded<'a> {
     client: Client,
     csp: Csp,
     directive: &'static str,
+    quirks: Option<Url>, // E231-M8
 }
 
 /// E145-M3: `loader` for what `doc` loads as `directive`.
@@ -332,7 +339,7 @@ fn guarded<'a>(
     directive: &'static str,
 ) -> Guarded<'a> {
     let (client, csp) = (client_of(doc, base), Csp::of(doc.csp()));
-    Guarded { loader, client, csp, directive }
+    Guarded { loader, client, csp, directive, quirks: quirks_of(doc, base) }
 }
 
 impl Guarded<'_> {
@@ -486,7 +493,7 @@ fn push_with_imports(
 
 /// The text of an imported sheet, and the URL it came from.
 fn import_text(url: Url, loader: &Guarded, encoding: &str) -> Option<(String, Url)> {
-    let res = loader.fetch(&url).ok().filter(|r| !r.blocked_by_nosniff(false))?;
+    let res = loader.fetch(&url).ok().filter(|r| !r.refused_as_sheet(&url, loader.quirks.as_ref()))?;
     let css = starfish_net::decode_subresource(&res.bytes, res.content_type.as_deref(), encoding); // E98-M2
     Some((css, res.final_url.unwrap_or(url)))
 }
@@ -530,7 +537,7 @@ fn load_link_text(
         ..Load::plain(&client, csp, "style-src", &url)
     };
     let (res, _) = starfish_net::fetch::load(loader, &ask).ok()?; // refused or missing → skip
-    if res.blocked_by_nosniff(false) {
+    if res.refused_as_sheet(&url, quirks_of(doc, base).as_ref()) {
         return None;
     }
     let fallback = doc.get_attribute(id, "charset").unwrap_or(doc.encoding());

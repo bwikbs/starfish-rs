@@ -5,7 +5,7 @@ fn space(c: char) -> bool {
     c == '\u{feff}' || (c.is_whitespace() && c != '\u{85}')
 }
 
-/// `text` without comments and with one space for each run of them.
+/// `text` without comments and with one space for each run of them, but in strings.
 pub(super) fn strip(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let (mut rest, mut gap) = (text, false);
@@ -14,15 +14,24 @@ pub(super) fn strip(text: &str) -> String {
             rest = comment.find("*/").map_or("", |end| &comment[end + 2..]);
             continue;
         }
+        let mut len = c.len_utf8();
         if space(c) {
             gap = !out.is_empty();
         } else {
             if std::mem::take(&mut gap) {
                 out.push(' ');
             }
-            out.push(c);
+            if matches!(c, '"' | '\'') {
+                let end = rest[1..].char_indices().scan(false, |escaped, (i, n)| {
+                    let open = *escaped || n != c && n != '\n';
+                    *escaped = n == '\\' && !*escaped;
+                    open.then_some(i + n.len_utf8())
+                });
+                len = (1 + end.last().unwrap_or(0) + 1).min(rest.len());
+            }
+            out.push_str(&rest[..len]);
         }
-        rest = &rest[c.len_utf8()..];
+        rest = &rest[len..];
     }
     out
 }
@@ -86,42 +95,6 @@ pub(super) fn rules(css: &str) -> Vec<(String, Option<&str>)> {
     out
 }
 
-/// `div>p,a` → `div > p, a`, as browsers keep selector text.
-pub(super) fn selector(text: &str) -> String {
-    let mut out = String::with_capacity(text.len() + 8);
-    let (mut depth, mut quote) = (0, None);
-    for c in strip(text).chars() {
-        if quote.is_some() {
-            out.push(c);
-            quote = quote.filter(|q| *q != c);
-            continue;
-        }
-        match c {
-            '"' | '\'' => quote = Some(c),
-            '(' | '[' => depth += 1,
-            ')' | ']' => {
-                depth -= 1;
-                let end = out.trim_end().len();
-                out.truncate(end + usize::from(out[..end].ends_with('\\') && end < out.len()));
-            }
-            '>' | '+' | '~' if depth == 0 && !out.ends_with('\\') => {
-                out.truncate(out.trim_end().len());
-                out.extend([' ', c, ' ']);
-                continue;
-            }
-            ',' if depth == 0 => {
-                out.truncate(out.trim_end().len());
-                out.push_str(", ");
-                continue;
-            }
-            ' ' if out.ends_with([' ', '(']) && !out.ends_with("\\(") => continue,
-            _ => {}
-        }
-        out.push(c);
-    }
-    out.trim().to_string()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -140,8 +113,7 @@ mod tests {
         assert_eq!(got, want.map(|(p, b)| (p.to_string(), b)));
         assert_eq!(rules("a { b: '\\"), [("a".to_string(), Some(" b: '\\"))]);
         assert_eq!(rules("a { /* x"), [("a".to_string(), Some(" /* x"))]);
-        assert_eq!(selector(" a>b , c+d:is(e>f) [g='h > i'] j\\+k"), "a > b, c + d:is(e>f) [g='h > i'] j\\+k");
-        assert_eq!(selector("::part(  a  b ), ::part( c\\  ) :is(d)"), "::part(a b), ::part(c\\ ) :is(d)");
+        assert_eq!(strip("a  'b  /*\\'  c'  \"d"), "a 'b  /*\\'  c' \"d");
         assert_eq!(strip("\u{feff} a/**/b /* */ c\t\n/* d"), "ab c");
     }
 }

@@ -20,6 +20,9 @@ use crate::tokenizer::{Token, Tokenizer};
 use std::collections::HashMap;
 use std::rc::Rc;
 
+mod text;
+pub use text::{escape_ident, media_text, quoted_string, selector_text}; // E231-M1
+
 thread_local!(static HOST_CONTEXT_SEEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
 
 /// E229-M2: whether a `:host-context()` was parsed yet, for a page of this thread: then a
@@ -1153,8 +1156,7 @@ impl<'a> Parser<'a> {
 
         // Parse the block: declarations + nested rules (E28-M1) + nested @media
         // (E28-M3).
-        let block = self.parse_nested_block();
-        let declarations = block.decls;
+        let mut block = self.parse_nested_block();
 
         let text = &self.css[self.toks[prelude_start].start..self.toks[prelude_end].start];
         // shortcut: no namespaces in a `@scope`, as in nested rules; keep them when a page
@@ -1167,26 +1169,31 @@ impl<'a> Parser<'a> {
             .filter(|s| !s.is_empty())
             .map(|list| self.subjects_in_default_namespace(list))
         else {
-            return hidden_scrollbar_rule(text, &declarations).into_iter().collect();
+            let declarations = match block.first() {
+                Some(Item::Declarations(list)) => &list[..],
+                _ => &[],
+            };
+            return hidden_scrollbar_rule(text, declarations).into_iter().collect();
         };
 
         let mut rules = Vec::new();
-        if block.nested.is_empty() && block.at.is_empty() {
-            // Fast path (no nesting): identical to the pre-E28 single rule,
-            // including an empty declaration block.
+        if let [] | [Item::Declarations(_)] = &block[..] {
+            // Fast path: no nesting.
+            let declarations = match block.pop() {
+                Some(Item::Declarations(list)) => list,
+                _ => Vec::new(),
+            };
             rules.push(at.rule_of(selectors, declarations));
         } else {
-            if !declarations.is_empty() {
-                rules.push(at.rule_of(selectors, declarations));
-            }
             let parent_text = match &at.scope {
                 Some(_) => scoped_selector(text),
                 None => text.trim().to_string(),
             };
             let first = out.len();
-            flatten_nested(&parent_text, &block.nested, &mut rules, at, out, &self.owner);
-            for (around, inner) in &block.at {
-                flatten_at(&parent_text, around, inner, at, out, &self.owner);
+            flatten(&parent_text, &selectors, block, at, &mut rules, out, &self.owner);
+            // (The caller has those it is given before those in `out`.)
+            if out.len() > first {
+                out.extend(at.block(&mut rules));
             }
             for n in &out[first..] {
                 if let Nested::Layer(b) = n {
@@ -1260,7 +1267,8 @@ impl<'a> Parser<'a> {
                 // current scope root. Outside `@scope` it matches the document
                 // root (same as `:scope`), which is the closest non-nesting
                 // approximation we support.
-                Token::Delim('&') => b.push_pseudo(PseudoClass::Scope),
+                // E231-M6: (without a specificity)
+                Token::Delim('&') => b.push_pseudo(PseudoClass::Where(parse_selectors_str(":scope").expect("valid"))),
                 Token::Delim('.') => {
                     // `.` then ident → class
                     if let Some(Token::Ident(name)) = self.toks.get(i + 1).map(|s| &s.tok) {
@@ -1496,8 +1504,14 @@ impl<'a> Parser<'a> {
     /// Parse an attribute selector body — the tokens strictly between `[` and
     /// `]`, i.e. `[lo, hi)`. Returns `None` on any malformed input.
     fn parse_attr(&self, lo: usize, hi: usize) -> Option<AttrSelector> {
+        // E231-M1: its namespace.
+        let lo = (lo..hi).find(|&k| self.toks[k].tok != Token::Whitespace)?;
+        let (ns, len) = match self.namespace_prefix(lo, hi) {
+            Some((ns, len)) => (Some(ns?).filter(|ns| !ns.is_empty()), len),
+            None => (None, 0),
+        };
         // Significant (non-whitespace) tokens in order.
-        let toks: Vec<&Token> = (lo..hi)
+        let toks: Vec<&Token> = (lo + len..hi)
             .map(|k| &self.toks[k].tok)
             .filter(|t| !matches!(t, Token::Whitespace))
             .collect();
@@ -1514,6 +1528,7 @@ impl<'a> Parser<'a> {
         let Some(op_first) = op_tok else {
             // `[name]` → Exists.
             return Some(AttrSelector {
+                ns,
                 name,
                 op: AttrOp::Exists,
                 value: None,
@@ -1567,6 +1582,7 @@ impl<'a> Parser<'a> {
         };
 
         Some(AttrSelector {
+            ns,
             name,
             op,
             value: Some(value),
@@ -1886,9 +1902,9 @@ impl<'a> Parser<'a> {
     /// Cursor must be on `{`. Parses the block as declarations + nested rules
     /// (E28-M1) + nested `@media` blocks (E28-M3), leaving the cursor just after
     /// the matching `}`.
-    fn parse_nested_block(&mut self) -> RawBlock {
+    fn parse_nested_block(&mut self) -> Vec<Item> {
         self.bump(); // `{`
-        let mut block = RawBlock::default();
+        let mut block = Vec::new();
         loop {
             self.skip_whitespace();
             match self.peek() {
@@ -1908,7 +1924,7 @@ impl<'a> Parser<'a> {
                 {
                     if let Some(around) = self.parse_around() {
                         let inner = self.parse_nested_block();
-                        block.at.push((around, inner));
+                        block.push(Item::At(around, inner));
                     }
                 }
                 // Other nested at-rules are skipped (deferred).
@@ -1927,11 +1943,15 @@ impl<'a> Parser<'a> {
                     // E121-M3: a rule with no selector is invalid.
                     let inner = self.parse_nested_block(); // consumes `{ … }`
                     if !prelude.is_empty() {
-                        block.nested.push((prelude, inner));
+                        block.push(Item::Rule(prelude, inner));
                     }
                 }
                 _ => {
-                    block.decls.extend(self.parse_declaration());
+                    let Some(d) = self.parse_declaration() else { continue };
+                    match block.last_mut() {
+                        Some(Item::Declarations(list)) => list.push(d),
+                        _ => block.push(Item::Declarations(vec![d])),
+                    }
                 }
             }
         }
@@ -2513,13 +2533,12 @@ pub fn parse_media_query(s: &str) -> MediaQuery {
 /// Parse a `@media` prelude token slice into a [`MediaQuery`]. NEVER panics:
 /// malformed input yields empty conditions (never match) or `Unknown` features.
 /// Splits on top-level `Comma` into conditions (OR).
-/// The block of a rule before flattening (E28): its declarations, the rules in it
-/// with their raw prelude text, and the at-rules (E28-M3).
-#[derive(Default)]
-struct RawBlock {
-    decls: Vec<Declaration>,
-    nested: Vec<(String, RawBlock)>,
-    at: Vec<(Around, RawBlock)>,
+/// What the block of a rule has before flattening (E28): declarations, a rule with its raw
+/// prelude text, or an at-rule (E28-M3).
+enum Item {
+    Declarations(Vec<Declaration>),
+    Rule(String, Vec<Item>),
+    At(Around, Vec<Item>),
 }
 
 /// E151-M21: what one conditional at-rule says of its block.
@@ -2651,49 +2670,46 @@ pub fn register_layer(order: &mut Vec<String>, name: &str) {
     }
 }
 
-/// Flatten nested rules under `parent` (a selector-list text) into top-level
-/// `Rule`s (E28). Recurses depth-first so deeper nesting composes against the
-/// already-composed ancestor selector.
-fn flatten_nested(
-    parent: &str,
-    nested: &[(String, RawBlock)],
-    out: &mut Vec<Rule>,
-    at: &Place,
-    blocks: &mut Vec<Nested>,
-    owner: &Owner,
-) {
-    for (prelude, block) in nested {
-        let sel_text = match parent {
-            SCOPED => scoped_selector(prelude),
-            _ => compose_selector(parent, prelude),
-        };
-        if parse_selectors_str(&sel_text).is_none_or(|s| s.is_empty()) {
-            continue;
-        }
-        out.extend(at.rule(&sel_text, block.decls.clone()));
-        flatten_nested(&sel_text, &block.nested, out, at, blocks, owner);
-        for (around, inner) in &block.at {
-            flatten_at(&sel_text, around, inner, at, blocks, owner);
-        }
-    }
+/// E231-M6: the declarations of a `style` attribute, or another text with just them: rules
+/// between them do not count.
+pub fn parse_declarations(text: &str) -> Vec<Declaration> {
+    let css = format!("{{{text}");
+    let items = selector_parser(&css).parse_nested_block();
+    items.into_iter().flat_map(|i| if let Item::Declarations(list) = i { list } else { Vec::new() }).collect()
 }
 
-/// Flatten an at-rule in the rule `parent`, which is `at` what is around it, into the
-/// blocks it stands for (E28-M3).
-fn flatten_at(parent: &str, around: &Around, block: &RawBlock, at: &Place, out: &mut Vec<Nested>, owner: &Owner) {
-    let mut at = at.clone();
-    if at.push(around.clone(), Some(parent), owner).is_none() {
-        return;
+/// Flatten what is in a rule into top-level `Rule`s (E28), in source order (E231-M6): `rules`
+/// has the last ones, `out` the blocks before them. `parent` is its selector list as text, for
+/// those of the rules in it, and `own` the same for the declarations.
+fn flatten(parent: &str, own: &[Selector], items: Vec<Item>, at: &Place, rules: &mut Vec<Rule>, out: &mut Vec<Nested>, owner: &Owner) {
+    for item in items {
+        match item {
+            Item::Declarations(d) => rules.push(at.rule_of(own.to_vec(), d)),
+            Item::Rule(prelude, items) => {
+                let text = match parent {
+                    SCOPED => scoped_selector(&prelude),
+                    _ => compose_selector(parent, &prelude),
+                };
+                if let Some(own) = parse_selectors_str(&text).filter(|s| !s.is_empty()) {
+                    flatten(&text, &own, items, at, rules, out, owner);
+                }
+            }
+            // E28-M3
+            Item::At(around, items) => {
+                let mut inner = at.clone();
+                let scope = matches!(around, Around::Scope(..));
+                if inner.push(around, Some(parent), owner).is_none() {
+                    continue;
+                }
+                out.extend(at.block(rules));
+                let scoped = scope.then(|| parse_selectors_str(SCOPED).expect("valid"));
+                let (parent, own) = scoped.as_ref().map_or((parent, own), |s| (SCOPED, &s[..]));
+                let mut last = Vec::new();
+                flatten(parent, own, items, &inner, &mut last, out, owner);
+                out.extend(inner.block(&mut last));
+            }
+        }
     }
-    let parent = if matches!(around, Around::Scope(..)) { SCOPED } else { parent };
-    let mut rules = Vec::from_iter(at.rule(parent, block.decls.clone()));
-    let mut deeper = Vec::new();
-    flatten_nested(parent, &block.nested, &mut rules, &at, &mut deeper, owner);
-    for (around, inner) in &block.at {
-        flatten_at(parent, around, inner, &at, &mut deeper, owner);
-    }
-    out.extend(at.block(&mut rules));
-    out.append(&mut deeper);
 }
 
 /// E205-M1: where a `@scope` with this prelude begins and ends, as text; `None`: it is

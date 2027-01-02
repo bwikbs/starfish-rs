@@ -147,6 +147,12 @@ fn source(state: &DomState, id: NodeId) -> Option<String> {
             }
             doc.get_attribute(id, "href").map(str::to_string)
         }
+        // E231-M6: it loads nothing itself, but says that it is there.
+        // shortcut: not again when its text changes; do that when a page waits for it.
+        "style" => {
+            let css = doc.get_attribute(id, "type").is_none_or(|t| t.is_empty() || t.eq_ignore_ascii_case("text/css"));
+            (css && super::script::connected(&doc, id)).then(String::new)
+        }
         _ => None,
     }
 }
@@ -203,7 +209,7 @@ fn loading(doc: &Document, roots: &[NodeId]) -> Vec<NodeId> {
     let mut found = Vec::new();
     let mut stack: Vec<NodeId> = roots.iter().rev().copied().collect();
     while let Some(n) = stack.pop() {
-        if doc.is_image(n) || matches!(doc.tag_name(n), Some("link" | "embed" | "object")) || hooked(doc, n) {
+        if doc.is_image(n) || matches!(doc.tag_name(n), Some("link" | "style" | "embed" | "object")) || hooked(doc, n) {
             found.push(n);
         }
         stack.extend(doc.children(n).into_iter().rev());
@@ -249,14 +255,30 @@ pub(crate) fn scan(ctx: &mut Context) {
 /// `added` were put into the tree by a DOM or a markup insertion API.
 pub(crate) fn inserted(ctx: &mut Context, added: &[NodeId]) {
     crate::frames::inserted(ctx, added); // E143-M6
-    let found = with(ctx, |s| loading(&s.doc.borrow(), added));
-    for id in found.unwrap_or_default() {
-        start(ctx, id, false, true);
+    let found = with(ctx, |s| {
+        s.doc.borrow_mut().prefer_sheet(added); // E231-M3
+        let doc = s.doc.borrow();
+        loading(&doc, added).into_iter().map(|id| (id, doc.tag_name(id) == Some("style"))).collect::<Vec<_>>()
+    });
+    for (id, again) in found.unwrap_or_default() {
+        start(ctx, id, again, true);
     }
 }
 
 /// An attribute of `id` was set or removed.
 pub(crate) fn attribute_set(ctx: &mut Context, id: NodeId, name: &str) {
+    if name == "disabled" {
+        // E231-M3: a `<link>` is "explicitly enabled" when it loses the attribute.
+        with(ctx, |s| {
+            let mut doc = s.doc.borrow_mut();
+            if doc.tag_name(id) == Some("link") && doc.get_attribute(id, name).is_none() {
+                let mut cssom = doc.cssom().clone();
+                cssom.disabled.remove(&id);
+                cssom.enabled.insert(id);
+                doc.set_cssom(cssom);
+            }
+        });
+    }
     let tag = with(ctx, |s| match (s.doc.borrow().tag_name(id), name) {
         (Some("img" | "input"), "src") => Some(true), // also the same one again
         (Some("input"), "type") => Some(false), // E143-M1
@@ -299,6 +321,10 @@ fn wanted(ctx: &Context, id: NodeId, turn: u32) -> Option<Wanted> {
             source.and_then(|src| s.document_base().join(src).ok())
         };
         let doc = s.doc.borrow();
+        // E231-M8: a sheet that was taken out meanwhile.
+        if super::sheets::is_sheet(&doc, id) && !super::script::connected(&doc, id) {
+            return None;
+        }
         let embedded = matches!(doc.tag_name(id), Some("embed" | "object"));
         let image = doc.is_image(id) || embedded;
         // E152-M3: what is preloaded falls under what it is loaded for, and is there then.
@@ -323,6 +349,22 @@ fn wanted(ctx: &Context, id: NodeId, turn: u32) -> Option<Wanted> {
     found.flatten()
 }
 
+/// E231-M8: whether one of the sheets that the sheet `css` of element `id` imports is not there.
+// shortcut: not those that these import; look further when a page waits for one.
+fn import_fails(ctx: &mut Context, id: NodeId, css: &[u8], base: &Url) -> bool {
+    let css = String::from_utf8_lossy(css);
+    if !css.to_ascii_lowercase().contains("@import") {
+        return false;
+    }
+    starfish_css::parse_stylesheet(&css).imports.iter().any(|import| {
+        let Ok(url) = base.join(import.url.trim()) else { return true };
+        match super::csp::load(ctx, Some(id), &Default::default(), ("style-src", &url), false) {
+            Ok((res, _)) => with(ctx, |s| super::sheets::refused(&s.doc.borrow(), &url, &res)) == Some(true),
+            Err(_) => true,
+        }
+    })
+}
+
 /// Run the oldest queued load and fire its event. `false`: nothing queued.
 /// (E162-M2: the oldest that is there; `waited` as for `script::run_next`.)
 fn run_next(ctx: &mut Context, waited: Option<bool>) -> bool {
@@ -339,6 +381,15 @@ fn run_next(ctx: &mut Context, waited: Option<bool>) -> bool {
     let Some(Wanted { image, sheet, url, directive, asks }) = wanted(ctx, id, turn) else {
         return true;
     };
+    let text = with(ctx, |s| {
+        let doc = s.doc.borrow();
+        (doc.tag_name(id) == Some("style")).then(|| (super::sheets::source_of(&doc, id), s.document_base()))
+    });
+    if let Some((css, base)) = text.flatten() {
+        let ok = !import_fails(ctx, id, css.as_bytes(), &base);
+        super::script::fire(ctx, id, if ok { "load" } else { "error" });
+        return true;
+    }
     // E147-M5: a module goes into the module map.
     let modules = with(ctx, |s| {
         let pending = s.resources.pending.borrow();
@@ -354,7 +405,9 @@ fn run_next(ctx: &mut Context, waited: Option<bool>) -> bool {
     let asked = url.clone().filter(|_| image);
     let got = url.and_then(|url| {
         let (res, _) = super::csp::load(ctx, Some(id), &asks, (directive, &url), true).ok()?;
-        Some((url, res)).filter(|(_, r)| !(sheet && r.blocked_by_nosniff(false)))
+        let refused = sheet && with(ctx, |s| super::sheets::refused(&s.doc.borrow(), &url, &res)) == Some(true);
+        let refused = refused || sheet && import_fails(ctx, id, &res.bytes, res.final_url.as_ref().unwrap_or(&url));
+        (!refused).then_some((url, res))
     });
     let ok = match got {
         Some((url, res)) => match (image, SIZER.get()) {

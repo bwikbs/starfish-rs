@@ -144,6 +144,9 @@ pub(crate) struct FrameState {
     /// Loads run since the last [`reset_budget`] (counted in the top realm).
     #[unsafe_ignore_trace]
     loads: Cell<u32>,
+    /// E231-M5: the parent's document and viewport [`fit`] last saw.
+    #[unsafe_ignore_trace]
+    fitted: Cell<Option<(u64, u32, u32)>>,
     /// E143-M11: the loads (a hash) of each child frame that is in such a row, and
     /// how often each was made.
     #[unsafe_ignore_trace]
@@ -506,9 +509,19 @@ fn resize(ctx: &mut Context, parent: &Realm, element: NodeId, realm: &Realm) {
 }
 
 /// E207-M4: a script asks for sizes in this document: if it is a frame without one, that
-/// may be shown by now. (Others are [`resize`]d before the next frame.)
+/// may be shown by now. E231-M5: and another has the size it has when its parent changed.
+/// (Scripts hear of it before the next frame, see [`resize`].)
 pub(crate) fn fit(ctx: &mut Context) {
-    if !dom::view::is_sizeless(ctx) {
+    let Some((parent, _)) = embedder(ctx) else { return };
+    let old = enter(ctx, parent);
+    fit(ctx);
+    let now = host(ctx.realm(), |_, ds| {
+        let vp = ds.viewport.get();
+        (ds.doc.borrow().mutation_version(), vp.width.to_bits(), vp.height.to_bits())
+    });
+    leave(ctx, old);
+    let seen = host(ctx.realm(), |fs, _| fs.fitted.replace(now)).flatten();
+    if seen == now && !dom::view::is_sizeless(ctx) {
         return; // the common case
     }
     let Some((parent, element)) = embedder(ctx) else { return };
@@ -773,6 +786,7 @@ fn create(
         kept: Default::default(),
         iframes: Default::default(),
         loads: Cell::new(0),
+        fitted: Cell::default(),
         again: Default::default(),
         clean: Default::default(),
         views: Default::default(),
@@ -1008,6 +1022,17 @@ pub(crate) fn embedder_of_origin(ctx: &Context) -> Option<(Realm, NodeId)> {
     embedder(ctx).filter(|(realm, _)| origin_in(realm.clone()) == own_origin(ctx))
 }
 
+/// E231-M5: whether `realm` is of a frame in a `display: none`.
+pub(crate) fn unrendered(realm: &Realm) -> bool {
+    let Some((parent, element)) = place_of(realm) else { return false };
+    let hidden = host(&parent, |_, ds| {
+        let (styled, doc) = (ds.animated(), ds.doc.borrow());
+        std::iter::successors(Some(element), |&n| doc.flat_parent(n))
+            .any(|n| styled.get(n).is_some_and(|s| s.display == starfish_style::Display::None))
+    });
+    hidden == Some(true) || unrendered(&parent)
+}
+
 /// This frame's parent realm and `<iframe>` element.
 fn embedder(ctx: &Context) -> Option<(Realm, NodeId)> {
     host(ctx.realm(), |fs, _| fs.parent.clone().zip(fs.element)).flatten()
@@ -1140,6 +1165,7 @@ pub(crate) fn install(ctx: &mut Context) {
             kept: Default::default(),
             iframes: Default::default(),
             loads: Cell::new(0),
+            fitted: Cell::default(),
             again: Default::default(),
             clean: Default::default(),
             views: Default::default(),

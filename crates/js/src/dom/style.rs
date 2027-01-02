@@ -117,7 +117,7 @@ pub(crate) const STYLE_PROPS: &[&str] = &[
     "scroll-padding-inline", "scroll-padding-inline-end", "scroll-padding-inline-start",
     "scroll-padding-left", "scroll-padding-right", "scroll-padding-top", "scroll-snap-align",
     "scroll-snap-stop", "scroll-snap-type", "scrollbar-color", "scrollbar-gutter",
-    "scrollbar-width", "shape-margin", "shape-outside", "shape-rendering", "size", "speak",
+    "scrollbar-width", "shape-margin", "shape-outside", "shape-rendering", "speak",
     "stop-color", "stop-opacity", "stroke", "stroke-dasharray", "stroke-dashoffset",
     "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-opacity", "stroke-width",
     "tab-size", "table-layout", "text-align", "text-align-last", "text-anchor", "text-box",
@@ -196,6 +196,9 @@ fn normalize_value(prop: &str, raw: &str) -> Option<String> {
     let math = starfish_css::serialize_specified_math(raw)?;
     // E156-M6
     let math = if prop == "unicode-range" { math } else { starfish_css::tidy_specified(prop, &math) };
+    // E231-M4: a `url()` has its quotes.
+    let quoted = matches!(prop, "background-image" | "content" | "list-style-image" | "src") && !lower.contains("image-set(");
+    let math = if quoted { starfish_css::absolute_urls(&math, |u| Some(u.to_string())) } else { math };
     let raw = math.as_str();
     let lower = raw.to_ascii_lowercase();
     // E110-M5: a math function must have the property's type.
@@ -429,36 +432,57 @@ fn shadow_order(raw: &str) -> String {
 /// Parse the inline `style` text into declarations via the css declaration
 /// parser (the `*{…}` trick), keeping source order. E107-M6: a later
 /// declaration of a property replaces the earlier one; invalid values drop.
-/// E152-M4: `font`: they are the descriptors of an `@font-face`.
-fn parse_decls(style: &str, font: bool) -> Vec<Decl> {
-    // E126-M2: closed by the end (an unclosed `url(` would take a `}` in).
-    let sheet = starfish_css::parse_stylesheet(&format!("*{{{style}"));
+fn parse_decls(style: &str, kind: Kind) -> Vec<Decl> {
     let mut out: Vec<Decl> = Vec::new();
-    for d in sheet.rules.into_iter().flat_map(|r| r.declarations) {
-        for (name, v) in longhands_of(d.name, d.value.raw, font).iter() {
-            out.retain(|(n, _, _)| n != name);
-            out.push((name.clone(), v.clone(), d.important));
+    for d in starfish_css::parse_declarations(style) {
+        for (name, v) in longhands_of(d.name, d.value.raw, kind).iter() {
+            put(&mut out, (name.clone(), v.clone(), d.important));
         }
     }
     out
 }
 
+/// E231-M4: whether `all` sets the property.
+fn of_all(name: &str) -> bool {
+    !name.starts_with("--") && !matches!(name, "direction" | "unicode-bidi")
+}
+
+/// E231-M4: whether `new` says what an `all` in `decls` says already.
+fn said_by_all(decls: &[Decl], new: &Decl) -> bool {
+    new.0 != "all" && of_all(&new.0) && decls.iter().any(|d| d.0 == "all" && (&d.1, d.2) == (&new.1, new.2))
+}
+
+/// E231-M4: `new` after `decls`, in place of what it overrides: one that is not important
+/// does not replace one that is.
+fn put(decls: &mut Vec<Decl>, new: Decl) {
+    if !new.2 && decls.iter().any(|d| d.2 && (d.0 == new.0 || d.0 == "all" && of_all(&new.0))) {
+        return;
+    }
+    let all = new.0 == "all";
+    decls.retain(|d| d.0 != new.0 && !(all && of_all(&d.0) && (new.2 || !d.2)));
+    if !said_by_all(decls, &new) {
+        decls.push(new);
+    }
+}
+
 type Longhands = std::rc::Rc<Vec<(String, String)>>;
 
 /// What `name: raw` is kept as; nothing when it is not valid.
-fn longhands_of(name: String, raw: String, font: bool) -> Longhands {
+fn longhands_of(name: String, raw: String, kind: Kind) -> Longhands {
     /// E171-M3: a script that sets the properties of a style one by one has all of it read
     /// each time.
     const KEPT: usize = 4096;
-    thread_local!(static KNOWN: RefCell<HashMap<(String, String, bool), Longhands>> = RefCell::default());
-    let key = (name, raw, font);
+    thread_local!(static KNOWN: RefCell<HashMap<(String, String, Kind), Longhands>> = RefCell::default());
+    let key = (name, raw, kind);
     if let Some(known) = KNOWN.with_borrow(|k| k.get(&key).cloned()) {
         return known;
     }
     let (name, raw, _) = &key;
     let value = match name.as_str() {
         "font-weight" | "font-stretch" | "font-style" | "font-variation-settings"
-        | "font-feature-settings" if font => starfish_css::font_descriptor(name, raw),
+        | "font-feature-settings" if kind == Kind::Font => starfish_css::font_descriptor(name, raw),
+        "size" | "page-orientation" if kind == Kind::Page => page_descriptor(name, raw),
+        name if !kind.takes(name) => None,
         name => normalize_value(name, raw),
     };
     let items = value.map_or(Vec::new(), |v| {
@@ -495,7 +519,7 @@ fn serialize_decls(decls: &[Decl]) -> String {
         let mut written = (n.clone(), v.clone());
         for sh in shorthands::of(n) {
             let Some(at) = shorthand_at(decls, sh, Some(*imp)) else { continue };
-            if at.iter().any(|&j| done[j]) {
+            if at.iter().any(|&j| done[j]) || parted(decls, &at) {
                 continue;
             }
             if let Some(text) = shorthands::specified(sh, &|l| get_decl(decls, l)).filter(|t| !t.is_empty()) {
@@ -504,10 +528,45 @@ fn serialize_decls(decls: &[Decl]) -> String {
                 break;
             }
         }
-        let (n, v) = written;
+        let (mut n, v) = written;
+        if n.starts_with("--") {
+            n = starfish_css::escape_ident(&n); // E231-M4
+        }
         out.push(if *imp { format!("{n}: {v} !important;") } else { format!("{n}: {v};") });
     }
     out.join(" ")
+}
+
+/// E231-M4: whether the longhands at `at` have one between them that is of the same side by
+/// another name (`margin-top` and `margin-block-start`): a shorthand would change their order.
+fn parted(decls: &[Decl], at: &[usize]) -> bool {
+    let (Some(first), Some(last)) = (at.iter().min(), at.iter().max()) else { return false };
+    (*first..*last).filter(|j| !at.contains(j)).any(|j| {
+        side_group(&decls[j].0).is_some_and(|(group, kind)| {
+            at.iter().any(|&k| side_group(&decls[k].0).is_some_and(|(g, l)| g == group && l != kind))
+        })
+    })
+}
+
+/// How a longhand names its side.
+#[derive(PartialEq)]
+enum By {
+    Place,
+    Block,
+    Inline,
+}
+
+/// `margin-top` → `margin`, `Place`; `margin-block-start` → `margin`, `Block`.
+fn side_group(name: &str) -> Option<(String, By)> {
+    let logical = |w: &str| matches!(w, "block" | "inline" | "start" | "end");
+    let physical = |w: &str| matches!(w, "top" | "right" | "bottom" | "left");
+    let by = name.split('-').find(|w| logical(w) || physical(w)).map(|w| match w {
+        "inline" => By::Inline,
+        w if logical(w) => By::Block,
+        _ => By::Place,
+    })?;
+    let rest: Vec<_> = name.split('-').filter(|w| !logical(w) && !physical(w)).collect();
+    Some((if rest.is_empty() { "inset".into() } else { rest.join("-") }, by))
 }
 
 /// Where each longhand of shorthand `sh` is, if all are there (with
@@ -529,7 +588,7 @@ fn get_decl(decls: &[Decl], prop: &str) -> String {
 /// upgrade when `starfish_style` exposes its declaration check.
 pub(crate) fn supports(prop: &str, value: &str) -> bool {
     let prop = prop_name(prop.trim());
-    let decls = parse_decls(&format!("{prop}: {value}"), false);
+    let decls = parse_decls(&format!("{prop}: {value}"), Kind::Style);
     sets_only(&decls, &prop)
 }
 
@@ -541,6 +600,17 @@ fn sets_only(decls: &[Decl], prop: &str) -> bool {
 
 /// A property's value out of `decls`.
 fn get_prop(decls: &[Decl], prop: &str) -> String {
+    // E231-M4: `all` has the value of what is not set after it.
+    if let Some((_, all, _)) = decls.iter().find(|d| d.0 == "all" && !d.1.contains("var(")) {
+        let others = || decls.iter().any(|d| d.0 != "all" && of_all(&d.0));
+        let value = |p: &str| Some(get_decl(decls, p)).filter(|v| !v.is_empty()).unwrap_or_else(|| all.clone());
+        return match shorthands::longhands(prop) {
+            _ if prop == "all" => if others() { String::new() } else { all.clone() },
+            _ if !of_all(prop) || !starfish_style::serialize::known(prop) => get_decl(decls, prop),
+            Some(_) => shorthands::specified(prop, &|l| value(l)).unwrap_or_default(),
+            None => value(prop),
+        };
+    }
     if let Some((_, v, _)) = decls.iter().find(|(n, _, _)| n == prop) {
         return v.clone();
     }
@@ -555,29 +625,55 @@ fn get_prop(decls: &[Decl], prop: &str) -> String {
 /// E107-M6: CSSOM "set a CSS declaration" — an empty value removes `prop`; an
 /// invalid one changes nothing; otherwise `prop` is updated in place or
 /// appended. Returns whether the block is to be written (for MutationObserver).
-fn set_prop(decls: &mut Vec<Decl>, prop: &str, value: &str, important: bool, font: bool) -> bool {
+fn set_prop(decls: &mut Vec<Decl>, prop: &str, value: &str, important: bool, kind: Kind) -> bool {
     if value.trim().is_empty() {
         let before = decls.len();
         let longhands = shorthands::longhands(prop).unwrap_or(&[]);
-        decls.retain(|(n, _, _)| n != prop && !longhands.contains(&n.as_str()));
+        let all = prop == "all";
+        decls.retain(|(n, _, _)| n != prop && !longhands.contains(&n.as_str()) && !(all && of_all(n)));
         return decls.len() != before;
     }
     // Parse `prop: value` alone so `red; x: y` or `red !important` fail.
-    let parsed = parse_decls(&format!("{prop}: {value}"), font);
+    let parsed = parse_decls(&format!("{prop}: {value}"), kind);
     if !sets_only(&parsed, prop) {
         return false;
     }
     let mut changed = false;
     for (name, v, _) in parsed {
         let new = (name, v, important);
-        match decls.iter_mut().find(|(n, _, _)| *n == new.0) {
-            Some(d) if *d == new => continue, // E153-M8: nothing is written, as in browsers
-            Some(d) => *d = new,
+        let at = decls.iter().position(|(n, _, _)| *n == new.0);
+        // E231-M4: it would not count where one that names the side in the other way is later.
+        let late = at.zip(side_group(&new.0)).is_some_and(|(i, (group, by))| {
+            let other = |(g, b)| g == group && (b == By::Place) != (by == By::Place);
+            decls[i + 1..].iter().any(|d| side_group(&d.0).is_some_and(other))
+        });
+        match at {
+            Some(i) if late => {
+                decls.remove(i);
+                decls.push(new);
+            }
+            Some(i) if decls[i] == new && new.0 != "all" => continue, // E153-M8: nothing is written, as in browsers
+            Some(i) if said_by_all(decls, &new) => drop(decls.remove(i)),
+            None if said_by_all(decls, &new) => continue,
+            _ if new.0 == "all" => {
+                decls.retain(|d| !of_all(&d.0));
+                decls.push(new);
+            }
+            Some(i) => decls[i] = new,
             None => decls.push(new),
         }
         changed = true;
     }
     changed
+}
+
+/// E231-M5: an error when there are not `n` arguments.
+fn needed(args: &[JsValue], n: usize, name: &str) -> JsResult<()> {
+    if args.len() >= n {
+        return Ok(());
+    }
+    let m = format!("Failed to execute '{name}' on 'CSSStyleDeclaration': {n} argument(s) required, but only {} present.", args.len());
+    Err(JsNativeError::typ().with_message(m).into())
 }
 
 fn arg_str(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult<String> {
@@ -602,22 +698,98 @@ pub(crate) struct StyleDecl {
     back: Back,
 }
 
+/// E231-M4: what a declaration block is of, by the `type` of its rule.
+#[derive(Trace, Finalize, Clone, Copy, PartialEq, Eq, Hash)]
+#[boa_gc(unsafe_empty_trace)]
+pub(crate) enum Kind {
+    Style,
+    /// An `@font-face` (E152-M4).
+    Font,
+    Page,
+    Keyframe,
+    /// An `@counter-style`.
+    Counter,
+}
+
+impl Kind {
+    pub(crate) fn of(rule: Option<f64>) -> Kind {
+        match rule {
+            Some(5.0) => Kind::Font,
+            Some(6.0) => Kind::Page,
+            Some(8.0) => Kind::Keyframe,
+            Some(11.0) => Kind::Counter,
+            _ => Kind::Style,
+        }
+    }
+
+    /// Whether the property `name` can be in it.
+    fn takes(self, name: &str) -> bool {
+        // css-page-3, appendix A: the properties of the page context.
+        const PAGE: [&str; 12] = [
+            "margin", "padding", "border", "background", "font", "outline", "color", "line-height", "width",
+            "height", "visibility", "--",
+        ];
+        match self {
+            Kind::Page => {
+                let name = name.strip_prefix("min-").or(name.strip_prefix("max-")).unwrap_or(name);
+                PAGE.iter().any(|p| name.starts_with(p))
+            }
+            // css-animations-1 §3
+            Kind::Keyframe => {
+                !name.starts_with("animation") || matches!(name, "animation-timing-function" | "animation-composition")
+            }
+            Kind::Font | Kind::Counter => true,
+            Kind::Style => !matches!(
+                name,
+                "additive-symbols" | "ascent-override" | "base-palette" | "descent-override" | "fallback" | "font-display"
+                    | "inherits" | "initial-value" | "line-gap-override" | "negative" | "override-colors" | "pad"
+                    | "page-orientation" | "prefix" | "range" | "size" | "size-adjust" | "speak-as" | "src" | "suffix"
+                    | "symbols" | "syntax" | "system" | "unicode-range"
+            ),
+        }
+    }
+}
+
+/// E231-M4: `size` and `page-orientation` of an `@page` (css-page-3 §7).
+fn page_descriptor(name: &str, raw: &str) -> Option<String> {
+    let lower = raw.trim().to_ascii_lowercase();
+    let words = starfish_css::split_ws_top(&lower);
+    if name == "page-orientation" {
+        return matches!(&*lower, "upright" | "rotate-left" | "rotate-right").then_some(lower);
+    }
+    let side = |w: &str| matches!(w, "portrait" | "landscape");
+    let paper = |w: &str| matches!(w, "a5" | "a4" | "a3" | "b5" | "b4" | "jis-b5" | "jis-b4" | "letter" | "legal" | "ledger");
+    let length = |w: &str| {
+        !w.starts_with('-') && !w.ends_with('%') && starfish_style::declaration_valid("padding-left", w) == Some(true)
+    };
+    match *words {
+        ["auto"] => Some(lower),
+        [a] if side(a) || paper(a) || length(a) => Some(lower),
+        [a, b] if paper(a) && side(b) || length(a) && length(b) => Some(format!("{a} {b}")),
+        [a, b] if side(a) && paper(b) => Some(format!("{b} {a}")),
+        _ => None,
+    }
+}
+
 #[derive(Trace, Finalize, Clone)]
 enum Back {
     Attr(NodeHandle),
     /// A rule's object: its `_text` is the declarations, its `_changed()` is
-    /// called when they change. And whether it is an `@font-face`.
-    Rule(JsObject, bool),
+    /// called when they change.
+    Rule(JsObject, Kind),
 }
 
 impl Back {
-    fn font(&self) -> bool {
-        matches!(self, Back::Rule(_, true))
+    fn kind(&self) -> Kind {
+        match self {
+            Back::Rule(_, kind) => *kind,
+            Back::Attr(_) => Kind::Style,
+        }
     }
 }
 
 impl Class for StyleDecl {
-    const NAME: &'static str = "CSSStyleDeclaration";
+    const NAME: &'static str = "CSSStyleProperties"; // (E231-M5: computed.js makes the other)
     const LENGTH: usize = 0;
 
     fn data_constructor(_t: &JsValue, _a: &[JsValue], _c: &mut Context) -> JsResult<Self> {
@@ -645,7 +817,7 @@ impl Class for StyleDecl {
                 let b = back(this)?;
                 let v = arg_css(args, 0, ctx)?;
                 let mut decls = read(&b, ctx)?;
-                if set_prop(&mut decls, &prop_name(kebab), &v, false, b.font()) {
+                if set_prop(&mut decls, &prop_name(kebab), &v, false, b.kind()) {
                     write(&b, &decls, ctx)?;
                 }
                 Ok(JsValue::undefined())
@@ -706,10 +878,10 @@ fn read(b: &Back, ctx: &mut Context) -> JsResult<Vec<Decl>> {
             let doc = h.shared.borrow();
             let text = doc.get_attribute(h.id, "style").unwrap_or("");
             let known = LAST.with_borrow(|(of, decls)| (of == text).then(|| decls.clone()));
-            known.unwrap_or_else(|| parse_decls(text, false))
+            known.unwrap_or_else(|| parse_decls(text, Kind::Style))
         }
-        Back::Rule(o, font) => {
-            parse_decls(&o.get(js_string!("_text"), ctx)?.to_string(ctx)?.to_std_string_escaped(), *font)
+        Back::Rule(o, kind) => {
+            parse_decls(&o.get(js_string!("_text"), ctx)?.to_string(ctx)?.to_std_string_escaped(), *kind)
         }
     })
 }
@@ -750,6 +922,7 @@ fn write_text(b: &Back, text: &str, ctx: &mut Context) -> JsResult<()> {
 /// `important` is ignored, as is an invalid value.
 fn set_property(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let b = back(this)?;
+    needed(args, 2, "setProperty")?;
     let name = prop_name(&arg_str(args, 0, ctx)?);
     let value = arg_css(args, 1, ctx)?;
     let important = match args.get(2) {
@@ -768,14 +941,16 @@ fn set_property(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
         _ => false,
     };
     let mut decls = read(&b, ctx)?;
-    if set_prop(&mut decls, &name, &value, important, b.font()) {
+    if set_prop(&mut decls, &name, &value, important, b.kind()) {
         write(&b, &decls, ctx)?;
     }
     Ok(JsValue::undefined())
 }
 
 fn get_property_value(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let decls = read(&back(this)?, ctx)?;
+    let b = back(this)?;
+    needed(args, 1, "getPropertyValue")?;
+    let decls = read(&b, ctx)?;
     let name = prop_name(&arg_str(args, 0, ctx)?);
     Ok(JsString::from(get_prop(&decls, &name)).into())
 }
@@ -784,17 +959,20 @@ fn get_property_value(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> Js
 /// the property was not set.
 fn remove_property(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let b = back(this)?;
+    needed(args, 1, "removeProperty")?;
     let name = prop_name(&arg_str(args, 0, ctx)?);
     let mut decls = read(&b, ctx)?;
     let old = get_prop(&decls, &name);
-    if set_prop(&mut decls, &name, "", false, b.font()) {
+    if set_prop(&mut decls, &name, "", false, b.kind()) {
         write(&b, &decls, ctx)?;
     }
     Ok(JsString::from(old).into())
 }
 
 fn get_property_priority(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let decls = read(&back(this)?, ctx)?;
+    let b = back(this)?;
+    needed(args, 1, "getPropertyPriority")?;
+    let decls = read(&b, ctx)?;
     let name = prop_name(&arg_str(args, 0, ctx)?);
     // E108-M3: a shorthand is important when all its longhands are.
     let important = match shorthand_at(&decls, &name, None) {
@@ -806,7 +984,9 @@ fn get_property_priority(this: &JsValue, args: &[JsValue], ctx: &mut Context) ->
 
 /// `item(i)`: the i-th declared property name, `""` past the end.
 fn item(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let decls = read(&back(this)?, ctx)?;
+    let b = back(this)?;
+    needed(args, 1, "item")?;
+    let decls = read(&b, ctx)?;
     let i = args
         .first()
         .map(|v| v.to_number(ctx))
@@ -833,7 +1013,7 @@ fn get_css_text(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<J
 /// `cssText = …`: reparse and store the serialisation.
 fn set_css_text(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let b = back(this)?;
-    let text = serialize_decls(&parse_decls(&arg_css(args, 0, ctx)?, b.font()));
+    let text = serialize_decls(&parse_decls(&arg_css(args, 0, ctx)?, b.kind()));
     write_text(&b, &text, ctx)?;
     Ok(JsValue::undefined())
 }
@@ -848,18 +1028,18 @@ pub(crate) fn rule_style(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> J
     let Some(rule) = args.first().and_then(JsValue::as_object) else {
         return Err(JsNativeError::typ().with_message("not a rule").into());
     };
-    let font = rule.get(js_string!("type"), ctx)?.as_number() == Some(5.0);
-    Ok(StyleDecl::from_data(StyleDecl { back: Back::Rule(rule, font) }, ctx)?.into())
+    let kind = Kind::of(rule.get(js_string!("type"), ctx)?.as_number());
+    Ok(StyleDecl::from_data(StyleDecl { back: Back::Rule(rule, kind) }, ctx)?.into())
 }
 
 /// E227-M4: those of `text` that a `@position-try` takes.
 pub(crate) fn position_try(text: &str) -> String {
-    let mut decls = parse_decls(text, false);
+    let mut decls = parse_decls(text, Kind::Style);
     decls.retain(|d| !d.2 && starfish_css::in_position_try(&d.0));
     serialize_decls(&decls)
 }
 
 /// E108-M3: declarations `text` as a declaration block keeps them.
-pub(crate) fn normalize_block(text: &str, font: bool) -> String {
-    serialize_decls(&parse_decls(text, font))
+pub(crate) fn normalize_block(text: &str, kind: Kind) -> String {
+    serialize_decls(&parse_decls(text, kind))
 }
