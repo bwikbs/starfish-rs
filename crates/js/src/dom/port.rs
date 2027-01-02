@@ -31,6 +31,8 @@ pub(crate) struct Sent {
     message: Cloned,
     ports: usize,
     ends: Vec<End>,
+    /// E235-M1: of the canvases it transfers (`pack` of `message.js`), whose ends are last.
+    canvases: Vec<f64>,
 }
 
 #[derive(Default)]
@@ -248,8 +250,8 @@ pub(crate) fn pipe(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<
     Ok(JsArray::from_iter(ends.map(|e| hold(e).into()), ctx).into())
 }
 
-/// `seal(packed, ports, ends)`: the message of `write`, with the ends of the ports it
-/// transfers, which it takes.
+/// `seal(packed, ports, ends, canvases)`: the message of `write`, with the ends of the ports
+/// it transfers, which it takes.
 pub(crate) fn seal(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let packed = args.first().and_then(JsValue::as_object);
     let packed = packed.ok_or_else(|| type_err("no message"))?;
@@ -262,16 +264,25 @@ pub(crate) fn seal(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
     }
     // Whoever gets an end says anew who reads it.
     ends.iter().for_each(|e| e.inbox.lock().bell = None);
-    Ok(hold(Sent { message, ports, ends }).into())
+    let mut canvases = Vec::new();
+    if let Some(list) = args.get(3).and_then(JsValue::as_object) {
+        let list = JsArray::from_object(list.clone())?;
+        for i in 0..list.length(ctx)? {
+            canvases.push(list.at(i as i64, ctx)?.to_number(ctx)?);
+        }
+    }
+    Ok(hold(Sent { message, ports, ends, canvases }).into())
 }
 
-/// `unseal(sent)`: `{ data, ports, ends }`.
+/// `unseal(sent)`: `{ data, ports, ends, canvases }`.
 pub(crate) fn unseal(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let sent = sent_of(args.first())?;
     let data = JsObject::from_proto_and_data(None, Packed(sent.message));
     let ends = JsArray::from_iter(sent.ends.into_iter().map(|e| hold(e).into()), ctx);
+    let canvases = JsArray::from_iter(sent.canvases.into_iter().map(JsValue::from), ctx);
     let all = Attribute::all();
     let made = ObjectInitializer::new(ctx)
+        .property(js_string!("canvases"), canvases, all)
         .property(js_string!("data"), data, all)
         .property(js_string!("ports"), sent.ports as u32, all)
         .property(js_string!("ends"), ends, all)
@@ -394,7 +405,7 @@ pub(crate) fn broadcast(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> Js
     let to = |c: &&Channel| c.page == page && c.thread != thread && c.origin == origin && c.name == name;
     let to: Vec<_> = channels().iter().filter(to).filter_map(|c| c.inbox.upgrade()).collect();
     for inbox in to {
-        inbox.put(Sent { message: packed.0.clone(), ports: 0, ends: Vec::new() });
+        inbox.put(Sent { message: packed.0.clone(), ports: 0, ends: Vec::new(), canvases: Vec::new() });
     }
     Ok(JsValue::undefined())
 }
@@ -407,7 +418,7 @@ mod tests {
     fn ends_in_ends_are_dropped_without_recursion() {
         let stay = Arc::<Mailbox>::default();
         let mut end = End { inbox: Arc::default(), outbox: stay.clone() };
-        let sent = |ends| Sent { message: Cloned::Null, ports: 1, ends };
+        let sent = |ends| Sent { message: Cloned::Null, ports: 1, ends, canvases: Vec::new() };
         for _ in 0..200_000 {
             let inbox = Arc::<Mailbox>::default();
             inbox.put(sent(vec![end]));

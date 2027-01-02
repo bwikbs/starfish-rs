@@ -1651,7 +1651,7 @@ impl<'a> Page<'a> {
         // E4-M1/M2: run <script>s against the (mutable) document BEFORE styling, so
         // styling sees the post-script DOM.
         #[cfg(all(feature = "js", feature = "canvas"))] // E104-M5
-        starfish_js::set_canvas_rasterizer(raster::rasterize_canvas); // E100-M5
+        starfish_js::set_canvas_rasterizer(raster::rasterize_canvas, || std::rc::Rc::new(FontDb::new())); // E100-M5
         // E105-M3c: scripts measure text with the page's fonts.
         let fonts = std::rc::Rc::new(FontDb::new());
         set_font_faces(&fonts, &pre_sheets, base);

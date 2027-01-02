@@ -215,7 +215,7 @@ fn detached(_t: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsVa
 }
 
 /// `task(f)`: `f` runs next, in this window and as it.
-fn task(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+pub(super) fn task(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     if let Some(f) = args.first().and_then(JsValue::as_object) {
         super::timer::task(ctx, f);
     }

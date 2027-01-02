@@ -79,17 +79,52 @@ pub fn extra_spacing(text: &str, q: &FontQuery) -> f32 {
 /// E158-M3: the parts of the text of a canvas that are shaped on their own: browsers have
 /// no kerning with spaces there.
 // shortcut: they do when the font has it in `GPOS`; ask the font when a page shows it.
-pub fn canvas_words(text: &str) -> impl Iterator<Item = &str> {
-    // (Words of text from the right are not in the order they are drawn in.)
-    let split = text.chars().all(|c| c < '\u{590}');
-    text.split_inclusive(move |c| split && c == ' ').flat_map(move |w| {
-        let (word, space) = w.split_at(w.len() - (split && w.ends_with(' ')) as usize);
-        [word, space].into_iter().filter(|w| !w.is_empty())
-    })
+/// E235-M3: in the order they are drawn in, from the left.
+pub fn canvas_words(text: &str, rtl: bool) -> Vec<&str> {
+    fn words(text: &str) -> impl Iterator<Item = &str> {
+        text.split_inclusive(' ').flat_map(|w| {
+            let (word, space) = w.split_at(w.len() - w.ends_with(' ') as usize);
+            [word, space].into_iter().filter(|w| !w.is_empty())
+        })
+    }
+    if !rtl && text.chars().all(|c| c < '\u{590}') {
+        return words(text).collect();
+    }
+    let level = if rtl { unicode_bidi::Level::rtl() } else { unicode_bidi::Level::ltr() };
+    let bidi = unicode_bidi::ParagraphBidiInfo::new(text, Some(level));
+    let (levels, runs) = bidi.visual_runs(0..text.len());
+    runs.into_iter()
+        .flat_map(|run| {
+            let part = &text[run.clone()];
+            match levels[run.start].is_rtl() {
+                true => vec![part],
+                false => words(part).collect(),
+            }
+        })
+        .collect()
+}
+
+/// E235-M3: the box around both, `[left, top, right, bottom]`.
+pub fn around(a: Option<[f32; 4]>, b: [f32; 4]) -> [f32; 4] {
+    let a = a.unwrap_or(b);
+    [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]
 }
 
 /// Measures the advance width of a text string at a given font.
 pub trait TextMeasurer {
+    /// E235-M3: the hanging and the ideographic baseline of the font, in px above the
+    /// alphabetic one.
+    fn script_baselines(&self, font: &FontQuery) -> (f32, f32) {
+        let m = self.line_metrics(font);
+        (m.ascent * 0.8, -m.descent)
+    }
+
+    /// E235-M3: the box of what is drawn of `text` from the origin, `y` down: `[left, top,
+    /// right, bottom]`; `None`: nothing, or that is not known.
+    fn ink(&self, _text: &str, _font: &FontQuery) -> Option<[f32; 4]> {
+        None
+    }
+
     /// Advance width in px of `text` for the queried face/size.
     fn measure(&self, text: &str, font: &FontQuery) -> f32;
 

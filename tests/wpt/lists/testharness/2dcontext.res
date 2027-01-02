@@ -91,9 +91,9 @@ http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2
 http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.incomplete.nosrc.html
 http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.incomplete.reload.html
 http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.incomplete.removedsrc.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.negativedest.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.negativedir.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.negativesource.html
+http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.negativedest.html
+http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.negativedir.html
+http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.negativesource.html
 http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.nonfinite.html
 http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.nowrap.html
 http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.null.html
@@ -540,7 +540,7 @@ http://web-platform.test:8000/html/canvas/element/pixel-manipulation/2d.imageDat
 http://web-platform.test:8000/html/canvas/element/pixel-manipulation/2d.imageData.object.ctor.size.bounds.html
 http://web-platform.test:8000/html/canvas/element/pixel-manipulation/2d.imageData.object.ctor.size.html
 http://web-platform.test:8000/html/canvas/element/pixel-manipulation/2d.imageData.object.nan.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/pixel-manipulation/2d.imageData.object.properties.html
+http://web-platform.test:8000/html/canvas/element/pixel-manipulation/2d.imageData.object.properties.html
 http://web-platform.test:8000/html/canvas/element/pixel-manipulation/2d.imageData.object.readonly.html
 http://web-platform.test:8000/html/canvas/element/pixel-manipulation/2d.imageData.object.set.html
 http://web-platform.test:8000/html/canvas/element/pixel-manipulation/2d.imageData.object.string.html
@@ -621,11 +621,11 @@ http://web-platform.test:8000/html/canvas/element/text/2d.text.direction.invalid
 http://web-platform.test:8000/html/canvas/element/text/2d.text.direction.valid.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.align.center.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.align.end.ltr.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.align.end.rtl.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.align.end.rtl.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.align.left.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.align.right.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.align.start.ltr.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.align.start.rtl.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.align.start.rtl.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.fill.basic-manual.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.fill.maxWidth.NaN.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.fill.maxWidth.bound.html
@@ -642,9 +642,9 @@ http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.space.basic.
 http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.space.collapse.nonspace.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.stroke.basic-manual.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.stroke.unaffected.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/canvas/element/text/2d.text.drawing.style.measure.direction.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.drawing.style.measure.direction.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.measure.width.basic.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/text/2d.text.measure.width.empty.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.measure.width.empty.html
 http://web-platform.test:8000/html/canvas/element/the-canvas-state/2d.state.saverestore.bitmap.html
 http://web-platform.test:8000/html/canvas/element/the-canvas-state/2d.state.saverestore.clip.html
 http://web-platform.test:8000/html/canvas/element/the-canvas-state/2d.state.saverestore.fillStyle.html

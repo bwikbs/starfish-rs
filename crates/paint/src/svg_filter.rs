@@ -1458,7 +1458,7 @@ fn composite(op: CompositeOp, a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
 }
 
 /// `feBlend`: `s` (`in`) over `b` (`in2`) through `mode`, premultiplied.
-fn blend(mode: BlendMode, s: [f32; 4], b: [f32; 4]) -> [f32; 4] {
+pub(crate) fn blend(mode: BlendMode, s: [f32; 4], b: [f32; 4]) -> [f32; 4] {
     let (sa, ba) = (s[3], b[3]);
     let (cs, cb) = (unpremul(s), unpremul(b));
     let mixed: [f32; 3] = match mode {

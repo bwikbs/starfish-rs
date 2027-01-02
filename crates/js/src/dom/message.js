@@ -23,6 +23,10 @@
   const dataCloneError = (what) => new DOMException(what + ' could not be cloned.', 'DataCloneError');
   const { get: recordOf, set: remember } = native.private;
 
+  // E235-M1: what `canvas.js` left for us; nothing in a build without canvases.
+  const canvases = recordOf(g.HTMLCanvasElement && g.HTMLCanvasElement.prototype) || {};
+  const isCanvas = (o) => { const s = recordOf(o); return !!s && s.kind === 'canvas'; };
+
   // --- MessageEvent: `ports` is a frozen array (the same one each read) ---
   // shortcut: the constructor takes any `source` / `ports` (no TypeError for
   // a non-window, non-port), check them when a page relies on the throw.
@@ -67,7 +71,7 @@
   const dead = () => ({
     __proto__: null, kind: 'port', peer: null, first: null, last: null, enabled: false,
     detached: true, port: null, env: null, onmessage: null, onmessageerror: null,
-    end: null, id: 0,
+    end: null, id: 0, take: null,
   });
   const isPort = (o) => { const s = recordOf(o); return !!s && s.kind === 'port'; };
   const portOf = (o) => {
@@ -136,6 +140,10 @@
   handlerAttribute(MessagePort.prototype, 'messageerror', portOf);
   // shortcut: no `close` event (HTML's is tentative), add it with the spec.
 
+  const { start, close, postMessage: postTo } = MessagePort.prototype;
+  // E235-M1: a frame for the element at the other end of `port`.
+  canvases.send = (port, bitmap) => postTo.call(port, bitmap, [bitmap]);
+
   const env = {
     __proto__: null,
     // A task of this realm delivering the next queued message of port `s`.
@@ -166,7 +174,8 @@
     show(s, receive(message));
   }
   function show(s, m) {
-    if (m) fire(s.port, 'message', m.data, '', null, m.ports);
+    if (s.take) s.take(m); // E235-M1
+    else if (m) fire(s.port, 'message', m.data, '', null, m.ports);
     else fire(s.port, 'messageerror', null, '', null, []);
   }
 
@@ -196,12 +205,12 @@
   function wire(m) {
     const ends = [];
     for (let i = 0; i < m.count; i++) ends[i] = endOf(m[i]);
-    return native.seal(m.data, m.ports, ends);
+    return native.seal(m.data, m.ports, ends, m.canvases);
   }
   // As `receive`, of such a message.
   function open(sent) {
-    const { data, ports, ends } = native.unseal(sent);
-    const m = { __proto__: null, data, ports, count: ends.length };
+    const { data, ports, ends, canvases } = native.unseal(sent);
+    const m = { __proto__: null, data, ports, canvases, count: ends.length };
     for (let i = 0; i < m.count; i++) {
       m[i] = dead();
       m[i].detached = false;
@@ -255,21 +264,28 @@
       // E149-M6: so is an ImageBitmap.
       const detached = native.detached(o);
       const s = detached !== undefined ? { detached }
-        : isStream(o) ? { detached: native.streams().locked(o) } : isPort(o) && recordOf(o);
+        : isStream(o) ? { detached: native.streams().locked(o) }
+          : (isPort(o) || isCanvas(o)) && recordOf(o);
       if (!s || s.detached || out.indexOf(o) !== i) throw dataCloneError('A transfer list entry');
+      if (isCanvas(o) && canvases.used(s)) {
+        throw new DOMException('The OffscreenCanvas has a context', 'InvalidStateError');
+      }
     });
     return out;
   }
   // Serialize a message in this realm, its sender's, and take what it transfers
   // from here: { data, ports, count, 0: record, … } for `receive`. The first
   // `ports` records are of ports; the others are of ports that carry a stream
-  // each (E144-M4), which `start()` sends once the message is on its way.
+  // each (E144-M4), which `start()` sends once the message is on its way, and then of
+  // ports to the element that shows an OffscreenCanvas each (E235-M1), with its width, its
+  // height, whether there is such an element and whether its text is from the right.
   // shortcut: ReadableStream only, add the other two when a page sends them.
   function pack(message, transfer) {
     const ports = transfer.filter(isPort), streams = transfer.filter(isStream);
+    const drawn = transfer.filter(isCanvas), first = ports.length + streams.length;
     const m = {
-      __proto__: null, data: native.write(message, ports.concat(streams)),
-      ports: ports.length, count: ports.length + streams.length,
+      __proto__: null, data: native.write(message, ports.concat(streams, drawn)),
+      ports: ports.length, count: first + drawn.length, canvases: [],
     };
     const move = (port, i) => {
       const s = m[i] = recordOf(port);
@@ -280,11 +296,26 @@
     };
     for (let i = 0; i < m.ports; i++) move(ports[i], i);
     const pipes = [];
-    for (let i = m.ports; i < m.count; i++) {
+    for (let i = m.ports; i < first; i++) {
       const [here, there] = channel();
       pipes.push(here);
       move(there, i);
     }
+    drawn.forEach((o, i) => {
+      const s = recordOf(o), { shown } = s;
+      m.canvases.push(s.w, s.h, +!!(shown || s.port), +s.rtl);
+      let { port } = s;
+      if (!port) {
+        const [here, there] = channel();
+        port = there;
+        if (shown) {
+          recordOf(here).take = (sent) => { if (sent) canvases.show(shown, sent.data); };
+          start.call(here);
+        } else close.call(here);
+      }
+      move(port, first + i);
+      canvases.leave(s);
+    });
     transfer.forEach((o) => native.detach(o)); // buffers and bitmaps, at the sender
     return {
       message: m,
@@ -293,10 +324,11 @@
   }
   // The message in this realm, its receiver's; null when it cannot be read.
   function receive(m) {
-    const objects = [];
+    const objects = [], first = m.count - m.canvases.length / 4;
     for (let i = 0; i < m.count; i++) {
-      const port = adopt(m[i]);
-      objects.push(i < m.ports ? port : native.streams().receive(port));
+      const port = adopt(m[i]), at = (i - first) * 4;
+      objects.push(i < m.ports ? port : i < first ? native.streams().receive(port)
+        : canvases.make(m.canvases[at], m.canvases[at + 1], m.canvases[at + 2] ? port : null, !!m.canvases[at + 3]));
     }
     try {
       return { data: native.read(m.data, objects), ports: objects.slice(0, m.ports) };

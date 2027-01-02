@@ -2845,8 +2845,8 @@ fn emit_canvas(b: &LayoutBox, styled: &StyledTree, doc: &Document, out: &mut Vec
     // The backing bitmap is sized by the canvas width/height attrs (default
     // 300×150), independent of the CSS-laid-out box size (the spec's intrinsic
     // size); raster scales it into `dest`.
-    let bw = canvas_side(doc, id, "width").unwrap_or(300.0);
-    let bh = canvas_side(doc, id, "height").unwrap_or(150.0);
+    let (bw, bh) = doc.canvas_size(id);
+    let (bw, bh) = (bw as f32, bh as f32);
     if bw <= 0.0 || bh <= 0.0 {
         return;
     }
@@ -2855,11 +2855,6 @@ fn emit_canvas(b: &LayoutBox, styled: &StyledTree, doc: &Document, out: &mut Vec
     fitted(dest, starfish_layout::NaturalSize::of(bw, bh), s, out, |rect, out| {
         out.push(PaintCmd::Canvas { rect, backing: (bw, bh), smooth: background::is_smooth(s), ops: ops.to_vec() });
     });
-}
-
-/// The `width` / `height` attribute of a `<canvas>`.
-fn canvas_side(doc: &Document, id: NodeId, name: &str) -> Option<f32> {
-    svg_viewport::length(doc, id, name, doc.get_attribute(id, name)?)
 }
 
 /// Paint a media placeholder (E15-M3): a dark fill over `dest`, plus — for video

@@ -902,29 +902,6 @@
     createSVGTransformFromMatrix(m) { return transform(own({ type: 1, args: M(m).slice() })); },
   });
 
-  // --- E117-M4: geometry ---
-  // A minimal DOMPoint (getPointAtLength, getScreenCTM tests).
-  // shortcut: no DOMPointReadOnly.fromPoint / matrixTransform with DOMMatrix;
-  // add them with the rest of Geometry Interfaces.
-  if (typeof g.DOMPoint !== 'function') {
-    const P = new WeakMap();
-    const coord = (i, rw) => [function () { return P.get(this)[i]; }, rw ? function (v) { P.get(this)[i] = Number(v); } : undefined];
-    class DOMPointReadOnly {
-      constructor(x = 0, y = 0, z = 0, w = 1) { P.set(this, [x, y, z, w].map(Number)); }
-      matrixTransform(m) {
-        const [a, b, c, d, e, f] = M(m), [x, y, z, w] = P.get(this);
-        return new g.DOMPoint(a * x + c * y + e, b * x + d * y + f, z, w);
-      }
-      toJSON() { return { x: this.x, y: this.y, z: this.z, w: this.w }; }
-    }
-    class DOMPoint extends DOMPointReadOnly {}
-    'xyzw'.split('').forEach((k, i) => {
-      accessors(DOMPointReadOnly.prototype, { [k]: coord(i, false) });
-      accessors(DOMPoint.prototype, { [k]: coord(i, true) });
-    });
-    for (const C of [DOMPointReadOnly, DOMPoint]) define(g, C.name, { value: C, writable: true, configurable: true });
-  }
-
   const IDENTITY = [1, 0, 0, 1, 0, 0];
   const isSvg = (e) => e instanceof g.SVGElement;
   // The transform attribute as SMIL animates it now; E148-M4: what a style adds to

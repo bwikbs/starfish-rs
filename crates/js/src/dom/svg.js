@@ -33,7 +33,33 @@
     },
   });
 
-  for (const name of ['SVGLength', 'SVGAngle', 'SVGNumber', 'SVGRect', 'SVGPoint', 'SVGMatrix', 'SVGPreserveAspectRatio', 'SVGTransform', 'SVGUnitTypes', 'SVGLengthList', 'SVGNumberList', 'SVGTransformList', 'SVGPointList', 'SVGAnimatedLength', 'SVGAnimatedNumber', 'SVGAnimatedInteger', 'SVGAnimatedEnumeration', 'SVGAnimatedBoolean', 'SVGAnimatedString', 'SVGAnimatedRect', 'SVGAnimatedAngle', 'SVGAnimatedPreserveAspectRatio', 'SVGAnimatedLengthList', 'SVGAnimatedNumberList', 'SVGAnimatedTransformList', 'TimeEvent', 'DOMPoint', 'DOMPointReadOnly']) {
+  // --- E117-M4: geometry ---
+  // A minimal DOMPoint (getPointAtLength, getScreenCTM tests). E235-M1: workers have it, too.
+  // shortcut: no DOMPointReadOnly.fromPoint / matrixTransform with DOMMatrix;
+  // add them with the rest of Geometry Interfaces.
+  {
+    const P = new WeakMap();
+    const coord = (i, rw) => ({
+      get() { return P.get(this)[i]; }, set: rw ? function (v) { P.get(this)[i] = Number(v); } : undefined,
+      enumerable: true, configurable: true,
+    });
+    class DOMPointReadOnly {
+      constructor(x = 0, y = 0, z = 0, w = 1) { P.set(this, [x, y, z, w].map(Number)); }
+      matrixTransform(m) {
+        const { a = 1, b = 0, c = 0, d = 1, e = 0, f = 0 } = m, [x, y, z, w] = P.get(this);
+        return new g.DOMPoint(a * x + c * y + e, b * x + d * y + f, z, w);
+      }
+      toJSON() { return { x: this.x, y: this.y, z: this.z, w: this.w }; }
+    }
+    class DOMPoint extends DOMPointReadOnly {}
+    'xyzw'.split('').forEach((k, i) => {
+      define(DOMPointReadOnly.prototype, k, coord(i, false));
+      define(DOMPoint.prototype, k, coord(i, true));
+    });
+    for (const C of [DOMPointReadOnly, DOMPoint]) define(g, C.name, { value: C, writable: true, configurable: true });
+  }
+
+  for (const name of ['SVGLength', 'SVGAngle', 'SVGNumber', 'SVGRect', 'SVGPoint', 'SVGMatrix', 'SVGPreserveAspectRatio', 'SVGTransform', 'SVGUnitTypes', 'SVGLengthList', 'SVGNumberList', 'SVGTransformList', 'SVGPointList', 'SVGAnimatedLength', 'SVGAnimatedNumber', 'SVGAnimatedInteger', 'SVGAnimatedEnumeration', 'SVGAnimatedBoolean', 'SVGAnimatedString', 'SVGAnimatedRect', 'SVGAnimatedAngle', 'SVGAnimatedPreserveAspectRatio', 'SVGAnimatedLengthList', 'SVGAnimatedNumberList', 'SVGAnimatedTransformList', 'TimeEvent']) {
     define(g, name, {
       get() {
         delete g[name];

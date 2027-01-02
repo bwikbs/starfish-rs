@@ -1469,6 +1469,35 @@ impl FontDb {
         q.size * if spaced { pair(a, ' ') + pair(' ', b) } else { pair(a, b) }
     }
 
+    /// E235-M3: see `TextMeasurer::script_baselines`.
+    pub fn script_baselines(&self, q: &FontQuery) -> (f32, f32) {
+        let id = self.first_available(q);
+        let m = self.face_metrics(id, q);
+        let size = sane_size(q.size) * self.adjust(id, q);
+        let own = self.db.borrow().with_face_data(id, |bytes, index| unharmed(|| {
+            let face = Face::parse(bytes, index).ok()?;
+            let table = face.raw_face().table(rustybuzz::ttf_parser::Tag::from_bytes(b"BASE"))?;
+            let [hang, ideo] = [b"hang", b"ideo"].map(|t| base_coord(table, t));
+            Some([hang, ideo].map(|v| v.map(|v| v * size / f32::from(face.units_per_em()))))
+        }));
+        let [hang, ideo] = own.flatten().unwrap_or_default();
+        (hang.unwrap_or(m.ascent * 0.8), ideo.unwrap_or(-m.descent))
+    }
+
+    /// E235-M3: see `TextMeasurer::ink`.
+    fn ink(&self, text: &str, q: &FontQuery) -> Option<[f32; 4]> {
+        let (mut pen, mut ink) = (0.0, None);
+        for g in self.shape(text, q).iter() {
+            if let Some(path) = self.glyph_outline(g.face, g.glyph_id, &g.query(q)) {
+                let (b, x) = (path.bounds(), pen + g.x_offset);
+                let own = [x + b.left(), b.top() - g.y_offset, x + b.right(), b.bottom() - g.y_offset];
+                ink = Some(starfish_layout::around(ink, own));
+            }
+            pen += g.x_advance;
+        }
+        ink
+    }
+
     /// Ascent/descent (both positive, pointing away from the baseline) for one
     /// line of the resolved face, from its horizontal line metrics.
     pub fn line_metrics(&self, q: &FontQuery) -> LineMetrics {
@@ -1736,6 +1765,19 @@ impl Default for FontDb {
     }
 }
 
+/// E235-M3: where the baseline `tag` is above the alphabetic one in a `BASE` table: that of
+/// its first script for horizontal text, in font units.
+fn base_coord(table: &[u8], tag: &[u8; 4]) -> Option<f32> {
+    let u16_at = |at: usize| Some(u16::from_be_bytes(table.get(at..at + 2)?.try_into().ok()?) as usize);
+    let axis = u16_at(4).filter(|v| *v != 0)?;
+    let (tags, scripts) = (axis + u16_at(axis)?, axis + u16_at(axis + 2)?);
+    let at = (0..u16_at(tags)?).find(|i| table.get(tags + 2 + i * 4..tags + 6 + i * 4) == Some(tag))?;
+    let script = scripts + u16_at(scripts + 6)?;
+    let values = script + u16_at(script).filter(|v| *v != 0)?;
+    let coord = values + u16_at(values + 4 + at * 2)?;
+    Some(f32::from(u16_at(coord + 2)? as u16 as i16))
+}
+
 /// Adapts a `FontDb` (by ref) to layout's `TextMeasurer`, so line-breaking
 /// during layout uses the same advances the painter draws.
 pub struct FontMeasurer<'a>(pub &'a FontDb);
@@ -1757,6 +1799,12 @@ impl TextMeasurer for FontDb {
     }
     fn has_ranges(&self, font: &FontQuery) -> bool {
         self.ranged(font)
+    }
+    fn script_baselines(&self, font: &FontQuery) -> (f32, f32) {
+        FontDb::script_baselines(self, font)
+    }
+    fn ink(&self, text: &str, font: &FontQuery) -> Option<[f32; 4]> {
+        FontDb::ink(self, text, font)
     }
     fn as_any(&self) -> Option<&dyn std::any::Any> {
         Some(self)

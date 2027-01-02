@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 PR: Epic 234. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
-- **Epic 1–234 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: Epic 235. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–235 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -508,6 +508,7 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
     - 234: 뷰 전환(`document.startViewTransition()`). 가상 요소는 어느 트리에도 없는 노드(`dom/src/transition.rs`의 `Document::transition`)이고 `composed_children`에서만 루트 요소의 끝에 보임.
       단계는 `js/src/dom/view_transition.js`, 이름 찾기와 스타일은 `view_transition.rs`, 그림은 표시 목록으로 남김(`paint/src/transition.rs`). 콜백이 도는 동안은 `held`를 그림.
       UA 시트에 `:root`를 쓰면 스타일 캐시가 꺼지므로 `html`로 씀.
+    - 235: 2D canvas의 나머지와 워커에서 그리는 canvas. 글꼴은 `style/src/canvas.rs`가 CSS로 해석하고, 글자를 그릴 때 함께 기록함. 레이어가 열려 있으면 그 안은 보이지 않음. `blur()`·`drop-shadow()`의 값은 표준편차(전에는 절반으로 그림).
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.

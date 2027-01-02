@@ -1528,8 +1528,13 @@ fn natural_size(b: &LayoutBox, style: &ComputedStyle, doc: &Document, images: &d
         }
         BoxKind::Media => (NaturalSize { width: Some(300.0), height: Some(54.0), ratio: None }, (300.0, 54.0)),
         BoxKind::Canvas => {
-            let size = |name, or| attr_px(doc, id, name).unwrap_or(or);
-            (NaturalSize::of(size("width", 300.0), size("height", 150.0)), (300.0, 150.0))
+            // (A picture of a view transition has a size in fractions.)
+            let side = |name| attr_px(doc, id, name).unwrap_or(0.0);
+            let (w, h) = match doc.tag_name(id) {
+                Some("canvas") => { let (w, h) = doc.canvas_size(id); (w as f32, h as f32) }
+                _ => (side("width"), side("height")),
+            };
+            (NaturalSize::of(w, h), (300.0, 150.0))
         }
         _ => (none, (300.0, 150.0)),
     };

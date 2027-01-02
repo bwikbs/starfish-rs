@@ -1,28 +1,28 @@
 [
   {
     "kind": "reftest",
-    "ms": 499,
+    "ms": 591,
     "outcome": "pass",
     "subtests": [],
     "url": "https://web-platform.test:8443/css/css-paint-api/paint2d-canvasFilter.tentative.https.html"
   },
   {
     "kind": "reftest",
-    "ms": 512,
-    "outcome": "pass",
+    "ms": 577,
+    "outcome": "fail",
     "subtests": [],
     "url": "https://web-platform.test:8443/css/css-paint-api/paint2d-conicGradient.https.html"
   },
   {
     "kind": "reftest",
-    "ms": 508,
+    "ms": 558,
     "outcome": "fail",
     "subtests": [],
     "url": "https://web-platform.test:8443/css/css-paint-api/paint2d-roundRect.https.html"
   },
   {
     "kind": "reftest",
-    "ms": 505,
+    "ms": 582,
     "outcome": "fail",
     "subtests": [],
     "url": "https://web-platform.test:8443/css/css-paint-api/roundrect.https.html"

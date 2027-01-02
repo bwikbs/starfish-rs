@@ -335,6 +335,13 @@ pub(crate) fn typed_array_exotic_prevent_extensions(
 ///
 /// [spec]: https://tc39.es/ecma262/#sec-canonicalnumericindexstring
 fn canonical_numeric_index_string(argument: &JsString) -> Option<f64> {
+    // starfish patch (E235-M4): a number starts with one of these ("Infinity", "NaN"), so that
+    // no string is made to look up `length`.
+    let first = argument.iter().next().and_then(|c| u8::try_from(c).ok());
+    if !first.is_some_and(|c| c.is_ascii_digit() || matches!(c, b'-' | b'I' | b'N')) {
+        return None;
+    }
+
     // 1. If argument is "-0", return -0𝔽.
     if argument == &js_str!("-0") {
         return Some(-0.0);

@@ -3,7 +3,7 @@
 //! arena (keyed by the canvas NodeId); paint replays those ops into a backing
 //! pixmap and composites it into the canvas box. dom has no css dep, so colors
 //! and fonts are resolved here ([`starfish_css::parse_color`],
-//! [`parse_canvas_font`]) and stored already-resolved in the op stream.
+//! [`starfish_style::canvas`]) and stored already-resolved in the op stream.
 //!
 //! E100-M5: the API surface (`CanvasRenderingContext2D`, `Path2D`,
 //! `ImageData`, `DOMMatrix`, the state getters, save/restore, the path mirror
@@ -13,6 +13,7 @@
 //! paint's [`set_canvas_rasterizer`] hook.
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -27,9 +28,11 @@ use boa_engine::{
 use starfish_dom::{
     CanvasColor, CanvasGradient, CanvasGradientKind, CanvasImage, CanvasImageSrc, CanvasLineCap,
     CanvasLineJoin, CanvasOp, CanvasPattern, CanvasPixels, CanvasTextAlign, CanvasTextBaseline,
+    CanvasTextStyle,
 };
+use starfish_css::{ColorMix, WideColor};
 use starfish_layout::{FontQuery, TextMeasurer};
-use starfish_style::{FontKerning, FontStyle, FontWeight};
+use starfish_style::ComputedStyle;
 
 use super::{type_err, NodeHandle};
 
@@ -41,14 +44,40 @@ use starfish_layout::svg_path;
 pub type CanvasRasterizer =
     fn(&[CanvasOp], (u32, u32), &dyn TextMeasurer) -> Option<CanvasPixels>;
 
+/// E235-M1: makes the fonts a worker measures and draws text with.
+pub type WorkerFonts = fn() -> Rc<dyn TextMeasurer>;
+
 thread_local! {
     static RASTERIZER: Cell<Option<CanvasRasterizer>> = const { Cell::new(None) };
+    static WORKER_FONTS: Cell<Option<WorkerFonts>> = const { Cell::new(None) };
 }
 
 /// E100-M5: install paint's rasterizer (per thread; a later call replaces
-/// it). Without one, `getImageData` reads transparent black.
-pub fn set_canvas_rasterizer(f: CanvasRasterizer) {
-    RASTERIZER.with(|r| r.set(Some(f)));
+/// it). Without one, `getImageData` reads transparent black. E235-M1: the workers this
+/// thread starts have it too, with `fonts`.
+pub fn set_canvas_rasterizer(f: CanvasRasterizer, fonts: WorkerFonts) {
+    RASTERIZER.set(Some(f));
+    WORKER_FONTS.set(Some(fonts));
+}
+
+/// E235-M1: what this thread draws with, for a worker of it.
+#[cfg(feature = "workers")]
+pub(crate) type Tools = Option<(CanvasRasterizer, WorkerFonts, Option<super::resource::ImageSizer>)>;
+
+#[cfg(feature = "workers")]
+pub(crate) fn tools() -> Tools {
+    let (draw, fonts) = RASTERIZER.get().zip(WORKER_FONTS.get())?;
+    Some((draw, fonts, super::resource::image_sizer()))
+}
+
+/// E235-M1: this thread, a worker's, draws with the page's tools.
+#[cfg(feature = "workers")]
+pub(crate) fn use_tools(tools: Tools) {
+    if let Some((draw, fonts, sizer)) = tools {
+        set_canvas_rasterizer(draw, fonts);
+        sizer.into_iter().for_each(super::resource::set_image_sizer);
+        super::geometry::set_text_measurer(fonts());
+    }
 }
 
 fn color_to_canvas(c: starfish_css::Rgba) -> CanvasColor {
@@ -81,7 +110,7 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
     let shim = shim
         .as_callable()
         .ok_or_else(|| type_err("canvas shim is not a function"))?;
-    let natives: [(&str, super::NativeFn, usize); 17] = [
+    let natives: [(&str, super::NativeFn, usize); 23] = [
         ("measure", measure, 2), // E105-M3c
         ("op", op, 2),
         ("color", color, 1),
@@ -100,12 +129,22 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
         ("decode", decode, 1),
         ("take", take, 1),
         ("show", show, 2),
+        // E235-M1
+        ("snap", snap, 1),
+        ("task", super::message::task, 1),
+        // E235-M2, M3
+        ("font", font, 2),
+        ("rtl", rtl, 1),
+        ("valid", valid, 2),
+        ("imageState", image_state, 1),
     ];
+    let private = super::private(ctx)?;
     let mut init = ObjectInitializer::new(ctx);
     for (name, f, len) in natives {
         init.function(NativeFunction::from_fn_ptr(f), js_string!(name), len);
     }
     init.property(js_string!("document"), document.clone(), Attribute::all()); // E149-M6
+    init.property(js_string!("private"), private, Attribute::all());
     let native = init.build();
     shim.call(&JsValue::undefined(), &[native.into()], ctx)?;
     Ok(())
@@ -146,33 +185,25 @@ fn reset(_t: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue
     Ok(JsValue::undefined())
 }
 
-/// `color(css)`: `[r, g, b, a]` (0–255) or `null` when the color doesn't parse.
+/// `color(css)`: `[r, g, b, a]` (0–255) or `null` when the color doesn't parse. E235-M2:
+/// and for one of the newer kinds its text.
 fn color(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let s = text(args, 0, ctx)?;
     let Some(c) = starfish_css::parse_color(&s) else {
         return Ok(JsValue::null());
     };
-    let v: Vec<JsValue> = [c.r, c.g, c.b, c.a].iter().map(|&x| x.into()).collect();
+    let own = starfish_css::serialize_canvas_color(&s).map(|s| js_string!(s).into());
+    let v = [c.r, c.g, c.b, c.a].into_iter().map(JsValue::from).chain(own);
+    let v: Vec<JsValue> = v.collect();
     Ok(JsArray::from_iter(v, ctx).into())
 }
 
-/// `measure(text, font, stretch)`: `[width, ascent, descent]` in px.
+/// `measure(text, declarations, rtl)`: in px its width, the ascent and the descent of its
+/// font, the font's size, how far above the alphabetic baseline the hanging and the
+/// ideographic one are, and the left, top, right and bottom of its ink.
 fn measure(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let (text, font) = (text(args, 0, ctx)?, text(args, 1, ctx)?);
-    let font = parse_canvas_font(&font).ok_or_else(|| type_err("not a font"))?;
-    let stretch = starfish_css::font_stretch_keyword(&self::text(args, 2, ctx)?).unwrap_or(100.0);
-    let stretch = [(starfish_layout::FONT_STRETCH, stretch)];
-    let q = FontQuery {
-        family: &font.family,
-        style: if font.italic { FontStyle::Italic } else { FontStyle::Normal },
-        weight: FontWeight(font.weight),
-        size: font.size_px,
-        letter_spacing: 0.0,
-        word_spacing: 0.0,
-        features: &[],
-        kerning: FontKerning::Auto,
-        variations: if stretch[0].1 == 100.0 { &[] } else { &stretch },
-    };
+    let (text, css) = (text(args, 0, ctx)?, text(args, 1, ctx)?);
+    let rtl = args.get(2).is_some_and(JsValue::to_boolean);
     // A worker has no document: the default measurer.
     let host = ctx.realm().host_defined();
     let state = host.get::<super::DomState>();
@@ -181,17 +212,32 @@ fn measure(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
     }
     let m = state.as_ref().map(|s| s.measurer.borrow().clone());
     let m = m.unwrap_or_else(super::geometry::text_measurer);
-    let width = || starfish_layout::canvas_words(&text).map(|w| m.measure(w, &q)).sum::<f32>();
-    let line = loop {
-        let (line, _) = (m.line_metrics(&q), width());
+    let all = loop {
+        let s = look(&css);
+        let features = s.effective_font_features();
+        let q = FontQuery {
+            letter_spacing: s.letter_spacing,
+            word_spacing: s.word_spacing,
+            features: &features,
+            ..starfish_layout::font_of(&s)
+        };
+        let (mut width, mut ink) = (0.0, None);
+        for w in starfish_layout::canvas_words(&text, rtl) {
+            if let Some([l, t, r, b]) = m.ink(w, &q) {
+                ink = Some(starfish_layout::around(ink, [width + l, t, width + r, b]));
+            }
+            width += m.measure(w, &q);
+        }
+        let line = m.line_metrics(&q);
+        let (hanging, ideographic) = m.script_baselines(&q);
         // E152-M3: with the fonts it needs.
         if !state.as_ref().is_some_and(|s| s.load_fonts()) {
-            break line;
+            let [l, t, r, b] = ink.unwrap_or_default();
+            break [width, line.ascent, line.descent, s.font_size, hanging, ideographic, l, t, r, b];
         }
     };
     drop(host);
-    let all = [width(), line.ascent, line.descent].map(JsValue::from);
-    Ok(JsArray::from_iter(all, ctx).into())
+    Ok(JsArray::from_iter(all.map(JsValue::from), ctx).into())
 }
 
 /// `op(canvas, name, ...args)`: record one op. The shim has already validated
@@ -292,12 +338,12 @@ fn op(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
             "center" => CanvasTextAlign::Center,
             _ => CanvasTextAlign::Start,
         }),
-        // shortcut: `hanging` draws as `top` and `ideographic` as `bottom`;
-        // give them their own baselines when a test measures them.
         "textBaseline" => CanvasOp::SetTextBaseline(match text(a, 0, ctx)?.as_str() {
-            "top" | "hanging" => CanvasTextBaseline::Top,
+            "top" => CanvasTextBaseline::Top,
+            "hanging" => CanvasTextBaseline::Hanging,
             "middle" => CanvasTextBaseline::Middle,
-            "bottom" | "ideographic" => CanvasTextBaseline::Bottom,
+            "ideographic" => CanvasTextBaseline::Ideographic,
+            "bottom" => CanvasTextBaseline::Bottom,
             _ => CanvasTextBaseline::Alphabetic,
         }),
         "setLineDash" => {
@@ -310,26 +356,34 @@ fn op(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
             }
             CanvasOp::SetLineDash(dash)
         }
-        "fontStretch" => {
-            let stretch = starfish_css::font_stretch_keyword(&text(a, 0, ctx)?);
-            CanvasOp::SetFontStretch(stretch.unwrap_or(100.0))
-        }
-        "font" => {
-            let Some(p) = parse_canvas_font(&text(a, 0, ctx)?) else {
-                return Ok(JsValue::null());
+        // E235-M3: `text(declarations, rtl)`.
+        "text" => {
+            let style = look(&text(a, 0, ctx)?);
+            let stretch = style.font_variations().iter().find(|v| v.0 == starfish_layout::FONT_STRETCH);
+            let text = CanvasTextStyle {
+                rtl: flag(1),
+                letter_spacing: style.letter_spacing,
+                word_spacing: style.word_spacing,
+                no_kerning: style.font_kerning == starfish_style::FontKerning::None,
+                features: style.effective_font_features(),
             };
-            let size = p.size_px;
-            h.shared.borrow_mut().canvas_push(
-                h.id,
-                CanvasOp::SetFont {
-                    size_px: p.size_px,
-                    family: p.family,
-                    weight: p.weight,
-                    italic: p.italic,
-                },
-            );
-            return Ok(JsValue::from(size));
+            let mut doc = h.shared.borrow_mut();
+            let font = CanvasOp::SetFont {
+                size_px: style.font_size,
+                family: style.font_family.clone(),
+                weight: style.font_weight.0,
+                italic: style.font_style != starfish_style::FontStyle::Normal,
+            };
+            let stretch = CanvasOp::SetFontStretch(stretch.map_or(100.0, |v| v.1));
+            for op in [font, stretch, CanvasOp::SetTextStyle(text)] {
+                doc.canvas_push(h.id, op);
+            }
+            return Ok(JsValue::undefined());
         }
+        // E235-M2
+        "opaque" => CanvasOp::Opaque,
+        "beginLayer" => CanvasOp::BeginLayer,
+        "endLayer" => CanvasOp::EndLayer,
         "fillText" | "strokeText" => {
             let text = text(a, 0, ctx)?;
             let (x, y) = (num(a, 1, ctx)?, num(a, 2, ctx)?);
@@ -446,7 +500,14 @@ fn image_source(v: Option<&JsValue>, ctx: &mut Context) -> Option<(CanvasImageSr
     match tag.as_deref()? {
         "img" => {
             let (image, tainted) = super::resource::drawn(ctx, &h)?;
-            Some((CanvasImageSrc::Image(image), tainted))
+            // E235-M2: an SVG is drawn now, not when the page is.
+            let source = if image.bytes.trim_ascii_start().starts_with(b"<") {
+                let size = super::resource::size_of(v?, ctx)?;
+                CanvasImageSrc::Pixels(drawing(&image, size)?)
+            } else {
+                CanvasImageSrc::Image(image)
+            };
+            Some((source, tainted))
         }
         "canvas" => {
             let tainted = h.shared.borrow().canvas_tainted(h.id);
@@ -454,6 +515,28 @@ fn image_source(v: Option<&JsValue>, ctx: &mut Context) -> Option<(CanvasImageSr
         }
         _ => None,
     }
+}
+
+/// E235-M2: the pixels of an SVG image in its own size; the last ones are kept.
+// shortcut: it is not sharper where it is drawn larger; draw it in the size it is shown in
+// when a page does that.
+fn drawing(image: &Arc<CanvasImage>, (w, h): (f32, f32)) -> Option<Arc<CanvasPixels>> {
+    thread_local! {
+        static DRAWN: RefCell<Vec<(u64, Arc<CanvasPixels>)>> = const { RefCell::new(Vec::new()) };
+    }
+    if let Some(known) = DRAWN.with_borrow(|d| d.iter().find(|d| d.0 == image.id).map(|d| d.1.clone())) {
+        return Some(known);
+    }
+    let source = CanvasImageSrc::Image(image.clone());
+    let ops = [CanvasOp::DrawImage { source, src_rect: None, dst: (0.0, 0.0, None, None) }];
+    let fonts = super::geometry::text_measurer();
+    let pixels = RASTERIZER.get()?(&ops, (w.round() as u32, h.round() as u32), &*fonts)?;
+    let pixels = Arc::new(pixels);
+    DRAWN.with_borrow_mut(|d| {
+        d.truncate(15);
+        d.insert(0, (image.id, pixels.clone()));
+    });
+    Some(pixels)
 }
 
 /// Decode the shim's flat path commands: `0 x y` move, `1 x y` line,
@@ -504,13 +587,16 @@ fn svg_path_native(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
 }
 
 /// `gradient(x0, y0, x1, y1)` → a linear `CanvasGradient`;
-/// `gradient(x0, y0, r0, x1, y1, r1)` → a radial one.
+/// `gradient(x0, y0, r0, x1, y1, r1)` → a radial one; E235-M2: `gradient(start, x, y)` → a
+/// conic one.
 fn gradient(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let mut f = [0.0f32; 6];
     for (i, slot) in f.iter_mut().enumerate() {
         *slot = num(args, i, ctx)?;
     }
-    let kind = if args.len() >= 6 {
+    let kind = if args.len() == 3 {
+        CanvasGradientKind::Conic { start: f[0], x: f[1], y: f[2] } // E235-M2
+    } else if args.len() >= 6 {
         CanvasGradientKind::Radial {
             x0: f[0],
             y0: f[1],
@@ -571,13 +657,7 @@ fn bitmap(h: &NodeHandle, ctx: &mut Context) -> Arc<CanvasPixels> {
     let fonts = state.as_ref().map(|s| s.measurer.borrow().clone());
     let fonts = fonts.unwrap_or_else(super::geometry::text_measurer);
     let doc = h.shared.borrow();
-    let dim = |k: &str, d: u32| {
-        doc.get_attribute(h.id, k)
-            .and_then(|s| s.trim().parse::<f64>().ok())
-            .filter(|n| n.is_finite() && *n >= 0.0)
-            .map_or(d, |n| n as u32)
-    };
-    let size = (dim("width", 300), dim("height", 150));
+    let size = doc.canvas_size(h.id);
     let ops = doc.canvas_ops(h.id).unwrap_or_default();
     if let Some(CanvasOp::Bitmap(p)) = ops.last() {
         if (p.width, p.height) == size {
@@ -594,7 +674,10 @@ fn bitmap(h: &NodeHandle, ctx: &mut Context) -> Arc<CanvasPixels> {
     match drawn {
         Some(p) => {
             let p = Arc::new(p);
-            h.shared.borrow_mut().canvas_settle(h.id, p.clone());
+            let mut doc = h.shared.borrow_mut();
+            if doc.canvas_layers(h.id) == 0 {
+                doc.canvas_settle(h.id, p.clone());
+            }
             p
         }
         None => Arc::new(CanvasPixels { width: 0, height: 0, data: Vec::new() }),
@@ -628,7 +711,7 @@ fn pixels(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue
     let (x, y) = (num(args, 1, ctx)? as i64, num(args, 2, ctx)? as i64);
     let (w, ht) = (num(args, 3, ctx)? as i64, num(args, 4, ctx)? as i64);
     if w.saturating_mul(ht) > 1 << 28 {
-        let e = boa_engine::JsNativeError::range().with_message("getImageData: too large");
+        let e = boa_engine::JsNativeError::typ().with_message("getImageData: too large");
         return Err(e.into()); // E149-M7
     }
     let bm = readable(&h, ctx)?;
@@ -720,99 +803,79 @@ fn encode_png(w: u32, h: u32, rgba: &[u8]) -> Vec<u8> {
 
 // --- E20-M3: text ---
 
-/// A parsed subset of the CSS `font` shorthand. MVP scope (documented limits):
-/// recognizes leading `italic`/`oblique`, a `bold`/`normal`/numeric weight, a
-/// size token with a `px`/`pt`/`em`/`%` unit, and a comma-joined family list.
-/// Other shorthand parts (font-variant, line-height, font-stretch) are ignored.
-/// Units: `px` 1:1; `pt`→px ×4/3; `em`/`%` are treated relative to a 10px base
-/// (`em`→×10, `%`→/100×10) since this recorder has no element context.
-pub(crate) struct ParsedFont {
-    pub size_px: f32,
-    pub family: Vec<String>,
-    pub weight: u16,
-    pub italic: bool,
+thread_local! {
+    /// The styles of the texts drawn lately, by their declarations.
+    static LOOKS: RefCell<HashMap<String, Rc<ComputedStyle>>> = RefCell::default();
 }
 
-/// Parse the `font` shorthand subset. Returns `None` if no size token is found
-/// (a size is required by the spec; an unparseable font is ignored on set).
-pub(crate) fn parse_canvas_font(s: &str) -> Option<ParsedFont> {
-    let mut italic = false;
-    let mut weight: u16 = 400;
-    let mut size_px: Option<f32> = None;
-    // Tokens up to and including the size token are style/weight/size; everything
-    // after the size token is the family (which may itself contain commas/spaces).
-    let trimmed = s.trim();
-    // Find the size token first by scanning whitespace-split tokens.
-    let mut size_end = 0usize; // byte offset just past the size token
-    let mut found = false;
-    let mut search_from = 0usize;
-    for tok in trimmed.split_whitespace() {
-        // Locate this token's byte range within `trimmed`.
-        let off = trimmed[search_from..].find(tok).unwrap() + search_from;
-        search_from = off + tok.len();
-        let lower = tok.to_ascii_lowercase();
-        if let Some(px) = parse_size_token(&lower) {
-            size_px = Some(px);
-            size_end = off + tok.len();
-            found = true;
-            break;
-        }
-        match lower.as_str() {
-            "italic" | "oblique" => italic = true,
-            "bold" => weight = 700,
-            "normal" => weight = 400,
-            _ => {
-                if let Ok(w) = lower.parse::<u16>() {
-                    if (100..=900).contains(&w) {
-                        weight = w;
-                    }
-                }
+/// E235-M3: the style of text with the CSS `declarations`, which are valid.
+fn look(declarations: &str) -> Rc<ComputedStyle> {
+    if let Some(known) = LOOKS.with_borrow(|l| l.get(declarations).cloned()) {
+        return known;
+    }
+    let style = Rc::new(starfish_style::canvas::text(declarations));
+    // (What `ex` and the like are changes when a font arrives.)
+    if !["ex;", "ch;", "ic;", "cap;"].iter().any(|unit| declarations.contains(unit)) {
+        LOOKS.with_borrow_mut(|l| {
+            if l.len() >= 64 {
+                l.clear();
             }
-        }
+            l.insert(declarations.into(), style.clone());
+        });
     }
-    if !found {
-        return None;
-    }
-    let size_px = size_px?;
-    // Remainder = family list (comma-separated; strip quotes + whitespace).
-    let family: Vec<String> = trimmed[size_end..]
-        .split(',')
-        .map(|f| f.trim().trim_matches(['"', '\'']).to_string())
-        .filter(|f| !f.is_empty())
-        .collect();
-    let family = if family.is_empty() {
-        vec!["sans-serif".to_string()]
-    } else {
-        family
+    style
+}
+
+/// E235-M3: runs `f` with the style of canvas `h` in its page; `None`: it has none.
+fn styled<T>(h: &NodeHandle, ctx: &mut Context, f: impl FnOnce(&ComputedStyle) -> T) -> Option<T> {
+    let realm = crate::frames::realm_with(ctx, &h.shared)?;
+    let host = realm.host_defined();
+    let state = host.get::<super::DomState>()?;
+    let tree = state.animated();
+    tree.get(h.id).map(f)
+}
+
+/// `font(text, canvas)`: what `ctx.font = text` makes of `ctx.font`, `null` if nothing.
+fn font(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let text = text(args, 0, ctx)?;
+    let base = match node(args, 1) {
+        Ok(h) => styled(&h, ctx, ComputedStyle::clone),
+        Err(_) => None,
     };
-    Some(ParsedFont {
-        size_px,
-        family,
-        weight,
-        italic,
+    Ok(match starfish_style::canvas::font(&text, base.as_ref()) {
+        Some(s) => js_string!(s).into(),
+        None => JsValue::null(),
     })
 }
 
-/// Parse a size token like `16px`/`12pt`/`2em`/`150%` into px. `None` if the
-/// token does not end in a recognized unit or the numeric part is invalid.
-fn parse_size_token(tok: &str) -> Option<f32> {
-    let (num, factor) = if let Some(n) = tok.strip_suffix("px") {
-        (n, 1.0)
-    } else if let Some(n) = tok.strip_suffix("pt") {
-        (n, 4.0 / 3.0)
-    } else if let Some(n) = tok.strip_suffix("em") {
-        (n, 10.0)
-    } else if let Some(n) = tok.strip_suffix('%') {
-        (n, 10.0 / 100.0)
-    } else {
-        return None;
+/// `rtl(canvas)`: whether its `direction` is `rtl`.
+fn rtl(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = node(args, 0)?;
+    // (Without a style its `dir` says it, or that of what it is in.)
+    let said = || {
+        let doc = h.shared.borrow();
+        let dir = std::iter::successors(Some(h.id), |&n| doc.parent(n)).find_map(|n| doc.get_attribute(n, "dir"));
+        dir.is_some_and(|d| d.eq_ignore_ascii_case("rtl"))
     };
-    let v: f32 = num.parse().ok()?;
-    if v.is_finite() && v > 0.0 {
-        Some(v * factor)
-    } else {
-        None
-    }
+    let rtl = styled(&h, ctx, |s| s.direction == starfish_style::Direction::Rtl);
+    Ok(rtl.unwrap_or_else(said).into())
+}
+
+/// `valid(property, value)`.
+fn valid(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let (name, value) = (text(args, 0, ctx)?, text(args, 1, ctx)?);
+    let wide = ["inherit", "initial", "unset", "revert", "revert-layer"];
+    let wide = wide.iter().any(|w| value.trim().eq_ignore_ascii_case(w));
+    let valid = !wide && !value.contains("var(") && !value.trim_end().ends_with(';');
+    // (The engine cannot tell of a `url()`, or of what changes nothing.)
+    let sure = starfish_style::declaration_valid(&name, &value) == Some(true) || value.contains("url(") || value.trim() == "none";
+    Ok((valid && sure).into())
+}
+
+/// `imageState(img)`: `null` while it is not there, `false` for a broken one, else `true`.
+fn image_state(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let done = super::resource::loaded(args.first().unwrap_or(&JsValue::undefined()), ctx)?;
+    Ok(done.map_or(JsValue::null(), JsValue::from))
 }
 
 // --- E100-M5: CanvasPattern native class ---
@@ -1026,6 +1089,15 @@ fn take(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> 
     ImageBitmap::object(BitmapData { pixels, size, tainted }, ctx)
 }
 
+/// E235-M1: `snap(canvas)`: what it looks like now, as an `ImageBitmap`.
+fn snap(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = node(args, 0)?;
+    let pixels = bitmap(&h, ctx);
+    let tainted = h.shared.borrow().canvas_tainted(h.id);
+    let size = (pixels.width.into(), pixels.height.into());
+    ImageBitmap::object(BitmapData { pixels, size, tainted }, ctx)
+}
+
 /// `show(canvas, bitmap)`: the canvas shows the bitmap, which is closed then.
 fn show(_t: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
     let h = node(args, 0)?;
@@ -1053,7 +1125,8 @@ pub(crate) struct CanvasGradientObj {
     #[unsafe_ignore_trace]
     kind: CanvasGradientKind,
     #[unsafe_ignore_trace]
-    stops: Rc<RefCell<Vec<(f32, CanvasColor)>>>,
+    /// E235-M2: and whether it is of one of the newer kinds.
+    stops: Rc<RefCell<Vec<(f32, WideColor, bool)>>>,
 }
 
 impl CanvasGradientObj {
@@ -1066,10 +1139,24 @@ impl CanvasGradientObj {
 
     /// Snapshot the geometry + current stops into a recordable value.
     fn snapshot(&self) -> CanvasGradient {
-        CanvasGradient {
-            kind: self.kind,
-            stops: self.stops.borrow().clone(),
+        let mut all = self.stops.borrow().clone();
+        all.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let plain = |(at, c, _): &(f32, WideColor, bool)| (*at, color_to_canvas(c.rgba()));
+        let mut stops: Vec<_> = all.iter().map(plain).collect();
+        // E235-M2: one of the newer colours is mixed in Oklab, the older ones in sRGB.
+        if let Some(mix) = ColorMix::parse("in oklab").filter(|_| all.iter().any(|s| s.2)) {
+            stops.truncate(1);
+            for pair in all.windows(2) {
+                let (a, b) = (pair[0], pair[1]);
+                const PARTS: usize = 16;
+                let between = |i| {
+                    let t = i as f32 / PARTS as f32;
+                    (a.0 + (b.0 - a.0) * t, color_to_canvas(mix.at(a.1, b.1, t).rgba()))
+                };
+                stops.extend((if a.0 == b.0 { PARTS } else { 1 }..=PARTS).map(between));
+            }
         }
+        CanvasGradient { kind: self.kind, stops }
     }
 }
 
@@ -1109,7 +1196,7 @@ fn add_color_stop(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResu
     if !offset.is_finite() {
         return Ok(JsValue::undefined());
     }
-    let Some(rgba) = starfish_css::parse_color(&color_str) else {
+    let Some(wide) = starfish_css::parse_wide_color(&color_str) else {
         return Ok(JsValue::undefined());
     };
     let obj = match this.as_object() {
@@ -1119,7 +1206,7 @@ fn add_color_stop(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResu
     if let Some(g) = obj.downcast_ref::<CanvasGradientObj>() {
         g.stops
             .borrow_mut()
-            .push((offset as f32, color_to_canvas(rgba)));
+            .push((offset as f32, wide, starfish_css::serialize_canvas_color(&color_str).is_some()));
     }
     Ok(JsValue::undefined())
 }
