@@ -619,7 +619,7 @@ http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-t
 # [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-the-input-stream/document.open-02.html
 http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-the-input-stream/document.open-03.html
 # [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-the-input-stream/form-control-state.html
-# [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-the-input-stream/location-set-and-document-open.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-the-input-stream/location-set-and-document-open.html
 http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-the-input-stream/open-with-defer-script-during-initial-about-blank-load.html
 # [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/the-innerhtml-property/annotation-xml-fragment-parsing.html
 http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/the-outerhtml-property/outerhtml-documentfragment.html
