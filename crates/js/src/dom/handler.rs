@@ -245,10 +245,19 @@ pub(crate) fn call(
         false => vec![event.clone().into()],
     };
     let out = f.call(this, &args, ctx)?;
-    if ty == "beforeunload" && !out.is_null_or_undefined() {
-        out.to_string(ctx)?;
-    }
-    if ty == "beforeunload" && !out.is_null_or_undefined() || out.as_boolean() == Some(error) {
+    if ty == "beforeunload" {
+        // E233-M3: any value cancels it, and is what it returns unless it has that.
+        if out.is_null_or_undefined() {
+            return Ok(());
+        }
+        let out = out.to_string(ctx)?;
+        if let Some(own) = hidden(event, "answer", ctx).as_string() {
+            set_hidden(event, "canceled", true, ctx);
+            if own.is_empty() {
+                set_hidden(event, "answer", out, ctx);
+            }
+        }
+    } else if out.as_boolean() == Some(error) {
         set_hidden(event, "canceled", true, ctx);
     }
     Ok(())

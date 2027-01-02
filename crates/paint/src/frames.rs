@@ -909,7 +909,7 @@ fn requests(page: &mut Page<'_>) -> bool {
             .take_requests()
             .into_iter()
             .find_map(|r| match r {
-                crate::HostRequest::Navigate(url, asker) => Some(Some((url, asker))),
+                crate::HostRequest::Navigate(url, asker, _) => Some(Some((url, asker))),
                 crate::HostRequest::Reload => Some(None),
                 _ => None,
             });

@@ -52,6 +52,7 @@ mod options; // E114-M1
 mod svg; // E117-M1
 pub use svg::{set_smil_sampler, SmilSampler}; // E117-M3
 pub use svg::{set_smil_timeline, set_svg_geometry, SmilTimeline, SvgGeometry}; // E117-M4
+pub(crate) mod joint; // E233-M1
 pub(crate) mod navigation;
 pub(crate) mod node;
 pub(crate) mod port; // E161-M1
@@ -236,16 +237,6 @@ pub(crate) struct DomState {
     pub current_url: RefCell<Url>,
     /// The current `history.state` (seeded `null`). Traced (holds a `JsValue`).
     pub history_state: boa_gc::GcRefCell<JsValue>,
-    /// E85-M3: every state pushed so far; a `HostRequest::PushState` id is an
-    /// index into it. Traced, so the values stay alive for `traverse`.
-    pub history_states: boa_gc::GcRefCell<Vec<JsValue>>,
-    /// E144-M7: the document's own entries as (URL, state id), empty until the
-    /// first `pushState`, and which one is shown.
-    #[unsafe_ignore_trace]
-    pub history_entries: RefCell<(Vec<(Url, Option<u32>)>, usize)>,
-    /// The current `history.length` (seeded 1).
-    #[unsafe_ignore_trace]
-    pub history_length: std::cell::Cell<u32>,
 
     // --- E33-M3: custom element registry ---
     pub custom: custom_elements::Registry, // E144-M2
@@ -662,9 +653,6 @@ pub(crate) fn install(
         write: Default::default(),
         current_url: RefCell::new(base.clone()),
         history_state: boa_gc::GcRefCell::new(JsValue::null()),
-        history_states: boa_gc::GcRefCell::new(Vec::new()), // E85-M3
-        history_entries: Default::default(),
-        history_length: std::cell::Cell::new(1),
         custom: Default::default(), // E33-M3
         attr_maps: Default::default(),
         named: Default::default(),

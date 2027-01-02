@@ -247,6 +247,7 @@
     fire(t, new SnapEvent(type, { bubbles: t === document, snapTargetBlock: on[0], snapTargetInline: on[1] }));
   };
   // E207-M4: `null` when the `<body>` of a quirky document scrolls by itself.
+  const { focus, blur } = g.HTMLElement ? g.HTMLElement.prototype : {};
   const quirky = () => document.compatMode === 'BackCompat';
   const scrollingElement = () => (quirky() ? native.scrollingBody() : ROOT());
   const isWindow = (el) => el === null || el === scrollingElement();
@@ -444,7 +445,7 @@
       if (rect) rect = [rect[0] + x - nowX, rect[1] + y - nowY, rect[2], rect[3]];
       if (container === 'nearest') return waits;
     }
-    const b = container === 'nearest' ? null : rect || place(el);
+    const b = container ? null : rect || place(el);
     if (b) native.revealFrame({ block, inline, behavior, container }, b[0] + goneX, b[1] + goneY, b[2], b[3]);
     return waits;
   };
@@ -457,7 +458,7 @@
       const port = isWindow(p) ? [0, 0, ...size()] : box(p, 'padding');
       const seen = [0, 1].map((i) => b[i] >= port[i] && b[i] + b[i + 2] <= port[i] + port[i + 2]);
       const side = (i) => (center && !seen[i] ? 'center' : 'nearest');
-      reveal(this, undefined, { block: side(1), inline: side(0), behavior: 'auto', container: 'all' });
+      reveal(this, undefined, { block: side(1), inline: side(0), behavior: 'auto', container: '' });
     },
     async scrollIntoView(arg) {
       const o = arg !== null && typeof arg === 'object' ? arg : { block: arg === undefined || arg === null || arg ? 'start' : 'end' };
@@ -466,7 +467,7 @@
         behavior: oneOf('behavior', o.behavior, ['auto', 'instant', 'smooth']),
         block: oneOf('block', o.block, sides),
         inline: o.inline === undefined ? 'nearest' : oneOf('inline', o.inline, sides),
-        container: oneOf('container', o.container, ['all', 'nearest']),
+        container: oneOf('container', o.container, ['all', 'nearest']) === 'nearest' ? 'nearest' : '',
       };
       const ends = await Promise.all(reveal(this, undefined, how));
       return { interrupted: ends.some((e) => e.interrupted) };
@@ -849,7 +850,7 @@
     },
     // E226-M4
     focused(el, stay) {
-      if (!stay) reveal(el, undefined, { block: 'needed', inline: 'needed', behavior: 'auto', container: 'all' });
+      if (!stay) reveal(el, undefined, { block: 'needed', inline: 'needed', behavior: 'auto', container: '' });
       // Of what is aligned it is the snap target now.
       if (!snaps.size) return;
       for (const p of native.scrollers(el)) {
@@ -887,6 +888,18 @@
       way = by;
       settleSoon();
     },
+    // E233-M2: to the element a fragment is for (`null`: to the top), which gets the focus,
+    // or nothing has it. The documents around this one stay where they are.
+    toFragment(el) {
+      if (!el) return void scrollTo(null, at(null)[0], 0, 'auto');
+      reveal(el, undefined, { block: 'start', inline: 'nearest', behavior: 'auto', container: 'document' });
+      if (focus && document.activeElement !== el) {
+        focus.call(el, { preventScroll: true });
+        const now = document.activeElement;
+        if (now && now !== el && now !== document.body) blur.call(now);
+      }
+    },
+    scrollBack(x, y) { scrollTo(null, x, y, 'instant'); },
     // E207-M3: `reveal` for what is in the frame `el`, at x, y in that.
     reveal(el, how, x, y, w, h) {
       const [left, top] = box(el, 'content') || [];

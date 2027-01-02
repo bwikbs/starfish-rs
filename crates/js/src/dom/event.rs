@@ -477,6 +477,11 @@ fn node_path(doc: &Document, start: NodeId, composed: bool, related: Option<Node
     }
 }
 
+fn own_document(ctx: &mut Context) -> Option<JsValue> {
+    let root = super::doc_state_shared(ctx).ok()?.borrow().root();
+    wrap_node(root, ctx).ok().map(JsValue::from)
+}
+
 /// Dispatch `event` at `target` (DOM §2.9). Returns `!defaultPrevented`.
 pub(crate) fn dispatch(
     target: &JsValue,
@@ -541,11 +546,14 @@ pub(crate) fn dispatch(
             }
         }
         None => {
+            // E233-M3: "legacy target override": the document, for those the engine fires.
+            let over = key == WINDOW_KEY && matches!(ty.as_str(), "load" | "pageshow" | "pagehide" | "unload");
+            let over = (over && flag(event, "trusted", ctx)).then(|| own_document(ctx)).flatten();
             path.push(PathItem {
                 value: target.clone(),
                 key,
                 node: None,
-                target: target.clone(),
+                target: over.unwrap_or_else(|| target.clone()),
                 related: None,
             });
             // E106-M2: the parent of a target that is not a node (DOM "get the
@@ -596,13 +604,16 @@ pub(crate) fn dispatch(
     let own = path.iter().rev().find(|p| p.value == p.target);
     let clear = own.is_some_and(|p| in_shadow(&p.target) || p.related.as_ref().is_some_and(in_shadow));
 
+    // (An event at the window alone may say that it is at the document.)
+    let aimed = |p: &PathItem| p.value == p.target || path.len() == 1;
+
     // Capture pass (target last), then target + bubble pass.
     for item in path.iter().rev() {
-        let at_target = item.value == item.target;
+        let at_target = aimed(item);
         invoke(item, &ty, event, true, if at_target { 2 } else { 1 }, ctx);
     }
     for item in &path {
-        let at_target = item.value == item.target;
+        let at_target = aimed(item);
         if at_target || bubbles {
             invoke(item, &ty, event, false, if at_target { 2 } else { 3 }, ctx);
         }
@@ -615,7 +626,7 @@ pub(crate) fn dispatch(
     set_hidden(event, "imm", false, ctx);
     // The target left by the last invoke (DOM §2.9 step 5.13), cleared when
     // it lies in a shadow tree (clearTargets).
-    let last = path.iter().rev().find(|p| bubbles || p.value == p.target);
+    let last = path.iter().rev().find(|p| bubbles || aimed(p));
     let fin = if clear { JsValue::null() } else { last.map(|p| p.target.clone()).unwrap_or_default() };
     set_hidden(event, "target", fin, ctx);
     if let Some(r) = last.and_then(|p| p.related.clone()) {
@@ -842,15 +853,28 @@ pub(crate) fn fire_at(
     run_listeners(event_target_index(h), Some(h), ty, event, current, None, ctx);
 }
 
-/// E85-M3: fire a non-bubbling event at the window (`popstate`, `hashchange`):
-/// listeners, then the `window.on<type>` property. `props` become data
-/// properties of the event.
+/// E85-M3: fire a trusted, non-bubbling event at the window (`popstate`, `hashchange`,
+/// E233-M3: `pageshow`, `beforeunload`, …): listeners, then the `window.on<type>` property.
+/// `props` are of its interface.
 pub(crate) fn fire_at_window(ty: &str, props: &[(&str, JsValue)], ctx: &mut Context) {
     let win = JsValue::from(ctx.realm().global_this().clone());
-    let ev = build_event(ty, false, ctx);
+    let iface = match ty {
+        "popstate" => "PopStateEvent",
+        "hashchange" => "HashChangeEvent",
+        "pageshow" | "pagehide" => "PageTransitionEvent",
+        "beforeunload" => "BeforeUnloadEvent",
+        _ => "Event",
+    };
+    let mut init = ObjectInitializer::new(ctx);
+    let page = matches!(ty, "pageshow" | "pagehide");
+    init.property(js_string!("cancelable"), page || ty == "beforeunload", Attribute::all());
+    init.property(js_string!("bubbles"), page, Attribute::all());
     for (k, v) in props {
-        let _ = ev.set(JsString::from(*k), v.clone(), false, ctx);
+        init.property(JsString::from(*k), v.clone(), Attribute::all());
     }
+    let init = init.build();
+    let ev = construct(iface, ty, init, ctx);
+    set_hidden(&ev, "trusted", true, ctx);
     dispatch(&win, WINDOW_KEY, None, &ev, ctx);
 }
 

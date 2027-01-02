@@ -388,6 +388,8 @@ pub trait Doc {
     /// E153-M4: or, when `new`, followed a link to a fragment, which makes one.
     /// Returns (unused, the document changed).
     fn traverse(&mut self, url: &Url, id: Option<u32>, new: bool) -> (bool, bool);
+    /// E233-M3: another document takes its place: tell its scripts.
+    fn leave(&mut self) {}
     /// Fire a mouse event `ty` at `node` with the pointer's window position
     /// and the page scroll offset. Returns like `event`.
     fn mouse(&mut self, node: NodeId, ty: &str, client: (f32, f32), scroll_y: f32) -> (bool, bool);
@@ -934,7 +936,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
 
     fn navigate_now(&mut self, url: Url, idx: Option<usize>, reload: bool) -> bool {
         let mut mutated = false;
-        let loaded = self.navigate(url, idx, reload, None, None, &mut mutated);
+        let loaded = self.navigate(url, idx, (reload, false), None, None, &mut mutated);
         self.dirty |= mutated;
         loaded
     }
@@ -1037,7 +1039,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         &mut self,
         url: Url,
         idx: Option<usize>,
-        reload: bool,
+        (reload, replace): (bool, bool),
         post: Option<&Post>,
         asker: Option<&Asker>,
         mutated: &mut bool,
@@ -1058,7 +1060,10 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         self.history[self.cur].scroll = self.scroll; // E180-M1
         if !same {
             match (self.load)(&url, post) {
-                Ok(d) => self.doc = d,
+                Ok(d) => {
+                    self.doc.leave();
+                    self.doc = d;
+                }
                 // A broken link keeps the current page. E105-M1: `load`
                 // reports the error itself where somebody wants it.
                 Err(_) => return false,
@@ -1095,12 +1100,15 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         let new = idx.is_none() && self.history[self.cur].url != url;
         if let Some(i) = idx {
             self.cur = i;
+        } else if new && replace && !same {
+            self.history[self.cur] = Entry { url, doc, state: None, scroll: 0.0, manual }; // E233-M1
         } else if new {
             self.history.truncate(self.cur + 1);
             // shortcut: only the URL is kept, so going back / forward to or
             // reloading the result of a POST fetches it with GET; keep the
             // body (and ask before resubmitting) when that matters.
-            let state = None;
+            // E233-M1: in the document it is the next step.
+            let state = same.then(|| self.history[self.cur].state.unwrap_or(0) + 1);
             self.history.push(Entry { url, doc, state, scroll: 0.0, manual });
             self.cur += 1;
         }
@@ -1647,7 +1655,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             idx.is_some() || self.may_go(url, asker.as_ref())
         };
         if target.filter(may).is_some_and(|(url, idx)| {
-            self.navigate(url, idx, reload, post.as_ref(), asker.as_ref(), &mut mutated)
+            self.navigate(url, idx, (reload, false), post.as_ref(), asker.as_ref(), &mut mutated)
         }) {
             tick = 0.0;
         }
@@ -1815,7 +1823,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         let sub = sub.filter(|s| !entered.is_some_and(|f| self.framed(f, s, &mut mutated)));
         let sub = sub.filter(|s| self.may_go(&s.url, s.asker.as_ref()));
         if sub.is_some_and(|s| {
-            self.navigate(s.url, None, false, s.post.as_ref(), s.asker.as_ref(), &mut mutated)
+            self.navigate(s.url, None, (false, false), s.post.as_ref(), s.asker.as_ref(), &mut mutated)
         }) {
             tick = 0.0;
         }
@@ -1832,7 +1840,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         // wins; the others of this frame are dropped.
         let mut navigated = false;
         for request in self.doc.take_requests() {
-            let mut asker = None; // E143-M9
+            let (mut asker, mut replace) = (None, false); // E143-M9
             let (url, idx, reload) = match request {
                 // E108-M5: the document has it and fired its events.
                 HostRequest::Focused(f) => {
@@ -1902,9 +1910,9 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                     continue;
                 }
                 _ if navigated || self.redirects >= REDIRECTS => continue,
-                HostRequest::Navigate(url, from) if !self.may_go(&url, from.as_ref()) => continue,
-                HostRequest::Navigate(url, from) => {
-                    asker = from;
+                HostRequest::Navigate(url, from, _) if !self.may_go(&url, from.as_ref()) => continue,
+                HostRequest::Navigate(url, from, instead) => {
+                    (asker, replace) = (from, instead);
                     (url, None, false)
                 }
                 // E108-M1: a POST carries its data, so it navigates here.
@@ -1914,7 +1922,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                     let Some(sub) = sub else { continue };
                     navigated = true;
                     let (post, asker) = (sub.post.as_ref(), sub.asker.as_ref());
-                    if self.navigate(sub.url, None, false, post, asker, &mut mutated) {
+                    if self.navigate(sub.url, None, (false, false), post, asker, &mut mutated) {
                         self.redirects += 1;
                         break;
                     }
@@ -1931,7 +1939,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 }
             };
             navigated = true;
-            if self.navigate(url, idx, reload, None, asker.as_ref(), &mut mutated) {
+            if self.navigate(url, idx, (reload, replace), None, asker.as_ref(), &mut mutated) {
                 self.redirects += 1;
                 // The remaining requests are about the old document.
                 break;

@@ -93,7 +93,8 @@ pub enum HostRequest {
     /// `location.href = …` / `location.assign()` / `location.replace()`: load
     /// this (already resolved) URL. E143-M9: and the document that asked,
     /// without which a `javascript:` URL does not run.
-    Navigate(Url, Option<Asker>),
+    /// E233-M1: whether in the place of the entry that is shown.
+    Navigate(Url, Option<Asker>, bool),
     /// `location.reload()`.
     Reload,
     /// `history.back()` (-1) / `history.forward()` (1) / `history.go(n)`.
@@ -1024,6 +1025,19 @@ impl ScriptSession {
         EventOutcome { default_prevented: false, console: self.console.take(), errors }
     }
 
+    /// E233-M3: the page is left for another: `beforeunload`, `pagehide` and `unload` come, in
+    /// its frames too.
+    // shortcut: the shells do not ask the user, and go; ask when one can show a dialog.
+    pub fn leave(&mut self) -> EventOutcome {
+        let Some(ctx) = self.ctx.as_mut() else { return EventOutcome::default() };
+        let mut errors = Vec::new();
+        if !frames::take_asked(ctx) {
+            frames::before_unload(ctx);
+        }
+        frames::unload(ctx, &mut errors);
+        EventOutcome { default_prevented: false, console: self.console.take(), errors }
+    }
+
     /// The user traversed session history to a same-document entry: set the
     /// current URL to `url`, `history.state` to the state stored under `id`
     /// (`None` → null), then fire `popstate` (with `event.state`) and, when
@@ -1526,14 +1540,8 @@ fn before_load(
     run_microtasks(ctx, errors);
 
     // E232-M1: `:target` is there for scripts from here on.
-    let fragment = ctx.realm().host_defined().get::<dom::DomState>().and_then(|s| s.current_url.borrow().fragment().map(str::to_string));
-    if let Some(name) = fragment {
-        let mut doc = shared.borrow_mut();
-        let now = doc.interaction();
-        let target = doc.fragment_target(&name).or_else(|| doc.fragment_target(&starfish_net::percent_decode(&name)));
-        if target != now.target {
-            doc.set_interaction(starfish_dom::Interaction { target, ..now });
-        }
+    if let Some(name) = dom::navigation::current_url(ctx).fragment() {
+        dom::navigation::target_of(&mut shared.borrow_mut(), name);
     }
 
     dom::write::become_ready(ctx, "interactive"); // E105-M3b
@@ -1564,26 +1572,23 @@ fn before_load(
 
 /// The `load` event.
 fn after_load(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
-    use dom::{event, WINDOW_KEY};
+    use dom::event;
 
     dom::write::become_ready(ctx, "complete"); // E105-M3b
 
     // E139-M14: by now a page was shown: what a `load` handler changes may start
     // a transition, what the scripts before it did not.
     dom::animation::frame(ctx);
+    dom::navigation::place_loaded(ctx); // E233-M2
     run_microtasks(ctx, errors);
 
     // (c) load on window. `<body onload>` maps here (HTML spec).
-    {
-        let win = ctx.realm().global_this().clone();
-        let win_val = JsValue::from(win);
-        let ev = event::build_event("load", false, ctx);
-        // E107-M4: window listeners, then the `window.onload` property.
-        // shortcut: `target` is the window (no legacy target override to the
-        // document), add it when a page reads `load`'s target.
-        event::dispatch(&win_val, WINDOW_KEY, None, &ev, ctx);
-    }
+    event::fire_at_window("load", &[], ctx);
     run_microtasks(ctx, errors);
+    frames::set_showing(ctx); // E233-M3
+    event::fire_at_window("pageshow", &[("persisted", false.into())], ctx);
+    run_microtasks(ctx, errors);
+    frames::set_done(ctx); // E233-M1
 }
 
 /// E105-M3b: the end of a frame, in every realm: the `ResizeObserver`s and
@@ -6459,7 +6464,15 @@ el.remove();\
 
     fn nav(url: &str) -> HostRequest {
         let asker = Asker { origin: "http://example.com".into(), csp: None };
-        HostRequest::Navigate(Url::parse(url).unwrap(), Some(asker))
+        HostRequest::Navigate(Url::parse(url).unwrap(), Some(asker), false)
+    }
+
+    /// E233-M1: as it loads.
+    fn nav_early(url: &str) -> HostRequest {
+        match nav(url) {
+            HostRequest::Navigate(url, asker, _) => HostRequest::Navigate(url, asker, true),
+            other => other,
+        }
     }
 
     #[test]
@@ -6475,9 +6488,9 @@ el.remove();\
         assert_eq!(
             s.take_requests(),
             [
-                nav("http://example.com/dir/b.html"),
-                nav("http://example.com/c"),
-                nav("http://o.test/d"),
+                nav_early("http://example.com/dir/b.html"),
+                nav_early("http://example.com/c"),
+                nav_early("http://o.test/d"),
                 HostRequest::Reload,
             ]
         );
@@ -6496,13 +6509,13 @@ el.remove();\
         assert_eq!(
             s.take_requests(),
             [
-                nav("http://example.com/dir/l"),
-                nav("http://example.com/dir/w"),
-                nav("http://example.com/dir/d"),
+                nav_early("http://example.com/dir/l"),
+                nav_early("http://example.com/dir/w"),
+                nav_early("http://example.com/dir/d"),
                 // E85-M3: a fragment assignment is a same-document entry.
                 HostRequest::PushState {
                     url: Url::parse("http://example.com/dir/a.html#x").unwrap(),
-                    replace: false,
+                    replace: true, // E233-M1: it did not load yet
                     id: 0,
                     jump: true,
                 },
@@ -6514,9 +6527,9 @@ el.remove();\
     fn requests_invalid_url_throws_and_queues_nothing() {
         let (mut s, load) = http_session(
             "<script>try { location.href = 'http://['; } catch (e) { \
-             console.log(e instanceof TypeError); } location.assign('http://[');</script>",
+             console.log(e.name); } location.assign('http://[');</script>",
         );
-        assert_eq!(texts(&load.console), ["true"]);
+        assert_eq!(texts(&load.console), ["SyntaxError"]);
         assert_eq!(load.errors.len(), 1);
         assert!(s.take_requests().is_empty());
     }
@@ -6619,7 +6632,7 @@ el.remove();\
         assert_eq!(
             s.take_requests(),
             [
-                pushed("http://example.com/b?x=1#h", false, 0),
+                pushed("http://example.com/b?x=1#h", false, 1),
                 pushed("http://example.com/c", true, 1),
                 pushed("http://example.com/c", false, 2),
             ]
@@ -6652,7 +6665,7 @@ el.remove();\
         );
         assert!(load.errors.is_empty(), "{:?}", load.errors);
         let url_a = Url::parse("http://example.com/a").unwrap();
-        let out = s.traverse(&url_a, Some(0), false);
+        let out = s.traverse(&url_a, Some(1), false);
         assert!(out.errors.is_empty() && !out.default_prevented);
         assert_eq!(
             texts(&out.console),
@@ -6687,7 +6700,7 @@ el.remove();\
              addEventListener('popstate', function(){ throw new Error('boom'); });</script>",
         );
         let x = Url::parse("http://example.com/dir/a.html#x").unwrap();
-        let out = s.traverse(&x, None, false);
+        let out = s.traverse(&x, Some(1), true);
         assert_eq!(
             texts(&out.console),
             [
@@ -6699,7 +6712,7 @@ el.remove();\
         assert_eq!(out.errors.len(), 1, "{:?}", out.errors);
         // Same fragment (other path): popstate only.
         let y = Url::parse("http://example.com/y#x").unwrap();
-        assert_eq!(texts(&s.traverse(&y, None, false).console), ["pop"]);
+        assert_eq!(texts(&s.traverse(&y, Some(2), true).console), ["pop"]);
     }
 
     #[test]
@@ -6715,8 +6728,9 @@ el.remove();\
         assert_eq!(
             texts(&load.console),
             [
+                // E233-M1: as it loads, in the place of its entry; the event comes later.
+                "#x 1",
                 "http://example.com/dir/a.html http://example.com/dir/a.html#x null",
-                "#x 2",
             ]
         );
         assert_eq!(
@@ -6725,8 +6739,8 @@ el.remove();\
                 pushed("http://example.com/dir/a.html", true, 0),
                 HostRequest::PushState {
                     url: Url::parse("http://example.com/dir/a.html#x").unwrap(),
-                    replace: false,
-                    id: 1,
+                    replace: true,
+                    id: 0,
                     jump: true,
                 },
             ]
