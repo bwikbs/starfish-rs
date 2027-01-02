@@ -1,7 +1,7 @@
 [
   {
     "kind": "testdriver",
-    "ms": 483,
+    "ms": 562,
     "outcome": "pass",
     "subtests": [
       {
@@ -14,7 +14,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 372,
+    "ms": 648,
     "outcome": "error",
     "subtests": [
       {
@@ -27,7 +27,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 376,
+    "ms": 463,
     "outcome": "fail",
     "subtests": [
       {
@@ -70,7 +70,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 377,
+    "ms": 460,
     "outcome": "fail",
     "subtests": [
       {
@@ -113,13 +113,13 @@
   },
   {
     "kind": "testdriver",
-    "ms": 448,
+    "ms": 485,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "assert_equals: elementFromPoint expected Element node <li class=\"image\"></li> but got Element node <ol class=\"outside\" data-x=\"-65\"> <li class=\"image\"></l...",
+        "message": null,
         "name": "outside image ::marker's content",
-        "pass": false
+        "pass": true
       },
       {
         "message": "assert_equals: event.target expected Element node <li class=\"image\"></li> but got Element node <ol class=\"outside\" data-x=\"-65\"> <li class=\"image\"></l...",
@@ -147,22 +147,22 @@
         "pass": false
       },
       {
-        "message": "assert_equals: event.target expected Element node <li class=\"nested image\"></li> but got Element node <body><ol class=\"outside\" data-x=\"-65\"> <li class=\"imag...",
+        "message": "assert_equals: elementFromPoint expected Element node <li class=\"nested image\"></li> but got Element node <ol class=\"outside\" data-x=\"-65\"> <li class=\"image\"></l...",
         "name": "outside nested image ::marker's content",
         "pass": false
       },
       {
-        "message": "assert_equals: event.target expected Element node <li class=\"nested image\"></li> but got Element node <li class=\"marker\"></li>",
+        "message": "assert_equals: event.target expected Element node <li class=\"nested image\"></li> but got Element node <ol class=\"outside\" data-x=\"-65\"> <li class=\"image\"></l...",
         "name": "outside nested image ::marker",
         "pass": false
       },
       {
-        "message": "assert_equals: event.target expected Element node <li class=\"nested string\"></li> but got Element node <body><ol class=\"outside\" data-x=\"-65\"> <li class=\"imag...",
+        "message": "assert_equals: elementFromPoint expected Element node <li class=\"nested string\"></li> but got Element node <ol class=\"outside\" data-x=\"-65\"> <li class=\"image\"></l...",
         "name": "outside nested string ::marker's content",
         "pass": false
       },
       {
-        "message": "assert_equals: event.target expected Element node <li class=\"nested string\"></li> but got Element node <li class=\"marker\"></li>",
+        "message": "assert_equals: event.target expected Element node <li class=\"nested string\"></li> but got Element node <ol class=\"outside\" data-x=\"-65\"> <li class=\"image\"></l...",
         "name": "outside nested string ::marker",
         "pass": false
       },
@@ -197,31 +197,31 @@
         "pass": true
       },
       {
-        "message": "assert_equals: event.target expected Element node <li class=\"nested image\"></li> but got Element node <body><ol class=\"outside\" data-x=\"-65\"> <li class=\"imag...",
+        "message": null,
         "name": "inside nested image ::marker's content",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: event.target expected Element node <li class=\"nested image\"></li> but got Element node <li class=\"marker\"></li>",
+        "message": null,
         "name": "inside nested image ::marker",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: event.target expected Element node <li class=\"nested string\"></li> but got Element node <body><ol class=\"outside\" data-x=\"-65\"> <li class=\"imag...",
+        "message": null,
         "name": "inside nested string ::marker's content",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: event.target expected Element node <li class=\"nested string\"></li> but got Element node <li class=\"marker\"></li>",
+        "message": null,
         "name": "inside nested string ::marker",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-pseudo/marker-hit-testing.html"
   },
   {
     "kind": "testdriver",
-    "ms": 322,
+    "ms": 459,
     "outcome": "pass",
     "subtests": [
       {
@@ -234,7 +234,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 413,
+    "ms": 494,
     "outcome": "pass",
     "subtests": [
       {
@@ -272,7 +272,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 491,
+    "ms": 407,
     "outcome": "pass",
     "subtests": [
       {
@@ -300,7 +300,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 472,
+    "ms": 458,
     "outcome": "pass",
     "subtests": [
       {
@@ -313,7 +313,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 366,
+    "ms": 305,
     "outcome": "fail",
     "subtests": [
       {
@@ -331,7 +331,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 301,
+    "ms": 575,
     "outcome": "fail",
     "subtests": [
       {
@@ -364,7 +364,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 397,
+    "ms": 529,
     "outcome": "pass",
     "subtests": [
       {
@@ -422,7 +422,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 427,
+    "ms": 397,
     "outcome": "pass",
     "subtests": [
       {
@@ -435,7 +435,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 316,
+    "ms": 326,
     "outcome": "pass",
     "subtests": [
       {
@@ -448,7 +448,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 422,
+    "ms": 352,
     "outcome": "pass",
     "subtests": [
       {

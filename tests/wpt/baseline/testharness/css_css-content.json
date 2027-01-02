@@ -1,7 +1,20 @@
 [
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 301,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "initial computed value of content for elements is not none",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-content/computed-value.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 351,
     "outcome": "pass",
     "subtests": [
       {
@@ -14,7 +27,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 341,
+    "ms": 382,
     "outcome": "pass",
     "subtests": [
       {
@@ -232,7 +245,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -252,5 +265,601 @@
       }
     ],
     "url": "http://web-platform.test:8000/css/css-content/parsing/content-counter-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 336,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['content'] = \"attr()\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"attr() / \\\"alt text\\\"\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counters(counter-name)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counters(counter-name) / \\\"alt text\\\"\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counter()\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counter() / \\\"alt text\\\"\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"open-quote / url(\\\"https://www.example.com/picture.svg\\\")\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"open-quote / no-open-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"open-quote / no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"open-quote / \\\"hi\\\" no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"close-quote / url(\\\"https://www.example.com/picture.svg\\\")\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"close-quote / no-open-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"close-quote / no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"close-quote / \\\"hi\\\" no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"no-open-quote / url(\\\"https://www.example.com/picture.svg\\\")\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"no-open-quote / no-open-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"no-open-quote / no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"no-open-quote / \\\"hi\\\" no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"no-close-quote / url(\\\"https://www.example.com/picture.svg\\\")\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"no-close-quote / no-open-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"no-close-quote / no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"no-close-quote / \\\"hi\\\" no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counter(counter-name) / url(\\\"https://www.example.com/picture.svg\\\")\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counter(counter-name) / no-open-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counter(counter-name) / no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counter(counter-name) / \\\"hi\\\" no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counter(counter-name, counter-style) / url(\\\"https://www.example.com/picture.svg\\\")\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counter(counter-name, counter-style) / no-open-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counter(counter-name, counter-style) / no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counter(counter-name, counter-style) / \\\"hi\\\" no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counters(counter-name, \\\".\\\") / url(\\\"https://www.example.com/picture.svg\\\")\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counters(counter-name, \\\".\\\") / no-open-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counters(counter-name, \\\".\\\") / no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counters(counter-name, \\\".\\\") / \\\"hi\\\" no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counters(counter-name, \\\".\\\", counter-style) / url(\\\"https://www.example.com/picture.svg\\\")\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counters(counter-name, \\\".\\\", counter-style) / no-open-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counters(counter-name, \\\".\\\", counter-style) / no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counters(counter-name, \\\".\\\", counter-style) / \\\"hi\\\" no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"url(\\\"https://www.example.com/picture.svg\\\") / url(\\\"https://www.example.com/picture.svg\\\")\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"url(\\\"https://www.example.com/picture.svg\\\") / no-open-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"url(\\\"https://www.example.com/picture.svg\\\") / no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"url(\\\"https://www.example.com/picture.svg\\\") / \\\"hi\\\" no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"\\\"hello\\\" / url(\\\"https://www.example.com/picture.svg\\\")\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"\\\"hello\\\" / no-open-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"\\\"hello\\\" / no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"\\\"hello\\\" / \\\"hi\\\" no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"\\\"hello\\\" \\\"world\\\" / url(\\\"https://www.example.com/picture.svg\\\")\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"\\\"hello\\\" \\\"world\\\" / no-open-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"\\\"hello\\\" \\\"world\\\" / no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"\\\"hello\\\" \\\"world\\\" / \\\"hi\\\" no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counter(counter-name) \\\"potato\\\" / url(\\\"https://www.example.com/picture.svg\\\")\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counter(counter-name) \\\"potato\\\" / no-open-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counter(counter-name) \\\"potato\\\" / no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counter(counter-name) \\\"potato\\\" / \\\"hi\\\" no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counters(counter-name, \\\".\\\") \\\"potato\\\" / url(\\\"https://www.example.com/picture.svg\\\")\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counters(counter-name, \\\".\\\") \\\"potato\\\" / no-open-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counters(counter-name, \\\".\\\") \\\"potato\\\" / no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counters(counter-name, \\\".\\\") \\\"potato\\\" / \\\"hi\\\" no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"\\\"(\\\" counters(counter-name, \\\".\\\", counter-style) \\\")\\\" / url(\\\"https://www.example.com/picture.svg\\\")\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"\\\"(\\\" counters(counter-name, \\\".\\\", counter-style) \\\")\\\" / no-open-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"\\\"(\\\" counters(counter-name, \\\".\\\", counter-style) \\\")\\\" / no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"\\\"(\\\" counters(counter-name, \\\".\\\", counter-style) \\\")\\\" / \\\"hi\\\" no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"open-quote \\\"hello\\\" \\\"world\\\" close-quote / url(\\\"https://www.example.com/picture.svg\\\")\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"open-quote \\\"hello\\\" \\\"world\\\" close-quote / no-open-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"open-quote \\\"hello\\\" \\\"world\\\" close-quote / no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"open-quote \\\"hello\\\" \\\"world\\\" close-quote / \\\"hi\\\" no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"url(\\\"https://www.example.com/picture.svg\\\") \\\"hello\\\" / url(\\\"https://www.example.com/picture.svg\\\")\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"url(\\\"https://www.example.com/picture.svg\\\") \\\"hello\\\" / no-open-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"url(\\\"https://www.example.com/picture.svg\\\") \\\"hello\\\" / no-close-quote\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"url(\\\"https://www.example.com/picture.svg\\\") \\\"hello\\\" / \\\"hi\\\" no-close-quote\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-content/parsing/content-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 346,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['content'] = \"none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"normal\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"open-quote\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"open-quote / \\\"alt text\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"close-quote\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"close-quote / \\\"alt text\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"no-open-quote\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"no-open-quote / \\\"alt text\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"no-close-quote\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"no-close-quote / \\\"alt text\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counter(counter-name)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counter(counter-name) / \\\"alt text\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counter(counter-name, counter-style)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counter(counter-name, counter-style) / \\\"alt text\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counter(counter-name, dECiMaL)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counter(counter-name, dECiMaL) / \\\"alt text\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counter(counter-name, DECIMAL)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counter(counter-name, DECIMAL) / \\\"alt text\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counters(counter-name, \\\".\\\")\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counters(counter-name, \\\".\\\") / \\\"alt text\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counters(counter-name, \\\".\\\", counter-style)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counters(counter-name, \\\".\\\", counter-style) / \\\"alt text\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counters(counter-name, \\\".\\\", dECiMaL)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counters(counter-name, \\\".\\\", dECiMaL) / \\\"alt text\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counters(counter-name, \\\".\\\", DECIMAL)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counters(counter-name, \\\".\\\", DECIMAL) / \\\"alt text\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"url(\\\"picture.svg\\\")\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"url(\\\"picture.svg\\\") / \\\"alt text\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"\\\"hello\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"\\\"hello\\\" / \\\"alt text\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"\\\"hello\\\" \\\"world\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"\\\"hello\\\" \\\"world\\\" / \\\"alt text\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counter(counter-name) \\\"potato\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counter(counter-name) \\\"potato\\\" / \\\"alt text\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counters(counter-name, \\\".\\\") \\\"potato\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counters(counter-name, \\\".\\\") \\\"potato\\\" / \\\"alt text\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"\\\"(\\\" counters(counter-name, \\\".\\\", counter-style) \\\")\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"\\\"(\\\" counters(counter-name, \\\".\\\", counter-style) \\\")\\\" / \\\"alt text\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"open-quote \\\"hello\\\" \\\"world\\\" close-quote\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"open-quote \\\"hello\\\" \\\"world\\\" close-quote / \\\"alt text\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"url(\\\"picture.svg\\\") \\\"hello\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"url(\\\"picture.svg\\\") \\\"hello\\\" / \\\"alt text\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counter(\\\\})\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counter(\\\\}) / \\\"alt text\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counters(\\\\}, \\\".\\\")\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"counters(\\\\}, \\\".\\\") / \\\"alt text\\\"\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-content/parsing/content-valid.html"
   }
 ]

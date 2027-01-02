@@ -13,24 +13,24 @@ http://web-platform.test:8000/css/css-lists/list-inside-contain.html
 http://web-platform.test:8000/css/css-lists/nested-list-with-list-style-type-none.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-lists/parsing/content-invalid.html
 http://web-platform.test:8000/css/css-lists/parsing/counter-increment-computed.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-lists/parsing/counter-increment-invalid.html
+http://web-platform.test:8000/css/css-lists/parsing/counter-increment-invalid.html
 http://web-platform.test:8000/css/css-lists/parsing/counter-increment-valid.html
 http://web-platform.test:8000/css/css-lists/parsing/counter-reset-computed.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-lists/parsing/counter-reset-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-lists/parsing/counter-reset-valid.html
+http://web-platform.test:8000/css/css-lists/parsing/counter-reset-invalid.html
+http://web-platform.test:8000/css/css-lists/parsing/counter-reset-valid.html
 http://web-platform.test:8000/css/css-lists/parsing/counter-set-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-lists/parsing/counter-set-invalid.html
+http://web-platform.test:8000/css/css-lists/parsing/counter-set-invalid.html
 http://web-platform.test:8000/css/css-lists/parsing/counter-set-valid.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-lists/parsing/list-style-computed.sub.html
+http://web-platform.test:8000/css/css-lists/parsing/list-style-computed.sub.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-lists/parsing/list-style-image-computed.sub.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-lists/parsing/list-style-image-invalid.html
+http://web-platform.test:8000/css/css-lists/parsing/list-style-image-invalid.html
 http://web-platform.test:8000/css/css-lists/parsing/list-style-image-valid.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-lists/parsing/list-style-invalid.html
+http://web-platform.test:8000/css/css-lists/parsing/list-style-invalid.html
 http://web-platform.test:8000/css/css-lists/parsing/list-style-position-computed.html
 http://web-platform.test:8000/css/css-lists/parsing/list-style-position-invalid.html
 http://web-platform.test:8000/css/css-lists/parsing/list-style-position-valid.html
 http://web-platform.test:8000/css/css-lists/parsing/list-style-shorthand.sub.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-lists/parsing/list-style-type-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-lists/parsing/list-style-type-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-lists/parsing/list-style-type-valid.html
+http://web-platform.test:8000/css/css-lists/parsing/list-style-type-computed.html
+http://web-platform.test:8000/css/css-lists/parsing/list-style-type-invalid.html
+http://web-platform.test:8000/css/css-lists/parsing/list-style-type-valid.html
 http://web-platform.test:8000/css/css-lists/parsing/list-style-valid.html

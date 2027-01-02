@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {
@@ -14,7 +14,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1529,
+    "ms": 1196,
     "outcome": "pass",
     "subtests": [
       {
@@ -2332,7 +2332,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 296,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [
       {
@@ -2350,7 +2350,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -2408,7 +2408,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 392,
+    "ms": 372,
     "outcome": "pass",
     "subtests": [
       {
@@ -2421,7 +2421,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 336,
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {
@@ -2434,7 +2434,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 362,
     "outcome": "pass",
     "subtests": [
       {
@@ -2447,7 +2447,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 341,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -2460,7 +2460,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 296,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -2473,7 +2473,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 279,
     "outcome": "pass",
     "subtests": [
       {
@@ -2486,7 +2486,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 306,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -2499,7 +2499,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [
       {
@@ -2562,6 +2562,79 @@
     "subtests": [
       {
         "message": null,
+        "name": "e.style['counter-increment'] = \"none chapter\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-increment'] = \"reversed(none)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-increment'] = \"reversed(chapter)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-increment'] = \"3\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-increment'] = \"99 imagenum\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-increment'] = \"section -1, imagenum 99\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-increment'] = \"section 3.14\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-increment'] = \"inherit 1\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-increment'] = \"initial 1\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-increment'] = \"unset 1\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-increment'] = \"default 1\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-increment'] = \"revert 1\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-increment'] = \"revert-layer 1\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/parsing/counter-increment-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 300,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
         "name": "e.style['counter-increment'] = \"none\" should set the property value",
         "pass": true
       },
@@ -2615,7 +2688,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [
       {
@@ -2673,7 +2746,178 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"none chapter\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"reversed(none)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"reversed(chapter) none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"3\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"reversed(3)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"99 imagenum\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"99 reversed(imagenum)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"section -1, imagenum 99\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"section 3.14\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"inherit 0\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"initial 0\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"unset 0\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"default 0\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"revert 0\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"revert-layer 0\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/parsing/counter-reset-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 295,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"chapter\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"chapter chapter 9\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"reversed(chapter)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"chapter reversed(chapter)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"reversed(chapter) 9 chapter\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"section -1\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"reversed(section) -1\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"first -1 second third 99\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"reversed(first) -1 reversed(second) third 99\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"section calc(1)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"section calc(-2.5)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"section calc(10 + (5 * sign(2cqw - 10px)))\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"a 1 b 2 c 3 d 4 e 5\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"a 1 b 2 c 3 a 4 b 5\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-reset'] = \"a\\\\ 8 9\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/parsing/counter-reset-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -2731,7 +2975,80 @@
   },
   {
     "kind": "testharness",
-    "ms": 301,
+    "ms": 306,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['counter-set'] = \"none chapter\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-set'] = \"reversed(none)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-set'] = \"reversed(chapter)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-set'] = \"3\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-set'] = \"99 imagenum\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-set'] = \"section -1, imagenum 99\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-set'] = \"section 3.14\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-set'] = \"inherit 2\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-set'] = \"initial 2\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-set'] = \"unset 2\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-set'] = \"default 2\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-set'] = \"revert 2\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-set'] = \"revert-layer 2\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/parsing/counter-set-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -2789,7 +3106,58 @@
   },
   {
     "kind": "testharness",
-    "ms": 302,
+    "ms": 310,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property list-style value 'outside none none'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style value 'inside none disc'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style value 'outside url(\"https://web-platform.test/\") disc'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style value 'outside none square'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style value 'inside url(\"https://web-platform.test/\") square'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/parsing/list-style-computed.sub.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 376,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['list-style-image'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-image'] = \"url(\\\"https://example.com/\\\") none\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/parsing/list-style-image-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 284,
     "outcome": "pass",
     "subtests": [
       {
@@ -2812,7 +3180,25 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 274,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['list-style'] = \"inside disc outside\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style'] = \"square circle\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/parsing/list-style-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -2830,7 +3216,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 365,
     "outcome": "fail",
     "subtests": [
       {
@@ -2848,7 +3234,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 271,
+    "ms": 274,
     "outcome": "pass",
     "subtests": [
       {
@@ -2866,7 +3252,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [
       {
@@ -2894,7 +3280,341 @@
   },
   {
     "kind": "testharness",
+    "ms": 299,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property list-style-type value 'none'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type value 'disc'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type value 'circle'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type value 'square'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type value 'disclosure-open'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type value 'disclosure-closed'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type value 'decimal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type value 'decimal-leading-zero'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type value 'lower-roman'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type value 'upper-roman'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type value 'lower-greek'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type value 'lower-latin'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type value 'upper-latin'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type value 'armenian'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type value 'georgian'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type value 'lower-alpha'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type value 'upper-alpha'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type value '\"marker string\"'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type value '\"Note: \"'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type value 'counter-Style-Name'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type value 'CounterStyleName'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type value 'symbols(cyclic \"string\")'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type value 'symbols(cyclic \"○\" \"●\")'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type value 'symbols(fixed \"1\")'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type value 'symbols(\"string\")'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type value 'symbols(alphabetic \"first\" \"second\")'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type value 'symbols(numeric \"first\" \"second\")'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/parsing/list-style-type-computed.html"
+  },
+  {
+    "kind": "testharness",
     "ms": 271,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"\\\"marker string\\\" none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"counter-Style-Name \\\"marker string\\\"\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"symbols(cyclic)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"symbols(numeric \\\"n\\\")\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"symbols(alphabetic \\\"a\\\")\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"symbols(\\\"s\\\" symbolic)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"symbols(fixed url(\\\"https://example.com\\\"))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"symbols(repeating '○' '●')\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/parsing/list-style-type-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 310,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"disc\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"circle\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"square\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"disclosure-open\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"disclosure-closed\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"decimal\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"decimal-leading-zero\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"lower-roman\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"upper-roman\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"lower-greek\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"lower-latin\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"upper-latin\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"armenian\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"georgian\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"lower-alpha\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"upper-alpha\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"\\\"marker string\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"\\\"Note: \\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"counter-Style-Name\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"CounterStyleName\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"symbols(cyclic \\\"string\\\")\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"symbols(cyclic \\\"○\\\" \\\"●\\\")\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"symbols(fixed \\\"1\\\")\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"symbols(symbolic \\\"string\\\")\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"symbols(alphabetic \\\"first\\\" \\\"second\\\")\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-type'] = \"symbols(numeric \\\"first\\\" \\\"second\\\")\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/parsing/list-style-type-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {

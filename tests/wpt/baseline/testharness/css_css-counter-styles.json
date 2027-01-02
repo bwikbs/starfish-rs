@@ -1,0 +1,611 @@
+[
+  {
+    "kind": "testharness",
+    "ms": 321,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@counter-style 'additive-symbols: 0 \"X\"' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'additive-symbols: 1 \"X\"' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'additive-symbols: \"X\" 1' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'additive-symbols: 5 \"V\", 1 \"I\"' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'additive-symbols: ' is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'additive-symbols: -1 \"X\"' is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'additive-symbols: 1 \"I\", 5 \"V\"' is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'additive-symbols: 1 \"X\", 1 \"Y\"' is invalid",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/additive-symbols-syntax.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 373,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@counter-style name foo is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style name decimal-leading-zero is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style name lower-alpha is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style name cjk-decimal is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style name japanese-informal is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style name ethiopic-numeric is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style name is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style name none is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style name initial is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style name inherit is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style name unset is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style name decimal is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style name disc is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style name square is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style name circle is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style name disclosure-open is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style name disclosure-closed is invalid",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/name-syntax.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 305,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@counter-style 'negative: \"X\"' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'negative: \"X\" \"X\"' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'negative: \"X\" \"X\" \"X\"' is invalid",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/negative-syntax.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 306,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@counter-style 'pad: 10' is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'pad: \"X\"' is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'pad: 0 \"X\"' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'pad: 10 \"X\"' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'pad: \"X\" 10' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'pad: -1 \"X\"' is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'pad: \"X\" -1' is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'pad: 10 \"X\" \"Y\"' is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'pad: 10 10 \"X\"' is invalid",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/pad-syntax.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 306,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@counter-style 'range: auto' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'range: infinite infinite' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'range: infinite 0' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'range: 0 infinite' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'range: infinite 0, 5 10, 100 infinite' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'range: infinite 10, 5 20, 15 infinite' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'range: ' is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'range: 0 -1' is invalid",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/range-syntax.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 316,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@counter-style 'speak-as: auto' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'speak-as: bullets' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'speak-as: numbers' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'speak-as: words' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'speak-as: spell-out' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'speak-as: bar' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'speak-as: spellout' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'speak-as: bullets numbers' is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'speak-as: none' is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'speak-as: initial' is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'speak-as: inherit' is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'speak-as: unset' is invalid",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/speak-as-syntax.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@counter-style 'system: cyclic' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'system: fixed' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'system: fixed 100' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'system: fixed -1' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'system: symbolic' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'system: alphabetic' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'system: numeric' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'system: additive' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'system: extends bar' is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'system: float' is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'system: cyclic cyclic' is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'system: extends none' is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'system: extends initial' is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'system: extends inherit' is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@counter-style 'system: extends unset' is invalid",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-syntax.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 478,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "idl_test setup",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "idl_test validation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Partial interface CSSRule: original interface defined",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Partial interface CSSRule: member names are unique",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface: existence and properties of interface object",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface object length",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface object name",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface: existence and properties of interface prototype object",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface: existence and properties of interface prototype object's \"constructor\" property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface: existence and properties of interface prototype object's @@unscopables property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface: attribute name",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface: attribute system",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface: attribute symbols",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface: attribute additiveSymbols",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface: attribute negative",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface: attribute prefix",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface: attribute suffix",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface: attribute range",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface: attribute pad",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface: attribute speakAs",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface: attribute fallback",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule must be primary interface of counter",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Stringification of counter",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface: counter must inherit property \"name\" with the proper type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface: counter must inherit property \"system\" with the proper type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface: counter must inherit property \"symbols\" with the proper type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface: counter must inherit property \"additiveSymbols\" with the proper type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface: counter must inherit property \"negative\" with the proper type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface: counter must inherit property \"prefix\" with the proper type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface: counter must inherit property \"suffix\" with the proper type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface: counter must inherit property \"range\" with the proper type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface: counter must inherit property \"pad\" with the proper type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface: counter must inherit property \"speakAs\" with the proper type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule interface: counter must inherit property \"fallback\" with the proper type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSRule interface: counter must inherit property \"COUNTER_STYLE_RULE\" with the proper type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSRule interface: constant COUNTER_STYLE_RULE on interface object",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSRule interface: constant COUNTER_STYLE_RULE on interface prototype object",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/idlharness.html"
+  }
+]
