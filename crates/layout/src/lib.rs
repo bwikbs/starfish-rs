@@ -5145,7 +5145,8 @@ mod tests {
                 }
             }
         }
-        let css = "body,p{margin:0} b{padding:0 5px 0 5px} s{display:inline-block;width:10px;height:5px}";
+        let css = "body,p{margin:0} b{padding:0 5px 0 5px} s{display:inline-block;width:10px;height:5px}
+            u::before{content:attr(title);direction:ltr;unicode-bidi:isolate}";
         let (doc, t) = build(html, css);
         let root = layout(&doc, &t, 900.0, &FixedMeasurer { per: 10.0 }, &NoImages);
         let mut out = Vec::new();
@@ -5170,6 +5171,10 @@ mod tests {
         assert_eq!(seen("<p id=p>\u{5D0} <span dir=ltr>1</span> 2</p>"), "2 1 \u{5D0}");
         assert_eq!(seen("<p id=p>\u{5D0} <span dir=ltr>\u{5D1}</span> c</p>"), "\u{5D0} \u{5D1} c");
         assert_eq!(seen("<p id=p style='unicode-bidi:plaintext'>\u{5D0} b</p>"), "b \u{5D0}");
+        // E236-M5: two apart from each other are not turned together.
+        assert_eq!(rtl("<span dir=ltr>a</span><span dir=ltr>b</span>"), "b a");
+        let before = |t: &str| rtl(&format!("<u title='{t}'>c</u>"));
+        assert_eq!((before("a"), before("a b")), ("c a".into(), "c a b".into()));
     }
 
     #[test]

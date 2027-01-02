@@ -165,18 +165,17 @@ impl State {
         }
     }
 
-    /// After an element or a pseudo-element: what is next to it does not have the counters it
-    /// made, if there are some from around them (§4.4.1).
+    /// After an element or a pseudo-element: what is next to it has the counters it made
+    /// (§4.4.1), but not that of a list in a list, as in browsers: the items after it go on
+    /// with the numbers of the outer one.
     fn done(&mut self) {
-        let level = self.level;
-        let mut ended = Vec::new();
-        for stack in self.map.values_mut() {
-            let [.., around, own] = &stack[..] else { continue };
-            if own.level == level && around.level >= self.floor {
-                ended.extend(stack.pop());
-            }
+        let (level, floor) = (self.level, self.floor);
+        let Some(stack) = self.map.get_mut(LIST_ITEM) else { return };
+        let [.., around, own] = &stack[..] else { return };
+        if own.level == level && around.level >= floor {
+            let own = stack.pop().expect("one is there");
+            self.ended(own);
         }
-        ended.into_iter().for_each(|c| self.ended(c));
     }
 
     /// A new counter, which takes the place of one a previous sibling made.

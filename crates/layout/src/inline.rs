@@ -1960,7 +1960,7 @@ pub(crate) fn layout_inline(
         _ => None,
     });
     let texts = || items.iter().enumerate().filter(|i| Some(i.0) != marker_at).filter_map(|i| match i.1 {
-        CollectedItem::Word { text, style_ref, .. } => Some((text.as_str(), style_ref.node())),
+        CollectedItem::Word { text, style_ref, .. } => Some((text.as_str(), style_ref)),
         _ => None,
     });
     let mut markers = std::mem::take(&mut collector.markers);

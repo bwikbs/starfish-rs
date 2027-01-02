@@ -1980,6 +1980,8 @@ pub(crate) fn patch_box_tree(
         if let (BoxKind::Marker, BoxStyleRef::Node(li) | BoxStyleRef::Generated { origin: li, .. }) = (b.kind, &b.style) {
             let counts = |s: &ComputedStyle| matches!(&s.list_style_type, ListStyleType::Style(c) if c.counts());
             if !starts.contains(li) && counts(&style_of(styled, b)) {
+                // shortcut: the turned parts of one from right to left are never the same, and
+                // that item is rebuilt; compare the whole when such lists are slow.
                 let now = make_marker(doc, styled, &b.style, images);
                 if now.is_none_or(|m| m.text != b.text) {
                     starts.insert(*li);

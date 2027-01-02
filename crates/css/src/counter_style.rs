@@ -70,13 +70,30 @@ fn tokens(text: &str) -> Vec<(Token, &str)> {
         match t.next_token() {
             Token::Eof => return out,
             Token::Whitespace => {}
-            token => out.push((token, text[start..t.pos()].trim())),
+            token => {
+                let mut depth = i32::from(matches!(token, Token::Function(_)));
+                while depth > 0 {
+                    depth += match t.next_token() {
+                        Token::Function(_) | Token::LeftParen => 1,
+                        Token::RightParen => -1,
+                        Token::Eof => break,
+                        _ => 0,
+                    };
+                }
+                out.push((token, text[start..t.pos()].trim()));
+            }
         }
     }
 }
 
 fn integer((token, text): &(Token, &str)) -> Option<i64> {
-    matches!(token, Token::Number(_)).then(|| text.parse().ok())?
+    match token {
+        Token::Number(_) => text.parse().ok(),
+        // shortcut: no `sign()` and the like, and no font units; evaluate these in
+        // `starfish_style` when a page has one in a descriptor.
+        Token::Function(_) => crate::math::number(text).map(|n| (n + 0.5).floor() as i64),
+        _ => None,
+    }
 }
 
 // shortcut: no images, which Chrome does not take either; draw them in a marker when a page
@@ -94,7 +111,9 @@ fn symbol((token, _): &(Token, &str)) -> Option<String> {
 fn weighted(pair: &[(Token, &str)]) -> Option<(i64, String)> {
     let [a, b] = pair else { return None };
     let (n, s) = integer(a).zip(symbol(b)).or_else(|| integer(b).zip(symbol(a)))?;
-    (n >= 0).then_some((n, s))
+    // (A calculation out of range is brought into it.)
+    let calc = pair.iter().any(|t| matches!(t.0, Token::Function(_)));
+    (n >= 0 || calc).then_some((n.max(0), s))
 }
 
 fn system(all: &[(Token, &str)]) -> Option<CounterSystem> {
@@ -242,6 +261,9 @@ mod tests {
         assert_eq!(of("pad", "'X' 10").as_deref(), Some("10 \"X\""));
         assert_eq!(of("additive-symbols", "'V' 5, 1 I").as_deref(), Some("5 \"V\", 1 I"));
         assert_eq!(of("range", "Infinite 0, 5 10").as_deref(), Some("infinite 0, 5 10"));
+        assert_eq!(of("pad", "calc(-1 * (2 + 1)) X").as_deref(), Some("calc(-1 * (2 + 1)) X"));
+        assert_eq!(of("range", "calc(1 + 1) 1"), None);
+        assert_eq!(of("range", "calc(1px) 5"), None);
         assert_eq!(of("system", "extends Hebrew").as_deref(), Some("extends hebrew"));
         for (n, v) in [
             ("additive-symbols", "1 I, 5 V"), ("range", "0 -1"), ("range", ""), ("pad", "-1 X"), ("symbols", "inherit X"),

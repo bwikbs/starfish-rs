@@ -42,6 +42,17 @@ pub fn serialize_specified_math(value: &str) -> Option<String> {
     Some(out)
 }
 
+/// The value of a math function that is a number.
+pub(crate) fn number(text: &str) -> Option<f64> {
+    let name = math_name(&text.to_ascii_lowercase(), 0)?;
+    let close = matching(text, name.len()).filter(|c| c + 1 == text.len())?;
+    let node = Parser::new(&text[name.len() + 1..close], &std::cell::Cell::new(false)).function(name)?;
+    match simplify(node)? {
+        Node::Num(v, unit) if unit.is_empty() => Some(v),
+        _ => None,
+    }
+}
+
 /// E110-M5: the type of each top-level math function of `value` ("length",
 /// "time", "angle", "number", "percent", …) and whether a percentage is in
 /// it; `None` for a value whose math does not parse or type.

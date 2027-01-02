@@ -162,7 +162,7 @@ fn around(a: Rect, b: Rect) -> Rect {
 /// As [`border_rect_of`] but returns the padding box (content + padding); none
 /// for an inline element.
 fn padding_rect_of(root: &Boxes, styled: &StyledTree, id: starfish_dom::NodeId) -> Option<Rect> {
-    let b = box_for(root, id).filter(|b| !matches!(b.kind(), BoxKind::InlineBox | BoxKind::TextRun))?;
+    let b = box_for(root, id).filter(|b| !matches!(b.kind(), BoxKind::InlineBox | BoxKind::TextRun | BoxKind::Marker))?;
     // E108-M7: collapsed borders are in the table. E207-M4: a table is in a box without borders
     // of its own (CSS Tables 3 §3.1), with its captions.
     let collapsed = b.border_lines.is_some() || b.is_table(styled);

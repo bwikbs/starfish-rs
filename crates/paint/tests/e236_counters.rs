@@ -38,3 +38,15 @@ fn what_a_marker_computes_to() {
         "none isolate tabular-nums none rgb(0, 255, 0) block false",
     ]);
 }
+
+/// CSS Lists 3 §4.4.1: a counter goes on beside the element that made it, but a list in a list
+/// does not change the numbers after it.
+#[test]
+fn a_counter_goes_on_to_the_siblings() {
+    let html = "<!doctype html><style>#t { counter-reset: c 1 } i { counter-increment: c } i::before { content: counter(c) }
+        li { list-style-position: inside }</style>
+        <div id=t><i></i><i style='counter-reset: c 98'></i><i></i></div><ol><li><ol start=99><li></ol><li id=l></ol>";
+    let js = "const w = e => e.getBoundingClientRect().width, [a, b, c] = t.children;
+        console.log(w(b) > w(a), w(c) > w(b), getComputedStyle(l, '::marker').width === getComputedStyle(l.parentNode.firstChild, '::marker').width);";
+    assert_eq!(run(&format!("{html}<script>{js}</script>")), ["true true true"]);
+}
