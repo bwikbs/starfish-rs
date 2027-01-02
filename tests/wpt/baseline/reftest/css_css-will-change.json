@@ -1,14 +1,14 @@
 [
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-abspos-cb-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-abspos-cb-003.html"
@@ -22,112 +22,112 @@
   },
   {
     "kind": "reftest",
-    "ms": 557,
+    "ms": 693,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-fixedpos-cb-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-fixedpos-cb-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 499,
+    "ms": 564,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-fixedpos-cb-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-fixpos-cb-contain-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-fixpos-cb-filter-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-fixpos-cb-height-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-fixpos-cb-offset-path-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-fixpos-cb-perspective-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-fixpos-cb-transform-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-fixpos-cb-translate-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-backdrop-filter-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-clip-path-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-filter-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-height-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-mask-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 70,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-mask-image-1.html"
@@ -141,14 +141,14 @@
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-offset-path-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-opacity-1.html"
@@ -162,63 +162,70 @@
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-transform-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-translate-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 84,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-view-transition-name-1.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-z-index-4.html"
   },
   {
     "kind": "reftest",
-    "ms": 280,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-transform-add-content.html"
   },
   {
     "kind": "reftest",
-    "ms": 534,
+    "ms": 544,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-transform-huge-offset-scrolled.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-transform-image.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-transform-inline.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-transform-zero-size-child-overflow-visible.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-will-change/will-change-will-change-1.html"
