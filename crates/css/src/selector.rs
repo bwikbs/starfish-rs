@@ -99,6 +99,8 @@ pub struct AttrSelector {
     pub ns: Option<String>,
     /// Lowercased (HTML attrs are ASCII-case-insensitive).
     pub name: String,
+    /// E232-M1: as it is written, when that is another: for elements that are not of HTML.
+    pub cased: Option<String>,
     pub op: AttrOp,
     /// Raw value (NOT lowercased; `case_insensitive` governs compares).
     pub value: Option<String>,
@@ -113,7 +115,7 @@ impl AttrSelector {
     pub fn names(&self) -> Vec<String> {
         const KNOWN: [(&str, &str); 2] =
             [("http://www.w3.org/1999/xlink", "xlink"), ("http://www.w3.org/XML/1998/namespace", "xml")];
-        let Some(ns) = &self.ns else { return vec![self.name.clone()] };
+        let Some(ns) = &self.ns else { return Some(self.name.clone()).into_iter().chain(self.cased.clone()).collect() };
         let own = (ns == "*").then(|| self.name.clone());
         let known = KNOWN.iter().filter(|(uri, _)| ns == "*" || ns == uri);
         own.into_iter().chain(known.map(|(_, prefix)| format!("{prefix}:{}", self.name))).collect()

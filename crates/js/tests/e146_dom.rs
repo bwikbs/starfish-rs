@@ -206,7 +206,7 @@ fn positions_are_compared_along_the_tree() {
           r.firstChild.compareDocumentPosition(all[3]), h.compareDocumentPosition(r), \
           r.compareDocumentPosition(all[7]), all[7].compareDocumentPosition(r));";
     let body = "<main><p>a<b></b><i><u></u></i></p><div><s></s>x<em></em></div></main>";
-    assert_eq!(run(body, js), ["true 64", "4 1 20 1 1"]);
+    assert_eq!(run(body, js), ["true 64", "4 35 37 35 37"]);
 }
 
 /// E146-M3: with the node changes of the same moment.

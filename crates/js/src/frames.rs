@@ -331,6 +331,27 @@ pub(crate) fn registrant(ctx: &Context) -> Option<JsObject> {
     host(&entered(ctx), |fs, _| fs.global.clone()) // the realm's, not the frame's
 }
 
+/// E232-M1: the realm a callback is of: that of a function, or that of the `Object` an
+/// object comes from.
+// shortcut: of a revoked `Proxy` the current one; the engine does not keep who made it.
+pub(crate) fn home(callback: &JsObject, ctx: &mut Context) -> Realm {
+    if !any() {
+        return ctx.realm().clone(); // the common case
+    }
+    let mut of = callback.clone();
+    if !callback.is_callable() {
+        while let Some(proto) = of.prototype() {
+            of = proto;
+        }
+        let made = of.borrow().properties().get(&boa_engine::js_string!("constructor").into());
+        match made.and_then(|d| d.value().and_then(JsValue::as_object)) {
+            Some(c) => of = c,
+            None => return ctx.realm().clone(),
+        }
+    }
+    of.get_function_realm(ctx).unwrap_or_else(|_| ctx.realm().clone())
+}
+
 /// Run a job of the engine for the current realm, as the window of that.
 pub(crate) fn run_own<R>(ctx: &mut Context, f: impl FnOnce(&mut Context) -> R) -> R {
     let own = any().then(|| ctx.global_object());

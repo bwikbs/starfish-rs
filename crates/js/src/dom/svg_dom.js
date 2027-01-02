@@ -1133,6 +1133,7 @@
     writable: true,
     configurable: true,
   });
+  define(g, 'addEventListener', { value: g.EventTarget.prototype.addEventListener });
   // `begin="x.click+1s"` / `end="beginEvent"`: an instance time when the
   // event comes.
   function bind(e) {

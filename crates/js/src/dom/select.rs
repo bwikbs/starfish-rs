@@ -1,22 +1,9 @@
-//! `querySelector` support: parse a selector string via `starfish-css` (the
-//! `sel{}` throwaway-stylesheet trick), then match via the *shared*
+//! `querySelector` support: parse a selector string via `starfish-css`, then match via the *shared*
 //! `starfish_style::matches` so `querySelector` and the cascade stay at exact
 //! parity over the full selector subset (E7-M1 §6).
 
 use boa_engine::{Context, JsResult};
 use starfish_css::Selector;
-
-/// Parse a selector string into a selector list. `None` for an empty,
-/// unsupported, or invalid selector (the css parser drops it).
-fn parse_selector_list(sel: &str) -> Option<Vec<Selector>> {
-    let sheet = starfish_css::parse_stylesheet(&format!("{sel}{{}}"));
-    let rule = sheet.rules.into_iter().next()?;
-    if rule.selectors.is_empty() {
-        None
-    } else {
-        Some(rule.selectors)
-    }
-}
 
 /// E198-M3: the selector argument of `querySelector` and the like, which must be there.
 pub(crate) fn selector_arg(args: &[boa_engine::JsValue], ctx: &mut Context) -> JsResult<String> {
@@ -31,7 +18,7 @@ pub(crate) fn selector_arg(args: &[boa_engine::JsValue], ctx: &mut Context) -> J
 /// define (`:first`, `:visible`, …), so jQuery falls back to its own engine
 /// instead of trusting an empty result.
 pub(crate) fn selectors_or_throw(sel: &str, ctx: &mut Context) -> JsResult<Vec<Selector>> {
-    match parse_selector_list(sel) {
+    match starfish_css::parse_selectors(sel) {
         // E151-M10: (no element is a pseudo-element.)
         Some(list) if !has_non_css_pseudo(sel) => {
             Ok(list.into_iter().filter(|s| s.pseudo_element().is_none()).collect())
@@ -40,8 +27,9 @@ pub(crate) fn selectors_or_throw(sel: &str, ctx: &mut Context) -> JsResult<Vec<S
     }
 }
 
-/// Every standard pseudo-class name (Selectors 4 and the HTML spec).
-const CSS_PSEUDO_CLASSES: &str = "active any-link autofill blank buffering checked closed \
+/// Every standard pseudo-class name (Selectors 4 and the HTML spec), and the pseudo-elements
+/// that one colon is enough for.
+const CSS_PSEUDO_CLASSES: &str = "after before first-letter first-line active any-link autofill blank buffering checked closed \
     current default defined dir disabled empty enabled first-child first-of-type focus \
     focus-visible focus-within fullscreen future has has-slotted host host-context hover in-range \
     indeterminate invalid is lang last-child last-of-type link local-link modal muted not \

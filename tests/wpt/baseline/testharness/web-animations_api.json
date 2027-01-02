@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 590,
+    "ms": 580,
     "outcome": "fail",
     "subtests": [
       {
@@ -774,7 +774,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 453,
+    "ms": 478,
     "outcome": "fail",
     "subtests": [
       {
@@ -802,7 +802,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 306,
+    "ms": 330,
     "outcome": "fail",
     "subtests": [
       {
@@ -965,7 +965,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 376,
     "outcome": "fail",
     "subtests": [
       {
@@ -978,7 +978,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 407,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -1006,7 +1006,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 411,
     "outcome": "fail",
     "subtests": [
       {
@@ -1174,7 +1174,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 301,
+    "ms": 346,
     "outcome": "pass",
     "subtests": [
       {
@@ -1227,7 +1227,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 402,
     "outcome": "pass",
     "subtests": [
       {
@@ -1415,7 +1415,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -1433,7 +1433,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 367,
+    "ms": 351,
     "outcome": "pass",
     "subtests": [
       {
@@ -1781,7 +1781,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 341,
+    "ms": 356,
     "outcome": "pass",
     "subtests": [
       {
@@ -1899,7 +1899,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -1917,7 +1917,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -1930,7 +1930,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 407,
     "outcome": "pass",
     "subtests": [
       {
@@ -1973,7 +1973,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 325,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [
       {
@@ -1991,7 +1991,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 291,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -2029,7 +2029,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 346,
     "outcome": "pass",
     "subtests": [
       {
@@ -2062,7 +2062,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -2090,7 +2090,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [
       {
@@ -2108,7 +2108,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [
       {
@@ -2126,7 +2126,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [
       {
@@ -2139,7 +2139,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 287,
     "outcome": "pass",
     "subtests": [
       {
@@ -2167,7 +2167,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 267,
     "outcome": "fail",
     "subtests": [
       {
@@ -2195,7 +2195,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 276,
     "outcome": "fail",
     "subtests": [
       {
@@ -2233,7 +2233,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 336,
+    "ms": 459,
     "outcome": "fail",
     "subtests": [
       {
@@ -2366,7 +2366,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 387,
+    "ms": 478,
     "outcome": "fail",
     "subtests": [
       {
@@ -2429,7 +2429,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 325,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -2457,7 +2457,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 278,
     "outcome": "pass",
     "subtests": [
       {
@@ -2470,7 +2470,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 350,
+    "ms": 428,
     "outcome": "pass",
     "subtests": [
       {
@@ -2488,7 +2488,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 352,
     "outcome": "pass",
     "subtests": [
       {
@@ -2516,7 +2516,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 417,
+    "ms": 460,
     "outcome": "pass",
     "subtests": [
       {
@@ -3399,7 +3399,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -3432,7 +3432,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -3445,7 +3445,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 331,
     "outcome": "pass",
     "subtests": [
       {
@@ -3458,7 +3458,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 320,
+    "ms": 352,
     "outcome": "pass",
     "subtests": [
       {
@@ -3831,7 +3831,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 417,
+    "ms": 291,
     "outcome": "pass",
     "subtests": [
       {
@@ -3874,7 +3874,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 387,
+    "ms": 346,
     "outcome": "pass",
     "subtests": [
       {
@@ -4282,7 +4282,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 331,
     "outcome": "pass",
     "subtests": [
       {
@@ -4350,7 +4350,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 412,
+    "ms": 352,
     "outcome": "fail",
     "subtests": [
       {
@@ -4404,47 +4404,47 @@
         "pass": true
       },
       {
-        "message": "assert_equals: Value of 1st element (currently not targeted) after changing the effect target expected \"10px\" but got \"0px\"",
+        "message": null,
         "name": "Change target from a non-existing to a different existing pseudo-element by setting target.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: Value of 1st element (currently not targeted) after changing the effect target expected \"10px\" but got \"0px\"",
+        "message": null,
         "name": "Change target from a non-existing to a different existing pseudo-element by setting pseudoElement.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: Value at 50% progress before setting new target expected \"10px\" but got \"0px\"",
+        "message": "assert_equals: Value at 50% progress after setting new target expected \"50px\" but got \"10px\"",
         "name": "Change target from null to a non-existing pseudoElement setting target first.",
         "pass": false
       },
       {
-        "message": "assert_equals: Value at 50% progress before setting new target expected \"10px\" but got \"0px\"",
+        "message": "assert_equals: Value at 50% progress after setting new target expected \"50px\" but got \"10px\"",
         "name": "Change target from null to a non-existing pseudoElement setting pseudoElement first.",
         "pass": false
       },
       {
-        "message": "assert_equals: Value of 1st element (currently not targeted) after changing the effect target expected \"10px\" but got \"50px\"",
+        "message": null,
         "name": "Change target from a non-existing pseudo-element to the originating element.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: Value of 2nd element (currently targeted) after changing the effect target expected \"50px\" but got \"0px\"",
+        "message": "assert_equals: Value of 2nd element (currently targeted) after changing the effect target expected \"50px\" but got \"20px\"",
         "name": "Change target from an existing to a different non-existing pseudo-element by setting target.",
         "pass": false
       },
       {
-        "message": "assert_equals: Value of 2nd element (currently targeted) after changing the effect target expected \"50px\" but got \"0px\"",
+        "message": "assert_equals: Value of 2nd element (currently targeted) after changing the effect target expected \"50px\" but got \"20px\"",
         "name": "Change target from an existing to a different non-existing pseudo-element by setting pseudoElement.",
         "pass": false
       },
       {
-        "message": "assert_equals: Value of 1st element (currently not targeted) after changing the effect target expected \"10px\" but got \"0px\"",
+        "message": "assert_equals: Value of 2nd element (currently targeted) after changing the effect target expected \"50px\" but got \"20px\"",
         "name": "Change target from a non-existing to a different non-existing pseudo-element by setting target.",
         "pass": false
       },
       {
-        "message": "assert_equals: Value of 1st element (currently not targeted) after changing the effect target expected \"10px\" but got \"0px\"",
+        "message": "assert_equals: Value of 2nd element (currently targeted) after changing the effect target expected \"50px\" but got \"20px\"",
         "name": "Change target from a non-existing to a different non-existing pseudo-element by setting pseudoElement.",
         "pass": false
       },
@@ -4478,7 +4478,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 306,
+    "ms": 305,
     "outcome": "fail",
     "subtests": [
       {
@@ -4531,7 +4531,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -4609,7 +4609,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 462,
+    "ms": 362,
     "outcome": "pass",
     "subtests": [
       {
@@ -4872,7 +4872,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 402,
+    "ms": 331,
     "outcome": "pass",
     "subtests": [
       {
@@ -4890,7 +4890,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 274,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -4953,7 +4953,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 401,
+    "ms": 392,
     "outcome": "pass",
     "subtests": [
       {
@@ -5206,7 +5206,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -5254,7 +5254,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 284,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [
       {
@@ -5367,7 +5367,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 449,
+    "ms": 342,
     "outcome": "pass",
     "subtests": [
       {
@@ -5380,7 +5380,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -5418,7 +5418,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -5486,7 +5486,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 320,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -5574,7 +5574,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 437,
+    "ms": 351,
     "outcome": "pass",
     "subtests": [
       {
@@ -5672,7 +5672,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [
       {
@@ -5730,7 +5730,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 279,
+    "ms": 290,
     "outcome": "fail",
     "subtests": [
       {
@@ -5788,7 +5788,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 291,
     "outcome": "pass",
     "subtests": [
       {
@@ -5836,7 +5836,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 332,
     "outcome": "fail",
     "subtests": [
       {
@@ -5909,7 +5909,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 397,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [
       {
@@ -5952,7 +5952,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 463,
+    "ms": 292,
     "outcome": "pass",
     "subtests": [
       {
@@ -6040,7 +6040,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 331,
     "outcome": "error",
     "subtests": [
       {
@@ -6058,7 +6058,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 438,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -6091,7 +6091,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 299,
     "outcome": "pass",
     "subtests": [
       {
@@ -6234,7 +6234,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 361,
+    "ms": 387,
     "outcome": "fail",
     "subtests": [
       {
@@ -6282,7 +6282,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 543,
+    "ms": 560,
     "outcome": "fail",
     "subtests": [
       {
@@ -6500,7 +6500,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 323,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {

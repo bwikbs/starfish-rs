@@ -477,7 +477,7 @@ pub(crate) fn element_names(ctx: &Context, h: &NodeHandle) -> (String, Option<St
     // E157-M3: what scripts said is known by node id, in the realm of its document.
     crate::frames::with_owner(ctx, &h.shared, |state| {
         let ns = element_ns(state, &doc, h.id);
-        let namespaced = state.element_ns.borrow().contains_key(&h.id.index()) || doc.has_own_namespace(h.id);
+        let namespaced = super::interfaces::has_prefix(state, &doc, h.id);
         let (p, l) = split_qname(&name, namespaced);
         (ns, p.map(str::to_string), l.to_string())
     })
@@ -1062,6 +1062,13 @@ fn create_element_ns(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsR
 /// those of frames, whose nodes are copied over).
 fn import_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
+    // E232-M1: an `Attr`, which has no handle.
+    if let Some(o) = args.first().and_then(JsValue::as_object).filter(|o| !o.is::<NodeHandle>()) {
+        if o.get(js_string!("__sf_name"), ctx)?.is_string() {
+            let clone = o.get(js_string!("cloneNode"), ctx)?;
+            return clone.as_callable().map_or(Ok(JsValue::undefined()), |f| f.call(&o.into(), &[], ctx));
+        }
+    }
     let node = super::node::arg_node(args, 0)?;
     if matches!(
         node.shared.borrow().kind(node.id),
@@ -1305,7 +1312,29 @@ fn has_child_nodes(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResu
     Ok(any.into())
 }
 
-fn get_base_uri(_this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+fn get_base_uri(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    // E232-M3: of a document that `DOMParser` made: its URL, and its own `<base>`.
+    let parsed = with_state(ctx, |s| {
+        if s.parsed_docs.borrow().is_empty() {
+            return None;
+        }
+        let h = NodeHandle::from_this(this).ok()?;
+        let doc = h.shared.borrow();
+        let owner = s.document_of(&doc, h.id);
+        let url = s.parsed_docs.borrow().get(&owner.index())?.0.clone();
+        let mut stack = vec![owner];
+        while let Some(n) = stack.pop() {
+            if let Some(href) = doc.get_attribute(n, "href").filter(|_| doc.tag_name(n) == Some("base")) {
+                let base = starfish_net::Url::parse(&url).and_then(|u| u.join(href));
+                return Some(base.map_or(url, |u| u.to_string()));
+            }
+            stack.extend(doc.children(n).into_iter().rev());
+        }
+        Some(url)
+    });
+    if let Some(url) = parsed.flatten() {
+        return Ok(str_val(&url));
+    }
     let base = with_state(ctx, |s| s.document_base().to_string()).unwrap_or_default();
     Ok(str_val(&base))
 }

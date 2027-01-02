@@ -412,28 +412,10 @@
   // --- Elements ---
   const E = g.Element.prototype;
   methods(E, {
-    webkitMatchesSelector(selectors) { return this.matches(selectors); },
+    webkitMatchesSelector(selectors) { return this.matches(...arguments); },
     requestFullscreen() { return Promise.reject(new TypeError('Permissions check failed')); },
     requestPointerLock() { return refuse('NotSupportedError', 'There is no pointer to lock.'); },
   });
-
-  const parentLike = [g.Document, g.DocumentFragment, g.Element];
-  for (const C of parentLike) {
-    // shortcut: what `insertBefore` keeps, no more (focus, transitions, a frame's
-    // document), and text moved into an empty script runs; keep the rest when a page moves such nodes.
-    methods(C.prototype, {
-      moveBefore(node, child) {
-        if (!(node instanceof g.Element || node instanceof g.CharacterData) || node instanceof g.Text && this instanceof g.Document) {
-          throw new DOMException("Failed to execute 'moveBefore' on '" + C.name + "': The node to be moved must be an Element or CharacterData node.", 'HierarchyRequestError');
-        }
-        const root = (n) => n.getRootNode({ composed: true });
-        if (root(this) !== root(node)) {
-          throw new DOMException("Failed to execute 'moveBefore' on '" + C.name + "': State-preserving atomic move cannot be performed on nodes participating in an invalid hierarchy.", 'HierarchyRequestError');
-        }
-        this.insertBefore(node, child);
-      },
-    });
-  }
 
   // --- Namespaces (DOM "locate a namespace") ---
   const XML = 'http://www.w3.org/XML/1998/namespace', XMLNS = 'http://www.w3.org/2000/xmlns/';
@@ -467,7 +449,6 @@
       return null;
     },
   });
-  values(D, { xmlEncoding: null, xmlVersion: null, xmlStandalone: false });
   getter(D, 'webkitHidden', function () { return this.hidden; });
   getter(D, 'webkitVisibilityState', function () { return this.visibilityState; });
   if (g.Selection) {

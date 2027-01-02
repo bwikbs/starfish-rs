@@ -227,7 +227,8 @@ impl Writer<'_> {
                 }
             } else {
                 let p = prefix_for(&prefixes, a_ns, a_prefix).unwrap_or_else(|| {
-                    let free = a_prefix.filter(|p| !own.iter().any(|(o, _)| o == p));
+                    // E232-M3: its own prefix is not kept, but for XLink.
+                    let free = a_prefix.filter(|p| a_ns == "http://www.w3.org/1999/xlink" && !own.iter().any(|(o, _)| o == p));
                     let p = self.declare(free, a_ns, &mut prefixes);
                     own.push((p.clone(), a_ns.clone()));
                     self.attribute(Some("xmlns"), &p, a_ns);

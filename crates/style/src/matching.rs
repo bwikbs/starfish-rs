@@ -362,7 +362,10 @@ fn attr_matches(doc: &Document, el: NodeId, a: &AttrSelector) -> bool {
     if a.ns.is_some() {
         return a.names().iter().any(|n| doc.get_attribute(el, n).is_some_and(|have| value_matches(have, a)));
     }
-    doc.get_attribute(el, &a.name).is_some_and(|have| value_matches(have, a))
+    // E232-M1: `[viewBox]`
+    let cased = || doc.namespace(el) != "http://www.w3.org/1999/xhtml" || doc.content_type() != "text/html";
+    let name = a.cased.as_ref().filter(|_| cased()).unwrap_or(&a.name);
+    doc.get_attribute(el, name).is_some_and(|have| value_matches(have, a))
 }
 
 fn value_matches(have: &str, a: &AttrSelector) -> bool {

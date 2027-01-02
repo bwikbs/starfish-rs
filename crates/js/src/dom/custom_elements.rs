@@ -179,6 +179,21 @@ pub(crate) fn react_childlist(ctx: &mut Context, added: &[NodeId], removed: &[No
     react(ctx, out);
 }
 
+/// E232-M2: `node` was moved by `moveBefore()`.
+pub(crate) fn react_moved(ctx: &mut Context, node: NodeId) {
+    let mut out = Vec::new();
+    moved(ctx, node, None, &mut out);
+    // In the document before and after it: one reaction, where there is a callback for it.
+    let left: Vec<NodeId> = out.iter().filter(|r| r.1 == "disconnected").map(|r| r.0).collect();
+    out.retain(|r| r.1 != "disconnected");
+    for r in &mut out {
+        if r.1 == "connected" && left.contains(&r.0) {
+            r.1 = "connectedMove";
+        }
+    }
+    react(ctx, out);
+}
+
 /// `document.adoptNode(node)`.
 pub(crate) fn react_adopted(ctx: &mut Context, node: NodeId, document: &JsObject) {
     if !active(ctx) {

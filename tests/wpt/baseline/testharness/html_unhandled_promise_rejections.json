@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 291,
     "outcome": "fail",
     "subtests": [
       {
@@ -14,7 +14,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 291,
     "outcome": "fail",
     "subtests": [
       {
@@ -24,5 +24,18 @@
       }
     ],
     "url": "http://web-platform.test:8000/html/webappapis/scripting/processing-model-2/unhandled-promise-rejections/promise-rejection-events-attached-in-event.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 316,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Throwing inside an unhandledrejection handler invokes the error handler.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/webappapis/scripting/processing-model-2/unhandled-promise-rejections/promise-rejection-events-onerror.html"
   }
 ]

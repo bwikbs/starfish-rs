@@ -1518,8 +1518,8 @@ impl<'a> Parser<'a> {
         let mut it = toks.iter().copied();
 
         // name
-        let name = match it.next() {
-            Some(Token::Ident(n)) => n.to_ascii_lowercase(),
+        let (name, cased) = match it.next() {
+            Some(Token::Ident(n)) => (n.to_ascii_lowercase(), n.bytes().any(|b| b.is_ascii_uppercase()).then(|| n.clone())),
             _ => return None,
         };
 
@@ -1530,6 +1530,7 @@ impl<'a> Parser<'a> {
             return Some(AttrSelector {
                 ns,
                 name,
+                cased,
                 op: AttrOp::Exists,
                 value: None,
                 case_insensitive: false,
@@ -1584,6 +1585,7 @@ impl<'a> Parser<'a> {
         Some(AttrSelector {
             ns,
             name,
+            cased,
             op,
             value: Some(value),
             case_insensitive,
@@ -2790,6 +2792,30 @@ fn hidden_scrollbar_rule(prelude: &str, declarations: &[Declaration]) -> Option<
     let mut rule = rules.pop()?;
     rule.declarations[0].important = hidden.important;
     Some(rule)
+}
+
+/// E232-M1: the selector list `text`, as `querySelector()` takes it: brackets that are open at
+/// its end are closed there. `None` if it is invalid.
+pub fn parse_selectors(text: &str) -> Option<Vec<Selector>> {
+    let mut text = text.replace('\0', "\u{FFFD}");
+    if text.bytes().rev().take_while(|b| *b == b'\\').count() % 2 == 1 {
+        text.pop();
+        text.push('\u{FFFD}');
+    }
+    let mut p = selector_parser(&text);
+    let mut open = Vec::new();
+    for t in &p.toks {
+        match t.tok {
+            Token::LeftBracket => open.push(Token::RightBracket),
+            Token::LeftParen | Token::Function(_) => open.push(Token::RightParen),
+            Token::RightBracket | Token::RightParen => drop(open.pop()),
+            _ => {}
+        }
+    }
+    let end = p.toks.len().saturating_sub(1);
+    let at = text.len();
+    p.toks.splice(end..end, open.into_iter().rev().map(|tok| Spanned { tok, start: at, end: at }));
+    p.parse_selector_list(0, p.toks.len().saturating_sub(1)).filter(|s| !s.is_empty())
 }
 
 /// Parse a selector-list string into [`Selector`]s (E28 flattening). Tokenizes

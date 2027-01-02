@@ -64,6 +64,7 @@
     removeEventListener: native.removeEventListener,
     dispatchEvent: native.dispatchEvent,
   });
+  defineProperty(g, 'Node', { enumerable: false });
   setPrototypeOf(Node, EventTarget);
   setPrototypeOf(Node.prototype, EventTarget.prototype);
   defineProperty(Node.prototype, Symbol.toStringTag, { value: 'Node', configurable: true });
@@ -252,6 +253,7 @@
       const init = dict(a[1]);
       for (const [k, d] of fields) {
         const v = init[k];
+        if (k === 'view') aWindow(v, "Failed to construct '" + name + "'");
         if (k === 'elapsedTime' && v !== undefined && !isFinite(Number(v))) {
           throw new TypeError(`Failed to construct '${name}': elapsedTime is not finite.`);
         }
@@ -273,6 +275,10 @@
   const initWith = (o, a, keys) => {
     initEvent.call(o, a[0], a[1], a[2]);
     keys.forEach((k, i) => { if (a[3 + i] !== undefined) o['__sf_' + k] = a[3 + i]; });
+  };
+  // E232-M1: `UIEventInit.view`.
+  const aWindow = (v, what) => {
+    if (v !== undefined && v !== null && !(g.Window && v instanceof g.Window || v.window === v)) throw new TypeError(what + ": member view is not of type Window.");
   };
   eventIface('CustomEvent', Event, [['detail', null]], {
     initCustomEvent(type, bubbles, cancelable, detail) {
@@ -318,7 +324,13 @@
   which(MouseEvent, (o) => o.__sf_button + 1);
   const KeyboardEvent = eventIface('KeyboardEvent', UIEvent, [['key', ''], ['code', ''],
     ['location', 0], ...mods, ['repeat', false], ['isComposing', false], ['charCode', 0],
-    ['keyCode', 0]], modifierState);
+    ['keyCode', 0]], Object.assign({
+    initKeyboardEvent(type, bubbles, cancelable, view, key, location, ctrlKey, altKey, shiftKey, metaKey) {
+      if (arguments.length < 1) throw new TypeError("Failed to execute 'initKeyboardEvent': 1 argument required");
+      if (this.__sf_dispatch) return;
+      initWith(this, arguments, ['view', 'key', 'location', 'ctrlKey', 'altKey', 'shiftKey', 'metaKey']);
+    },
+  }, modifierState));
   which(KeyboardEvent, (o) => o.__sf_which || o.__sf_keyCode);
   constants([KeyboardEvent, KeyboardEvent.prototype], { DOM_KEY_LOCATION_STANDARD: 0,
     DOM_KEY_LOCATION_LEFT: 1, DOM_KEY_LOCATION_RIGHT: 2, DOM_KEY_LOCATION_NUMPAD: 3 });

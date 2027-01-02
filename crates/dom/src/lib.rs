@@ -531,6 +531,10 @@ pub struct Document {
     /// (via `showPopover`/`togglePopover`). Read by the `:popover-open` matcher.
     /// Kept off the node arena so it never pollutes attribute serialization.
     popover_open: std::collections::HashSet<NodeId>,
+    /// E232-M2: a node is on its way (`move_before`): it keeps its state.
+    moving: bool,
+    /// E232-M2: what had the focus was taken out (`take_focus_lost`).
+    focus_lost: bool,
     /// E227-M6: see `implicit_anchor`.
     sources: std::collections::HashMap<NodeId, NodeId>,
     /// E227-M5: what layout keeps from one frame for the next ones, and how far the window is
@@ -713,6 +717,8 @@ impl Document {
             shadow_version: 0,
             template_contents: std::collections::HashMap::new(),
             popover_open: std::collections::HashSet::new(),
+            moving: false,
+            focus_lost: false,
             sources: std::collections::HashMap::new(),
             layout_memory: Default::default(),
             window_scroll: Default::default(),
@@ -1081,6 +1087,8 @@ impl Document {
             smil_clock,
             smil_instances,
             namespaces,
+            moving: _,
+            focus_lost: _,
             shadow_sheets: _, // who loads the sheets of this document puts them in
         } = self;
         (*root, *mutation_version) = (src.root, src.mutation_version);
@@ -1836,7 +1844,13 @@ impl Document {
             (n.parent, n.prev_sibling, n.next_sibling)
         };
         let Some(parent) = parent else { return };
-        if !self.popover_open.is_empty() {
+        // E232-M2: HTML's focus fixup: also of one that is put somewhere else at once.
+        let focus = self.interaction.focus.filter(|_| !self.moving);
+        if focus.is_some_and(|f| std::iter::successors(Some(f), |&n| self.parent(n)).any(|n| n == id)) {
+            self.interaction.focus = None;
+            self.focus_lost = true;
+        }
+        if !self.popover_open.is_empty() && !self.moving {
             // E154-M4: a popover that is taken out closes, without events.
             let mut open = std::mem::take(&mut self.popover_open);
             open.retain(|&p| !std::iter::successors(Some(p), |&n| self.parent(n)).any(|n| n == id));
@@ -1861,6 +1875,34 @@ impl Document {
         n.prev_sibling = None;
         n.next_sibling = None;
         self.select_removed(parent, id); // E114-M2
+    }
+
+    /// E232-M2: whether the focus went with a node that was taken out, since the last call.
+    pub fn take_focus_lost(&mut self) -> bool {
+        std::mem::take(&mut self.focus_lost)
+    }
+
+    /// The element a URL fragment targets: the first with that `id`, else the
+    /// first `<a name>` (E77-M1).
+    pub fn fragment_target(&self, fragment: &str) -> Option<NodeId> {
+        if fragment.is_empty() {
+            return None;
+        }
+        let all = || (0..self.node_count()).map(NodeId::from_index);
+        all()
+            .find(|&n| self.get_attribute(n, "id") == Some(fragment))
+            .or_else(|| {
+                all().find(|&n| {
+                    self.tag_name(n) == Some("a") && self.get_attribute(n, "name") == Some(fragment)
+                })
+            })
+    }
+
+    /// E232-M2: `insert_before` for a node that keeps its state (DOM "move").
+    pub fn move_before(&mut self, parent: NodeId, child: NodeId, reference: Option<NodeId>) {
+        self.moving = true;
+        let _ = self.insert_before(parent, child, reference);
+        self.moving = false;
     }
 
     /// Remove `child` iff it is currently a child of `parent`. `Ok(child)` on

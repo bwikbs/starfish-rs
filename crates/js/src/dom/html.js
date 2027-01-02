@@ -60,6 +60,8 @@
       return has;
     },
     replace(a, b) {
+      [a, b] = [String(a), String(b)];
+      if (b === '') token(b); // (an empty one is told of first)
       a = token(a); b = token(b);
       const set = tokens(this);
       if (!set.includes(a)) return false;
@@ -80,9 +82,9 @@
     toString() { return this.value; },
     entries() { return tokens(this).entries(); },
     keys() { return tokens(this).keys(); },
-    values() { return tokens(this).values(); },
     forEach(f, self) { tokens(this).forEach((t, i) => f.call(self, t, i, this)); },
   });
+  define(List, 'values', { value: g.Array.prototype.values, writable: true, enumerable: true, configurable: true });
   define(List, Symbol.iterator, { value: List.values, writable: true, configurable: true });
   define(List, 'length', { get() { return tokens(this).length; }, enumerable: true, configurable: true });
   define(List, 'value', {
@@ -113,6 +115,7 @@
   };
   tokenList(g.Element.prototype, 'classList', 'class');
   for (const n of ['HTMLAnchorElement', 'HTMLAreaElement', 'HTMLLinkElement', 'HTMLFormElement']) tokenList(g[n].prototype, 'relList', 'rel');
+  if (g.SVGAElement) tokenList(g.SVGAElement.prototype, 'relList', 'rel');
   tokenList(g.HTMLLinkElement.prototype, 'sizes', 'sizes');
   tokenList(g.HTMLIFrameElement.prototype, 'sandbox', 'sandbox');
   tokenList(g.HTMLOutputElement.prototype, 'htmlFor', 'for');
@@ -1643,7 +1646,9 @@
   };
   const dispatchEvent = g.EventTarget.prototype.dispatchEvent;
   const fire = (target, ev) => activated(target, ev, () => dispatchEvent.call(target, ev));
-  methods(g.EventTarget.prototype, { dispatchEvent(ev) { return fire(this, ev); } });
+  methods(g.EventTarget.prototype, { dispatchEvent(ev) { return fire(this || g, ev); } });
+  // E232-M1: a window has the same ones.
+  for (const k of ['addEventListener', 'removeEventListener', 'dispatchEvent']) define(g, k, { value: g.EventTarget.prototype[k], writable: true, enumerable: true, configurable: true });
   const CLICKING = new WeakSet(); // HTML's "click in progress flag"
   const click = (e) => {
     if (disabledControl(e) || CLICKING.has(e)) return;
@@ -1669,6 +1674,20 @@
   };
   const focusable = (e) => connected(e) && !matches.call(e, ':disabled') && !native.inert(e)
     && (matches.call(e, FOCUSABLE) || (localName(e) === 'summary' && activates(e))) && rendered(e);
+  // E232-M2: `moveBefore()`: what has the focus keeps it, until it turns out that it cannot
+  // have it where it is now.
+  // E232-M1: in any document; here `connected` is what is in that of the page.
+  const rootOf = g.Node.prototype.getRootNode;
+  accessor(g.Node.prototype, 'isConnected', function () {
+    return connected(this) || nodeType(rootOf.call(this, { composed: true })) === 9;
+  });
+  for (const C of [g.Document, g.DocumentFragment, g.Element]) methods(C.prototype, {
+    moveBefore(node, child) {
+      native.moveBefore(this, ...arguments);
+      const now = focused.call(doc);
+      if (now && now !== doc.body && node.contains(now)) g.setTimeout(() => { if (focused.call(doc) === now && !focusable(now)) now.blur(); }, 0);
+    },
+  });
   const delegate = (host) => {
     const root = native.delegating(host);
     if (!root) return null;
@@ -1940,5 +1959,9 @@
     values() { return over(this, 1); },
   });
   define(Params, Symbol.iterator, { value: Params.entries, writable: true, configurable: true });
+  // E232-M1: no interface object is enumerable.
+  for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(g))) {
+    if (d.enumerable && d.configurable && k[0] >= 'A' && k[0] <= 'Z') define(g, k, { enumerable: false });
+  }
   return { collection, cached, index }; // for `options.js`
 })

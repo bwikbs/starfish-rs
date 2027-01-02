@@ -976,6 +976,14 @@ fn soon(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     Ok(JsValue::undefined())
 }
 
+/// E232-M2: `id` was moved by `moveBefore()`.
+pub(super) fn moved(ctx: &Context, id: starfish_dom::NodeId) {
+    let host = ctx.realm().host_defined();
+    if let (Some(state), Some(reg)) = (host.get::<DomState>(), host.get::<Registry>()) {
+        reg.watch.borrow_mut().moved(&state.doc.borrow(), id);
+    }
+}
+
 /// A script listens to events of `kind`: when `animationiteration`s are to come
 /// is worked out only for those somebody hears.
 pub(super) fn note_listener(ctx: &Context, kind: &str) {
@@ -1422,12 +1430,15 @@ fn hears(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
 
 fn heard(state: &DomState, id: NodeId, kind: &str) -> bool {
     let (doc, listeners) = (state.doc.borrow(), state.listeners.borrow());
-    let attribute = format!("on{kind}");
-    let mut key = (WINDOW_KEY, kind.to_string());
+    // E232-M1: and by its old name.
+    let kinds = Some(kind).into_iter().chain(super::event::legacy_type(kind));
+    let mut names: Vec<_> = kinds.map(|k| (format!("on{}", k.to_ascii_lowercase()), (WINDOW_KEY, k.to_string()))).collect();
     let mut listens = |k: u32, n: Option<NodeId>| {
-        key.0 = k;
-        listeners.get(&key).is_some_and(|l| !l.is_empty())
-            || n.is_some_and(|n| doc.get_attribute(n, &attribute).is_some())
+        names.iter_mut().any(|(attribute, key)| {
+            key.0 = k;
+            listeners.get(key).is_some_and(|l| !l.is_empty())
+                || n.is_some_and(|n| doc.get_attribute(n, attribute).is_some())
+        })
     };
     let up = |n: &NodeId| doc.assigned_slot(*n).or_else(|| doc.parent(*n));
     listens(WINDOW_KEY, None)

@@ -22,13 +22,8 @@ pub fn parse_xml(text: &str) -> Document {
 
 /// E157-M3: `parse_xml` for `DOMParser`: `Err` (a short reason) when `text` is not
 /// well-formed.
-// shortcut: one with entities of its own, which are not known here, is read as
-// `parse_xml` does; see `doctype`.
 pub fn try_parse_xml(text: &str) -> Result<Document, String> {
-    match parse_strict(text, true) {
-        Err(_) if text.contains("<!ENTITY") => Ok(parse_xml(text)),
-        r => r,
-    }
+    parse_strict(text, true)
 }
 
 /// The XML parse proper; `Err` (a short reason) when not well-formed. `strict`: an
@@ -50,8 +45,61 @@ fn parse_strict(text: &str, strict: bool) -> Result<Document, String> {
         ns: Vec::new(),
         root_seen: false,
         strict,
+        entities: Vec::new(),
     }
     .run()
+}
+
+/// How long a document may get by its entities, how many there may be in it, and how deep
+/// they may be in each other: a few lines of them can stand for any amount of text, or work.
+const ENTITY_TEXT: usize = 4 << 20;
+const ENTITY_COUNT: usize = 1 << 18;
+const ENTITY_DEPTH: usize = 16;
+
+/// E232-M3: `text` with what the `entities` of the document stand for in their place.
+// shortcut: markup may start in an entity and end outside of it, which is no error here;
+// check it when a test asks.
+fn expand(text: &str, entities: &[(&str, String)], depth: usize, in_tag: bool, left: &mut usize, out: &mut String) -> Result<(), String> {
+    if depth > ENTITY_DEPTH {
+        return Err("entities in each other".into());
+    }
+    let (mut rest, mut tag, mut quote) = (text, in_tag, None);
+    while let Some(c) = rest.chars().next() {
+        if out.len() > ENTITY_TEXT {
+            return Err("too much text from entities".into());
+        }
+        let verbatim = [("<!--", "-->"), ("<![CDATA[", "]]>"), ("<?", "?>")].into_iter().find(|(s, _)| !tag && rest.starts_with(s));
+        if let Some((_, end)) = verbatim {
+            let len = rest.find(end).map_or(rest.len(), |at| at + end.len());
+            out.push_str(&rest[..len]);
+            rest = &rest[len..];
+            continue;
+        }
+        let name = rest.strip_prefix('&').and_then(|r| r.split_once([';', '&', '<'])).map(|(n, _)| n);
+        let name = name.filter(|n| rest[n.len() + 1..].starts_with(';'));
+        if let Some((n, value)) = name.and_then(|n| entities.iter().find(|e| e.0 == n)) {
+            *left = left.checked_sub(1).ok_or("too many entities")?;
+            expand(value, entities, depth + 1, tag, left, out)?;
+            rest = &rest[n.len() + 2..];
+            continue;
+        }
+        match c {
+            // A quote in an entity does not end the value it is in.
+            '"' | '\'' if in_tag => {
+                out.push_str(if c == '"' { "&quot;" } else { "&apos;" });
+                rest = &rest[1..];
+                continue;
+            }
+            '"' | '\'' if tag && quote == Some(c) => quote = None,
+            '"' | '\'' if tag && quote.is_none() => quote = Some(c),
+            '<' if !in_tag => tag = true,
+            '>' if !in_tag && quote.is_none() => tag = false,
+            _ => {}
+        }
+        out.push(c);
+        rest = &rest[c.len_utf8()..];
+    }
+    Ok(())
 }
 
 struct Parser<'a> {
@@ -64,6 +112,8 @@ struct Parser<'a> {
     ns: Vec<(&'a str, String)>,
     root_seen: bool,
     strict: bool,
+    /// E232-M3: the general entities the document declares, with their text.
+    entities: Vec<(&'a str, String)>,
 }
 
 impl<'a> Parser<'a> {
@@ -103,6 +153,11 @@ impl<'a> Parser<'a> {
                 self.text(data);
             } else if rest.starts_with("<!DOCTYPE") {
                 self.doctype()?;
+                if !self.entities.is_empty() {
+                    let mut text = String::new();
+                    expand(self.rest(), &self.entities, 0, false, &mut { ENTITY_COUNT }, &mut text)?;
+                    return Parser { s: &text, i: 0, doc: self.doc, open: Vec::new(), ns: Vec::new(), root_seen: false, strict: self.strict, entities: Vec::new() }.run();
+                }
             } else if rest.starts_with("<?") {
                 // E110-M1: a processing instruction is a node; the XML
                 // declaration is not.
@@ -189,9 +244,8 @@ impl<'a> Parser<'a> {
 
     /// `<!DOCTYPE name (PUBLIC "p" "s" | SYSTEM "s")? [subset]? >` → a doctype
     /// node with its identifiers.
-    // shortcut: the internal subset is skipped, so its entity declarations
-    // are unknown (a reference to one is an error → the HTML fallback);
-    // declare them when a test needs it.
+    // shortcut: of the internal subset only the entities with a text of their own are
+    // read; not those in another file, nor default values of attributes.
     fn doctype(&mut self) -> Result<(), String> {
         if self.root_seen {
             return Err("misplaced DOCTYPE".into());
@@ -225,6 +279,20 @@ impl<'a> Parser<'a> {
                 } else if rest.starts_with("<!--") {
                     self.i += 4;
                     self.skip_past("-->", "comment")?;
+                } else if rest.starts_with("<!ENTITY") {
+                    self.i += 8;
+                    self.skip_ws();
+                    if self.rest().starts_with('%') {
+                        continue;
+                    }
+                    let name = self.name()?;
+                    self.skip_ws();
+                    if self.rest().starts_with(['"', '\'']) {
+                        let value = char_refs(self.quoted()?);
+                        if !self.entities.iter().any(|e| e.0 == name) {
+                            self.entities.push((name, value));
+                        }
+                    }
                 } else if rest.starts_with('"') || rest.starts_with('\'') {
                     self.quoted()?;
                 } else if let Some(c) = rest.chars().next() {
@@ -283,6 +351,9 @@ impl<'a> Parser<'a> {
             if an == "xmlns" {
                 self.ns.push(("", value.clone()));
             } else if let Some(p) = an.strip_prefix("xmlns:") {
+                if p.is_empty() || p == "xmlns" {
+                    return Err(format!("{an} declares no prefix"));
+                }
                 self.ns.push((p, value.clone()));
             }
             attrs.push(Attr {
@@ -338,6 +409,31 @@ impl<'a> Parser<'a> {
             _ => Err(format!("mismatched end tag </{name}>")),
         }
     }
+}
+
+/// The value of an entity: its character references are read where it is declared.
+fn char_refs(raw: &str) -> String {
+    let mut out = String::new();
+    let mut rest = raw;
+    while let Some((before, after)) = rest.split_once("&#") {
+        out.push_str(before);
+        let digits = after.split_once(';').map(|(d, _)| d);
+        let code = digits.and_then(|d| match d.strip_prefix('x') {
+            Some(hex) => u32::from_str_radix(hex, 16).ok(),
+            None => d.parse().ok(),
+        });
+        match code.and_then(char::from_u32) {
+            Some(c) => {
+                out.push(c);
+                rest = &after[digits.map_or(0, str::len) + 1..];
+            }
+            None => {
+                out.push_str("&#");
+                rest = after;
+            }
+        }
+    }
+    out + rest
 }
 
 fn is_xml_space(c: char) -> bool {
@@ -398,6 +494,24 @@ fn decode(raw: &str, attr: bool) -> Result<String, String> {
 #[cfg(test)]
 mod e107_tests {
     use super::*;
+
+    #[test]
+    fn entities_of_the_document() {
+        let text = |body: &str| {
+            let subset = r#"<!ENTITY x "y"><!ENTITY b "<b id='i'>&x;</b>"><!ENTITY q '"'><!ENTITY x "no">"#;
+            read(&format!("<!DOCTYPE r [{subset}]>{body}")).map(|d| d.outer_html(d.root()))
+        };
+        assert!(text("<r>&x;&b;</r>").unwrap().contains("<r>y<b id=\"i\">y</b></r>"));
+        assert!(text("<r a='&x;&q;'><![CDATA[&x;]]></r>").unwrap().contains("<r a=\"y&quot;\">&amp;x;</r>"));
+        assert!(text("<r>&z;</r>").is_err());
+        // Neither without an end nor too long.
+        assert!(read(r#"<!DOCTYPE r [<!ENTITY a "&b;"><!ENTITY b "&a;">]><r>&a;</r>"#).is_err());
+        for first in ["0123456789", ""] {
+            let mut many = format!("<!ENTITY e0 \"{first}\">");
+            (1..12).for_each(|n| many += &format!("<!ENTITY e{n} \"{}\">", format!("&e{};", n - 1).repeat(10)));
+            assert!(read(&format!("<!DOCTYPE r [{many}]><r>&e11;</r>")).is_err());
+        }
+    }
 
     fn shape(xml: &str) -> String {
         let doc = read(xml).expect("well-formed");
