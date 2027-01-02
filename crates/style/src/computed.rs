@@ -650,6 +650,8 @@ pub enum TextAlign {
 pub enum TextJustify {
     Auto,
     InterWord,
+    /// E237-M1
+    InterCharacter,
     None,
 }
 
@@ -971,6 +973,17 @@ pub enum TextTransform {
     Uppercase,
     Lowercase,
     Capitalize,
+    /// E237-M2
+    MathAuto,
+}
+
+/// E237-M4: `hanging-punctuation`. Initial: none; INHERITED.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct HangingPunctuation {
+    pub first: bool,
+    pub last: bool,
+    /// `force-end` (`true`) or `allow-end`
+    pub end: Option<bool>,
 }
 
 /// `white-space`. Initial `Normal`; INHERITED (E6-M3).
@@ -1070,6 +1083,8 @@ pub enum WordBreak {
     Normal,
     BreakAll,
     KeepAll,
+    /// E237-M1: no breaks within a word of a script that has no spaces.
+    Manual,
     /// Legacy: `normal` with `overflow-wrap: anywhere` (Text 3 §5.2).
     BreakWord,
 }
@@ -1113,6 +1128,48 @@ pub const NO_SMALL_CAPS: [u8; 4] = *b"\0nsc";
 /// E149-M1: a feature: capitals to draw smaller when the font has no small ones;
 /// 1: those of small letters, 2: all.
 pub const SMALL_CAPS: [u8; 4] = *b"\0cap";
+
+/// E237-M6: as features of a run: the letter before and after it that its own join.
+pub const BESIDE: [[u8; 4]; 2] = [*b"\0bef", *b"\0aft"];
+
+/// What is special about the shape of a text run, but for its style.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct RunForm {
+    /// E140-M2: a fullwidth mark that `text-spacing-trim` sets half width.
+    pub half: bool,
+    /// E237-M6: the letters of a cursive script before and after it in the text, in another
+    /// box or on another line: it has the forms that join those.
+    pub beside: [Option<char>; 2],
+}
+
+/// E237-M6: whether `c` is of a script whose letters join (CSS Text 3, appendix D).
+pub fn is_cursive(c: char) -> bool {
+    matches!(c, '\u{600}'..='\u{74F}' | '\u{750}'..='\u{77F}' | '\u{7C0}'..='\u{7FF}' | '\u{840}'..='\u{8FF}'
+        | '\u{1800}'..='\u{18AF}' | '\u{A840}'..='\u{A87F}' | '\u{FB50}'..='\u{FDFF}' | '\u{FE70}'..='\u{FEFC}'
+        | '\u{10AC0}'..='\u{10AFF}' | '\u{10B80}'..='\u{10BAF}' | '\u{10D00}'..='\u{10D3F}' | '\u{10F30}'..='\u{10FFF}'
+        | '\u{1E900}'..='\u{1E95F}')
+}
+
+impl RunForm {
+    /// The form of the part `from..to` of a `text` in this one.
+    pub fn cut(self, text: &str, from: usize, to: usize) -> RunForm {
+        if text.is_ascii() {
+            return self;
+        }
+        // Past the marks on a letter.
+        let joins = |c: &char| is_cursive(*c) && c.is_alphabetic() || *c == '\u{200D}';
+        let on = |c: &char| !c.is_alphabetic() && is_cursive(*c) && !c.is_numeric() && !c.is_ascii_punctuation();
+        let before = text[..from].chars().rev().find(|c| !on(c)).filter(joins);
+        let after = text[to..].chars().find(|c| !on(c)).filter(joins);
+        let beside = [if from > 0 { before } else { self.beside[0] }, if to < text.len() { after } else { self.beside[1] }];
+        RunForm { beside, ..self }
+    }
+
+    /// Say so in the features `to`.
+    pub fn tell(self, to: &mut Vec<([u8; 4], u32)>) {
+        to.extend(BESIDE.into_iter().zip(self.beside).filter_map(|(tag, c)| Some((tag, c? as u32))));
+    }
+}
 
 /// `font-style`. Initial `Normal`; inherited. `oblique <angle>` folds to
 /// `Oblique` (the angle is not modeled). Matched like italic at font selection.
@@ -2535,6 +2592,8 @@ pub struct ComputedStyle {
     /// `None` = normal. NOT inherited (applies to the first-letter pseudo).
     pub initial_letter: Option<f32>,
     pub text_transform: TextTransform,
+    /// E237-M2: `full-width` and `full-size-kana` of `text-transform`.
+    pub text_forms: [bool; 2],
     pub white_space: WhiteSpace,
     pub word_break: WordBreak,
     pub line_break: LineBreak, // E109-M4
@@ -2546,7 +2605,7 @@ pub struct ComputedStyle {
     /// `hyphenate-character`; initial `None` (`auto`), INHERITED (E211-M8).
     pub hyphenate_character: Option<std::rc::Rc<str>>,
     /// E56-M3: `hanging-punctuation: first`. Inherited; initial `false`.
-    pub hanging_punctuation_first: bool,
+    pub hanging_punctuation: HangingPunctuation,
     /// E56-M3: `text-wrap`. Inherited; initial `Wrap`.
     pub text_wrap: TextWrap,
 
@@ -2886,7 +2945,7 @@ pub const REFLOW_FIELDS: &[&str] = &[
     "font_variant_ligatures", "font_variant_numeric", "font_variation_settings",
     "letter_spacing", "word_spacing", "word_break", "line_break", "overflow_wrap", "tab_size", "hyphens", "hyphenate_character",
     "font_variant_east_asian", "text_spacing_trim",
-    "hanging_punctuation_first", "text_wrap", "text_decoration_line",
+    "hanging_punctuation", "text_wrap", "text_decoration_line",
     "text_decoration_propagated", "text_emphasis", "text_emphasis_over", "text_emphasis_right", "text_overflow",
     "scrollbar_width", "scrollbar_gutter", "line_clamp", "top", "right", "bottom", "left",
     "order", "justify_content", "align_items", "align_self", "flex_grow", "flex_shrink",
@@ -3050,7 +3109,7 @@ impl ComputedStyle {
                 "tab_size" => self.tab_size.clone_from(&old.tab_size),
                 "hyphens" => self.hyphens.clone_from(&old.hyphens),
                 "hyphenate_character" => self.hyphenate_character.clone_from(&old.hyphenate_character),
-                "hanging_punctuation_first" => self.hanging_punctuation_first.clone_from(&old.hanging_punctuation_first),
+                "hanging_punctuation" => self.hanging_punctuation.clone_from(&old.hanging_punctuation),
                 "text_wrap" => self.text_wrap.clone_from(&old.text_wrap),
                 "text_decoration_line" => self.text_decoration_line.clone_from(&old.text_decoration_line),
                 "text_decoration_propagated" => self.text_decoration_propagated.clone_from(&old.text_decoration_propagated),
@@ -3458,13 +3517,13 @@ impl ComputedStyle {
         out
     }
 
-    /// E140-M2: the features of a text run; those of a fullwidth mark that
-    /// `text-spacing-trim` sets `half` width also ask the font for that.
-    pub fn run_features(&self, half: bool) -> Vec<([u8; 4], u32)> {
+    /// E140-M2: the features of a text run in the form `form`.
+    pub fn run_features(&self, form: RunForm) -> Vec<([u8; 4], u32)> {
         let mut out = self.effective_font_features();
-        if half {
+        if form.half {
             out.extend([(*b"halt", 1), (*b"vhal", 1)]);
         }
+        form.tell(&mut out);
         out
     }
 
@@ -3581,6 +3640,7 @@ impl ComputedStyle {
             word_spacing: 0.0,
             initial_letter: None, // E56-M2
             text_transform: TextTransform::None,
+            text_forms: [false; 2],
             white_space: WhiteSpace::Normal,
             word_break: WordBreak::Normal,
             line_break: LineBreak::Auto,
@@ -3589,7 +3649,7 @@ impl ComputedStyle {
             tab_size: TabSize::Number(8.0),
             hyphens: Hyphens::Manual,
             hyphenate_character: None,
-            hanging_punctuation_first: false, // E56-M3
+            hanging_punctuation: HangingPunctuation::default(), // E56-M3
             text_wrap: TextWrap::Wrap,        // E56-M3
             text_decoration_line: TextDecorationLine::NONE,
             text_decoration_propagated: DecorationBoxes::NONE,
@@ -3743,6 +3803,7 @@ impl ComputedStyle {
             unicode_bidi: UnicodeBidi::Isolate,
             font_variant_numeric: FontVariantNumeric::Tabular,
             text_transform: TextTransform::None,
+            text_forms: [false; 2],
             text_indent: ComputedStyle::initial().text_indent,
             ..self.inherit_from()
         }
@@ -3784,6 +3845,7 @@ impl ComputedStyle {
         child.letter_spacing = self.letter_spacing;
         child.word_spacing = self.word_spacing;
         child.text_transform = self.text_transform;
+        child.text_forms = self.text_forms;
         child.white_space = self.white_space;
         // E22-M1 line-breaking controls are inherited.
         child.word_break = self.word_break;
@@ -3796,7 +3858,7 @@ impl ComputedStyle {
         child.hyphens = self.hyphens;
         child.hyphenate_character.clone_from(&self.hyphenate_character);
         // E56-M3 hanging-punctuation and text-wrap are inherited.
-        child.hanging_punctuation_first = self.hanging_punctuation_first;
+        child.hanging_punctuation = self.hanging_punctuation;
         child.text_wrap = self.text_wrap;
         // E16-M3 text-shadow is inherited (outline is NOT).
         child.text_shadow.clone_from(&self.text_shadow);

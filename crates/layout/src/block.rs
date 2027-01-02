@@ -592,6 +592,9 @@ pub(crate) fn layout_block_sized(
             translate_box(child, 0.0, free / 2.0);
         }
     }
+    if !cache.at_min.get() && !cache.at_max.get() {
+        crate::inline::align_group(b, &style, styled); // E237-M9
+    }
     // E203-M3: `align-content` of a block container moves all that is in it.
     // shortcut: not in a table cell, which has its `vertical-align`.
     let blocks = matches!(style.display, Display::Block | Display::Inline | Display::InlineBlock | Display::FlowRoot | Display::TableCaption);

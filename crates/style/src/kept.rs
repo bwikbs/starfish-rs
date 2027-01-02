@@ -79,6 +79,7 @@ const PROPS: &[(&str, bool, Kind)] = &[
     ("justify-content", false, Align),
     ("justify-items", false, Align),
     ("justify-self", false, Align),
+    ("letter-spacing", true, TextLine),
     ("lighting-color", false, Color),
     ("list-style-image", true, Image),
     ("mask-image", false, Image),
@@ -120,7 +121,7 @@ const PROPS: &[(&str, bool, Kind)] = &[
     ("shape-outside", false, Any),
     ("shape-rendering", true, Words(&["auto", "optimizespeed", "crispedges", "geometricprecision"])),
     ("speak", true, Words(&["normal", "none", "spell-out"])),
-    ("text-autospace", true, Any),
+    ("text-autospace", true, TextLine),
     ("text-combine-upright", true, Words(&["none", "all"])),
     ("text-decoration-inset", false, TextLine),
     ("text-decoration-line", false, TextLine),
@@ -129,6 +130,7 @@ const PROPS: &[(&str, bool, Kind)] = &[
     ("text-decoration-thickness", false, TextLine),
     ("text-emphasis-position", true, TextLine),
     ("text-emphasis-style", true, Any),
+    ("text-group-align", false, TextLine),
     ("text-rendering", true, Words(&["auto", "optimizespeed", "optimizelegibility", "geometricprecision"])),
     ("text-size-adjust", true, Any),
     ("text-underline-offset", true, TextLine),
@@ -141,6 +143,8 @@ const PROPS: &[(&str, bool, Kind)] = &[
     ("view-transition-group", false, Names),
     ("view-transition-name", false, Names),
     ("will-change", false, Any),
+    ("word-space-transform", true, TextLine),
+    ("word-spacing", true, TextLine),
     ("zoom", false, Number),
 ];
 
@@ -283,6 +287,15 @@ pub(crate) fn apply(
             let same = same || v == "legacy" || matches!(kind, Image) && !v.contains(['(', ',']);
             let same = same || matches!(kind, TextLine) && crate::text_lines::known(name, &v);
             style.keep(name, (!same).then_some(v));
+        }
+        return;
+    }
+    // E237-M1
+    if name == "text-spacing" {
+        let words: Vec<_> = comps.iter().map(|c| if let Component::Keyword(k) = c { k.as_str() } else { "," }).collect();
+        if let Some(all) = crate::shorthands::expand(name, &words.join(" ")) {
+            let space = all.into_iter().next().map(|p| p.1).filter(|v| !crate::text_lines::known("text-autospace", v));
+            style.keep("text-autospace", space);
         }
         return;
     }
@@ -574,7 +587,7 @@ mod tests {
         assert_eq!(ws("p { white-space: nowrap; white-space-collapse: preserve }"), "pre / preserve / nowrap");
         assert_eq!(ws("p { white-space: pre; text-wrap: wrap }"), "pre-wrap / preserve / wrap");
         assert_eq!(ws("div { text-wrap: nowrap } p { white-space: normal }"), "normal / collapse / wrap");
-        assert_eq!(ws("p { white-space: nowrap preserve-breaks }"), " / preserve-breaks / nowrap");
+        assert_eq!(ws("p { white-space: nowrap preserve-breaks }"), "preserve-breaks nowrap / preserve-breaks / nowrap");
         assert_eq!(ws("p { white-space: preserve collapse }"), "normal / collapse / wrap");
         let css = "p { order: calc(10 + sign(20rem - 20px) * 5); row-gap: calc(1px - 1em); tab-size: calc(1px - 1em) }";
         assert_eq!(p(css, &["order", "row-gap", "tab-size"]), ["15", "0px", "0px"]);

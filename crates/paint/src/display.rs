@@ -5602,7 +5602,7 @@ fn emit_text_vertical(
                     ascent,
                     letter_spacing: style.letter_spacing,
                     word_spacing: style.word_spacing,
-                    features: style.run_features(b.half), // E46-M2
+                    features: style.run_features(b.form), // E46-M2
                     kerning: style.font_kerning,
                     variations: style.font_variations().to_vec(), // E46-M3
                 });
@@ -5624,7 +5624,7 @@ fn emit_text_vertical(
                 ascent,
                 letter_spacing: style.letter_spacing,
                 word_spacing: style.word_spacing,
-                features: style.run_features(b.half), // E46-M2
+                features: style.run_features(b.form), // E46-M2
                 kerning: style.font_kerning,
                 variations: style.font_variations().to_vec(), // E46-M3
             });
@@ -5642,7 +5642,7 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
         return;
     }
     let c = b.dimensions().content;
-    let half = b.half.then(|| style.run_features(true));
+    let feats = (b.form != Default::default()).then(|| style.run_features(b.form));
     let q = FontQuery {
         family: &style.font_family,
         style: style.font_style,
@@ -5650,7 +5650,7 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
         size: style.font_size,
         letter_spacing: style.letter_spacing,
         word_spacing: style.word_spacing,
-        features: half.as_deref().unwrap_or(style.font_features()), // E46-M1, E140-M2
+        features: feats.as_deref().unwrap_or(style.font_features()), // E46-M1, E140-M2
         kerning: style.font_kerning,
         variations: style.font_variations(), // E46-M3
     };
@@ -5801,7 +5801,8 @@ fn emit_emphasis_marks(
     for letter in starfish_layout::clusters(text) {
         prefix.push_str(&letter);
         let to = fonts.advance_width(&prefix, q);
-        let (middle, chars) = ((from + to) / 2.0, letter.chars().count());
+        // (E237-M6: not of the `letter-spacing` after it.)
+        let (middle, chars) = ((from + to - starfish_layout::extra_spacing(&letter, q)) / 2.0, letter.chars().count());
         from = to;
         let at = row as f32 * q.size;
         row += chars;

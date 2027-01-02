@@ -85,11 +85,11 @@ pub(crate) fn check(prop: &str, value: &str) -> Option<bool> {
         }),
         // CSS Box Alignment 3 §8: `normal | <length-percentage [0,∞]>`.
         "row-gap" | "column-gap" | "grid-row-gap" | "grid-column-gap" => Some(matches!(w.as_slice(), [g] if gap(g))),
-        // E140-M8: CSS Text 4 §8.1, §8.2.
-        "letter-spacing" | "word-spacing" => {
-            let ok = |t: &str| t == "normal" || length(t, false, true) == Some(true);
-            Some(matches!(w.as_slice(), [t] if ok(t)))
+        // E237-M1
+        "tab-size" if math == 0 => {
+            Some(matches!(w[..], [t] if length(t, true, false) == Some(true) || t.parse::<f32>().is_ok_and(|n| n >= 0.0)))
         }
+        "tab-size" if value.contains('%') => Some(false),
         // E214-M4
         "column-height" | "column-width" => {
             Some(matches!(w[..], [h] if h == "auto" || length(h, true, false) == Some(true)))

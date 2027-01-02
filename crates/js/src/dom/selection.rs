@@ -19,7 +19,7 @@ use boa_engine::{
 };
 use starfish_dom::{DocSelection, Document, NodeId, Position};
 
-use super::range::{compare_in, node_length, points_of, set_points, text_between};
+use super::range::{compare_in, node_length, points_of, set_points, text_between_as};
 use super::{wrap_node, DomState, NodeHandle};
 
 const SHIM: &str = include_str!("selection.js");
@@ -248,10 +248,15 @@ fn cmp(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
 
 /// `text()`: the selected text (the stringifier).
 // shortcut: the Text nodes' data as it is in the DOM, like
-// `Document::selected_text`; go through layout when it must read like the page.
+// `Document::selected_text`, but for `text-transform` (E237-M2); go through layout when it
+// must read like the page.
 fn text(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let text = ordered(ctx).and_then(|(start, end, _)| {
-        with_state(ctx, |s| text_between(&s.doc.borrow(), start, end))
+        with_state(ctx, |s| {
+            let tree = s.animated();
+            let doc = s.doc.borrow();
+            text_between_as(&doc, start, end, &|n, text| starfish_layout::transform_node_text(&doc, &tree, n, &text))
+        })
     });
     Ok(JsString::from(text.unwrap_or_default()).into())
 }

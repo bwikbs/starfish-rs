@@ -21,6 +21,7 @@ use starfish_css::{FaceDescriptors, FontFaceRule, FontFaceStyle};
 use starfish_layout::{FontKerning, FontQuery, FontStyle, LineMetrics, TextMeasurer};
 use starfish_layout::{FONT_SLANT, FONT_STRETCH, NO_BOLD, NO_OBLIQUE, NO_OPTICAL_SIZE};
 use starfish_layout::{SIZE_ADJUST, SMALL_CAPS};
+use starfish_style::BESIDE;
 use starfish_layout::{FaceState, WebFonts};
 
 use crate::lru::Lru;
@@ -812,7 +813,8 @@ impl FontDb {
             .iter()
             .zip(ends)
             .map(|((from, covering), to)| {
-                let q = FontQuery { family: &self.families_for(covering, q.family), ..*q };
+                let feats = Self::features_in(q, text, *from, to);
+                let q = FontQuery { family: &self.families_for(covering, q.family), features: &feats, ..*q };
                 let mut part = self.shape_in(&text[*from..to], &q);
                 part.iter_mut().for_each(|g| g.cluster += from);
                 part
@@ -1126,6 +1128,8 @@ impl FontDb {
         if slice.is_empty() {
             return Some(Vec::new());
         }
+        let feats = Self::features_in(q, text, start, end);
+        let q = &FontQuery { features: &feats, ..*q };
         let adjust = self.adjust(id, q);
         let axes = self.axes(id, &FontQuery { size: q.size * adjust, ..*q });
         let face = self.described(id);
@@ -1206,6 +1210,14 @@ impl FontDb {
         out
     }
 
+    /// E237-M6: the features for the part `start..end` of `text`, with what its letters join.
+    fn features_in(q: &FontQuery, text: &str, start: usize, end: usize) -> Vec<([u8; 4], u32)> {
+        let beside = BESIDE.map(|tag| q.features.iter().find(|f| f.0 == tag).and_then(|f| char::from_u32(f.1)));
+        let mut out: Vec<_> = q.features.iter().filter(|f| !BESIDE.contains(&f.0)).copied().collect();
+        starfish_style::RunForm { half: false, beside }.cut(text, start, end).tell(&mut out);
+        out
+    }
+
     /// E46-M1: translate a `FontQuery`'s `font-feature-settings` + `font-kerning`
     /// into the whole-run `rustybuzz::Feature` list passed to `shape`. Empty when
     /// there are no settings and kerning is `auto`/`normal` (→ byte-identical to
@@ -1213,7 +1225,7 @@ impl FontDb {
     fn build_features(q: &FontQuery) -> Vec<rustybuzz::Feature> {
         use rustybuzz::ttf_parser::Tag;
         let mut feats = Vec::with_capacity(q.features.len() + 1);
-        for (tag, value) in q.features.iter().filter(|f| f.0 != SMALL_CAPS) {
+        for (tag, value) in q.features.iter().filter(|f| f.0[0] != 0) {
             feats.push(rustybuzz::Feature::new(Tag::from_bytes(tag), *value, ..));
         }
         if q.kerning == FontKerning::None {
@@ -1348,6 +1360,15 @@ impl FontDb {
         // the right script, so joining/ligatures apply and rustybuzz returns
         // glyphs in visual (L→R) order with clusters DECREASING.
         buffer.guess_segment_properties();
+        // E237-M6
+        for (tag, c) in q.features {
+            let c = char::from_u32(*c).unwrap_or(' ').to_string();
+            match BESIDE.iter().position(|b| b == tag) {
+                Some(0) => buffer.set_pre_context(&c),
+                Some(_) => buffer.set_post_context(&c),
+                None => {}
+            }
+        }
         if only_arabic_digits(text) {
             buffer.set_direction(rustybuzz::Direction::LeftToRight);
         }
@@ -2765,30 +2786,24 @@ mod tests {
     }
 
     #[test]
-    fn arabic_spacing_added_once_per_cluster() {
-        // letter-spacing on an RTL run must be distributed once per cluster, with
-        // each cluster getting its full source-byte extent's spacing. The total
-        // therefore equals extra_spacing over the whole word (= letter_spacing *
-        // char_count, since the per-cluster byte ranges exactly partition the
-        // text). This proves the RTL byte-extent fix: no cluster is skipped and
-        // none is double-counted even across the lam-alef ligature.
+    fn spacing_and_the_letters_that_join() {
+        // E237-M6: no letter-spacing within a cursive script, but what is beside a run
+        // changes its form.
         let f = db();
         let arabic = fam(&["Noto Sans Arabic"]);
         let s = "سلام";
         let plain = q(&arabic, FontStyle::Normal, 400, 16.0);
         let mut spaced = plain;
         spaced.letter_spacing = 5.0;
-        let delta = f.advance_width(s, &spaced) - f.advance_width(s, &plain);
-        // The per-cluster extents partition the whole word, so the summed spacing
-        // equals extra_spacing(word) = 5.0 * char_count.
-        let expected = 5.0 * s.chars().count() as f32;
-        assert!(
-            (delta - expected).abs() < 1e-3,
-            "spacing delta {delta} == {expected}"
-        );
-        // And spacing collapses to exactly one contribution per distinct cluster:
-        // the count of glyphs that START a cluster equals the distinct-cluster
-        // count (ligature parts add no spacing).
+        assert_eq!(f.advance_width(s, &spaced), f.advance_width(s, &plain));
+        let glyph = |form: starfish_style::RunForm| {
+            let mut features = Vec::new();
+            form.tell(&mut features);
+            f.shape("ع", &FontQuery { features: &features, ..plain })[0].glyph_id
+        };
+        let form = starfish_style::RunForm::default();
+        let forms = [(0, 2), (0, 4), (2, 4), (4, 6)].map(|(a, b)| glyph(form.cut(&"ععع"[..b.max(2)], a, a + 2)));
+        assert_eq!(forms.iter().collect::<std::collections::BTreeSet<_>>().len(), 3, "{forms:?}");
         let distinct: std::collections::BTreeSet<usize> =
             f.shape(s, &plain).iter().map(|g| g.cluster).collect();
         assert!(
@@ -2934,15 +2949,13 @@ mod tests {
                 "measure {measured} == paint {painted} for {s:?}"
             );
         }
-        // Spacing must not be dropped or doubled across the splice: an Arabic word
-        // under a serif primary (so every cluster is reshaped via fallback) gains
-        // exactly letter_spacing * char_count when spacing is added.
-        let arabic_word = "سلام";
+        // Spacing must not be dropped or doubled across the splice.
+        let word = "abमc";
         let plain = q(&serif, FontStyle::Normal, 400, 16.0);
         let mut spaced = plain;
         spaced.letter_spacing = 5.0;
-        let delta = f.advance_width(arabic_word, &spaced) - f.advance_width(arabic_word, &plain);
-        let expected = 5.0 * arabic_word.chars().count() as f32;
+        let delta = f.advance_width(word, &spaced) - f.advance_width(word, &plain);
+        let expected = 5.0 * word.chars().count() as f32;
         assert!(
             (delta - expected).abs() < 1e-3,
             "fallback spacing delta {delta} == {expected}"

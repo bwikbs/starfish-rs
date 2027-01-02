@@ -11,6 +11,8 @@ starfish-dom = { workspace = true }
 starfish-style = { workspace = true }
 starfish-css = { workspace = true }
 unicode-bidi = "0.3.18"
+icu_casemap = { version = "2.3.0", default-features = false, features = ["compiled_data"] } # E237-M2: cases by language (already built for Boa)
+icu_locale_core = { version = "2.4.0", default-features = false }
 icu_properties = { version = "2.3.0", default-features = false, features = ["compiled_data"] } # E224-M1: line break classes (already built for idna)
 unicode-properties = "0.1.4" # E115-M1: general categories (already built for rustybuzz)
 

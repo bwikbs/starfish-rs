@@ -56,9 +56,10 @@ impl TextCursor {
     }
 
     /// Skip the source whitespace layout dropped before `c` (collapsed at a
-    /// line edge, or a preserved newline that broke the line).
+    /// line edge, or a preserved newline that broke the line), and the zero width space
+    /// `word-space-transform` made one of (E237-M5).
     fn skip(&mut self, c: char) {
-        while self.peek().is_some_and(|r| r.is_whitespace() && r != c) {
+        while self.peek().is_some_and(|r| (r.is_whitespace() || r == '\u{200B}' && c != '\u{3000}') && r != c) {
             self.step();
         }
     }
@@ -269,7 +270,7 @@ impl Contents<'_> {
             style.white_space,
             WhiteSpace::Pre | WhiteSpace::PreWrap | WhiteSpace::BreakSpaces
         );
-        let (r, feats) = (b.dimensions.content, style.run_features(b.half));
+        let (r, feats) = (b.dimensions.content, style.run_features(b.form));
         let cursor = out.cursors.entry(elem).or_insert_with(|| TextCursor::new(self.doc, elem));
         let tab = text.is_empty() && r.width > 0.0;
         let spaces = if preserve { cursor.spaces(self.doc, out.before.is_none(), tab, text.is_empty() && !tab) } else { Default::default() };
@@ -316,7 +317,7 @@ impl Contents<'_> {
         seen: &dyn Fn(Rect) -> Rect,
         out: &mut Found,
     ) {
-        let (r, feats) = (b.dimensions.content, style.run_features(b.half));
+        let (r, feats) = (b.dimensions.content, style.run_features(b.form));
         let space = self.measurer.measure(" ", &font_query(style, &feats));
         let count = spaces.iter().map(|s| s.2).sum::<u32>() as f32;
         let line = out.ended.filter(|_| wrapped);

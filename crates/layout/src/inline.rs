@@ -4,7 +4,7 @@
 use starfish_dom::{Document, NodeId};
 use starfish_style::{
     AlignItems,
-    ClipShape, ComputedStyle, Direction, Display, Hyphens, Length, LineBreak, LineHeight, ListStylePosition, Overflow, OverflowWrap, Position,
+    ClipShape, ComputedStyle, Direction, Display, HangingPunctuation, RunForm, Hyphens, Length, LineBreak, LineHeight, ListStylePosition, Overflow, OverflowWrap, Position,
     StyledTree, TabSize, TextAlign, TextJustify, TextOverflow, TextWrap, UnicodeBidi, VerticalAlign, WhiteSpace,
     TextSpacingTrim, WordBreak, WritingMode,
 };
@@ -34,16 +34,26 @@ pub fn used_line_height(style: &ComputedStyle, lm: &LineMetrics) -> f32 {
     }
 }
 
-/// E56-M3: opening punctuation that hangs into the start margin for
-/// `hanging-punctuation: first` — ASCII/curly quotes and opening brackets.
-fn is_hangable_opener(c: char) -> bool {
-    matches!(
-        c,
-        '"' | '\'' | '\u{201C}' | '\u{2018}' | '(' | '[' | '{' | '\u{00AB}' | '\u{2039}'
-    )
+/// E237-M4: what hangs at the start of the first line, at the end of the last one and at the
+/// end of any line (CSS Text 3 §8.2).
+fn opens(c: char) -> bool {
+    use unicode_properties::{GeneralCategory as C, UnicodeGeneralCategory};
+    let of = |c: char| matches!(c.general_category(), C::OpenPunctuation | C::InitialPunctuation | C::FinalPunctuation);
+    matches!(c, '"' | '\'' | '\u{3000}') || of(c)
+}
+
+fn closes(c: char) -> bool {
+    use unicode_properties::{GeneralCategory as C, UnicodeGeneralCategory};
+    let of = |c: char| matches!(c.general_category(), C::ClosePunctuation | C::InitialPunctuation | C::FinalPunctuation);
+    matches!(c, '"' | '\'') || of(c)
+}
+
+fn stops(c: char) -> bool {
+    ",.\u{60C}\u{6D4}、。，．﹐﹑﹒｡､".contains(c)
 }
 
 /// One placed item on a line, before it is committed to a `LineBox`.
+#[derive(Clone)]
 pub(crate) enum PlacedItem {
     /// A word fragment → becomes a `TextRun`.
     Word {
@@ -58,8 +68,8 @@ pub(crate) enum PlacedItem {
         spaces_before: u16,
         /// Width of one inter-word space (incl. word-spacing) for this run.
         space_w: f32,
-        /// E140-M2: see `LayoutBox::half`.
-        half: bool,
+        /// E140-M2: see `LayoutBox::form`.
+        form: RunForm,
         /// E159-M2: the element whose text the spaces before it are from.
         space_from: Option<NodeId>,
     },
@@ -128,8 +138,10 @@ pub(crate) enum CollectedItem {
         /// E108-M7: the run a collapsed space before this word is from, when
         /// not the word's own.
         space_from: Option<BoxStyleRef>,
-        /// E140-M2: one fullwidth mark, half width beside its neighbour.
-        half: bool,
+        /// E140-M2: one fullwidth mark, half width beside its neighbour; E237-M6: and what it joins.
+        form: RunForm,
+        /// E237-M3: the space of `text-autospace` before it on a line, in ems.
+        gap: f32,
     },
     /// A preserved hard line break (`\n` in pre/pre-wrap/pre-line, E6-M3 §2.3).
     ForcedBreak,
@@ -262,8 +274,8 @@ pub(crate) fn hang_marker(
     if symbol.is_none() && (way.1 == Direction::Rtl || text.chars().any(|c| c >= '\u{590}')) {
         let style = ComputedStyle::initial();
         let bidi = crate::bidi::Bidi { doc, styled, m, container: style_ref.node(), style: &style, dir: way.1, marker: Some(way) };
-        let (spaces_before, space_w, half, space_from) = (0, 0.0, false, None);
-        let word = PlacedItem::Word { text, style_ref, y, x, width, spaces_before, space_w, half, space_from };
+        let (spaces_before, space_w, form, space_from) = (0, 0.0, RunForm::default(), None);
+        let word = PlacedItem::Word { text, style_ref, y, x, width, spaces_before, space_w, form, space_from };
         marker.children.extend(bidi.reorder(vec![word], &[], x, (None, None)).into_iter().filter_map(|w| {
             let PlacedItem::Word { text, style_ref, x, width, .. } = w else { return None };
             let mut part = LayoutBox::new(BoxKind::Marker, style_ref);
@@ -433,7 +445,8 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                     letter_spacing,
                     word_spacing: style.word_spacing,
                     space_from: None,
-                    half: false,
+                    form: RunForm::default(),
+                    gap: 0.0,
                 });
             }
             // Pull the marker aside (only the first one matters in practice).
@@ -771,6 +784,7 @@ fn break_opportunities<'a>(
     // E120-M3: whether the `white-space` of a run (the block's for `None`)
     // lets a line wrap there.
     wraps: &dyn Fn(Option<&BoxStyleRef>) -> bool,
+    doc: &Document,
 ) -> Vec<bool> {
     let edge = |i: &CollectedItem| matches!(i, CollectedItem::Atomic { atom, .. } if is_edge(&atomics[*atom]));
     // Takes no part, as a float.
@@ -785,7 +799,7 @@ fn break_opportunities<'a>(
         CollectedItem::Atomic { space_before, .. } => space_before.is_some(),
         _ => true,
     };
-    let half = |i: &CollectedItem| matches!(i, CollectedItem::Word { half: true, .. });
+    let half = |i: &CollectedItem| matches!(i, CollectedItem::Word { form: RunForm { half: true, .. }, .. });
     // E217-M2: beside a ruby a line breaks as if it were its bases (CSS Ruby 1 §3.3).
     let base = |i: &CollectedItem, last: bool| match i {
         CollectedItem::Atomic { atom, .. } => crate::ruby::edge(&atomics[*atom], last),
@@ -838,7 +852,35 @@ fn break_opportunities<'a>(
     };
     let run_wraps = |i: &CollectedItem| match i {
         CollectedItem::Word { style_ref, .. } => wraps(Some(style_ref)),
+        // E237-M4: an atomic inline is in the text of its parent.
+        CollectedItem::Atomic { atom, .. } => match atomics[*atom].style {
+            BoxStyleRef::Node(n) => wraps(doc.composed_parent(n).map(BoxStyleRef::Node).as_ref()),
+            _ => wraps(None),
+        },
         _ => wraps(None),
+    };
+    // E237-M8: by the nearest box both are in (CSS Text 3 §5).
+    let both_wrap = |a: &CollectedItem, b: &CollectedItem| {
+        let of = |i: &CollectedItem| match i {
+            CollectedItem::Word { style_ref: BoxStyleRef::Node(n), .. } => Some(*n),
+            CollectedItem::Atomic { atom, .. } => match atomics[*atom].style {
+                BoxStyleRef::Node(n) => doc.composed_parent(n),
+                _ => None,
+            },
+            _ => None,
+        };
+        let (Some(a_in), Some(b_in)) = (of(a), of(b)) else { return run_wraps(a) || run_wraps(b) };
+        let up = |n: NodeId| std::iter::successors(Some(n), |&n| doc.composed_parent(n));
+        wraps(up(a_in).find(|&n| up(b_in).any(|m| m == n)).map(BoxStyleRef::Node).as_ref())
+    };
+    let node = |i: &CollectedItem| match i {
+        CollectedItem::Word { style_ref, .. } => Some(style_ref.node()),
+        CollectedItem::Atomic { atom, .. } => Some(atomics[*atom].style.node()),
+        _ => None,
+    };
+    let in_box = |i: &CollectedItem, edge: &CollectedItem| {
+        let up = std::iter::successors(node(i), |&n| doc.composed_parent(n));
+        node(edge).is_none_or(|e| up.into_iter().any(|n| n == e))
     };
     let mut out = vec![false; items.len()];
     let (mut last, mut space) = (None, false);
@@ -849,11 +891,12 @@ fn break_opportunities<'a>(
         }
         let at = |l: &usize| {
             let a = &items[*l];
-            space && space_wraps(item) || between(a, item) && (run_wraps(a) || run_wraps(item))
+            space && space_wraps(item) || between(a, item) && both_wrap(a, item)
         };
         if let Some(l) = last.filter(at) {
-            // After the edges that end there and before those that start.
-            let first_start = (l + 1..i).find(|k| start(&items[*k]));
+            // After the edges that end there and before those that start. (E237-M4: an empty box
+            // before the space is before the break.)
+            let first_start = (l + 1..i).find(|k| start(&items[*k]) && (!spaced(item) || in_box(item, &items[*k])));
             out[first_start.unwrap_or(i) - 1] = true;
         }
         (last, space) = (Some(i), false);
@@ -1047,7 +1090,8 @@ fn collect_segment(
                 letter_spacing: style.letter_spacing,
                 word_spacing: style.word_spacing,
                 space_from: from.take(),
-                half: false,
+                form: RunForm::default(),
+                gap: 0.0,
             });
             spaces = 0;
         }
@@ -1074,7 +1118,12 @@ fn collect_segment(
             true
         };
         if seg.starts_with(' ') && !no_space(c) {
-            c.pending_space.get_or_insert_with(|| child.style.clone());
+            // E237-M8: a collapsed one still lets the line wrap.
+            // shortcut: it is then as wide as this one, not as the first.
+            let wraps = |r: &BoxStyleRef| lets_wrap(lookup_style(r, c.styled, style));
+            if c.pending_space.as_ref().is_none_or(|p| !wraps(p) && lets_wrap(style)) {
+                c.pending_space = Some(child.style.clone());
+            }
         }
         for word in seg.split(' ') {
             if word.is_empty() {
@@ -1175,7 +1224,7 @@ fn cjk_units(word: String, rules: &Rules) -> Vec<String> {
 /// E224-M1: how the text of `of`, styled `style`, breaks.
 fn rules_of<'a>(style: &ComputedStyle, doc: &'a Document, of: NodeId) -> Rules<'a> {
     let (all, keep) = (style.word_break == WordBreak::BreakAll, style.word_break == WordBreak::KeepAll);
-    Rules { line_break: style.line_break, all, keep, of: (doc, of) }
+    Rules { line_break: style.line_break, all, keep, manual: style.word_break == WordBreak::Manual, of: (doc, of) }
 }
 
 /// E211-M8: what is one letter for the reader (UAX #29): marks, emoji sequences and
@@ -1409,11 +1458,11 @@ fn trim_adjacent(
         };
         let mut piece = |from: usize, to: usize, is_half: bool| {
             let mut item = item.clone();
-            if let CollectedItem::Word { text, spaces_before, space_from, half, .. } = &mut item {
+            if let CollectedItem::Word { text, spaces_before, space_from, form, gap, .. } = &mut item {
                 *text = all[from..to].to_string();
-                *half = is_half;
+                form.half = is_half;
                 if from > 0 {
-                    (*spaces_before, *space_from) = (0, None);
+                    (*spaces_before, *space_from, *gap) = (0, None, 0.0);
                 }
             }
             out.push(item);
@@ -1436,18 +1485,18 @@ fn trim_adjacent(
 /// E140-M2: set the first or `last` character of the word `line[at]`, a mark
 /// `full` wide, half width: `to`.
 fn halve(line: &mut Vec<PlacedItem>, at: usize, last: bool, (full, to): (f32, f32)) {
-    let PlacedItem::Word { text, style_ref, y, x, width, half, .. } = &mut line[at] else { return };
+    let PlacedItem::Word { text, style_ref, y, x, width, form, .. } = &mut line[at] else { return };
     let mut chars = text.char_indices();
     let cut = if last { chars.next_back() } else { chars.nth(1) };
     let cut = cut.map_or(0, |c| c.0);
     if cut == 0 {
-        (*half, *width) = (true, *width - full + to);
+        (form.half, *width) = (true, *width - full + to);
         return;
     }
     let rest = text.split_off(cut);
     let others = *width - full;
     let own = if last { others } else { to };
-    (*half, *width) = (!last, own);
+    (form.half, *width) = (!last, own);
     let next = PlacedItem::Word {
         text: rest,
         style_ref: style_ref.clone(),
@@ -1456,7 +1505,7 @@ fn halve(line: &mut Vec<PlacedItem>, at: usize, last: bool, (full, to): (f32, f3
         width: if last { to } else { others },
         spaces_before: 0,
         space_w: 0.0,
-        half: last,
+        form: RunForm { half: last, ..RunForm::default() },
         space_from: None,
     };
     line.insert(at + 1, next);
@@ -1496,6 +1545,13 @@ fn hyphen_of<'a>(m: &dyn TextMeasurer, style: &'a ComputedStyle, q: &FontQuery) 
     }
 }
 
+/// E237-M7: what a hyphen cuts off still has the form that joins the rest of the word.
+fn joined_end(start: &mut String) {
+    if start.ends_with(starfish_style::is_cursive) {
+        start.push('\u{200D}');
+    }
+}
+
 /// E140-M5: the soft hyphen that ends the last word of `line` shows.
 fn end_in_hyphen(
     line: &mut [PlacedItem],
@@ -1504,10 +1560,11 @@ fn end_in_hyphen(
     m: &dyn TextMeasurer,
 ) {
     let word = line.iter_mut().rev().find(|i| matches!(i, PlacedItem::Word { .. }));
-    if let Some(PlacedItem::Word { text, style_ref, width, half, .. }) = word {
+    if let Some(PlacedItem::Word { text, style_ref, width, form, .. }) = word {
         let style = lookup_style(style_ref, styled, style);
-        let feats = style.run_features(*half);
+        let feats = style.run_features(*form);
         let q = font_query(style, &feats);
+        joined_end(text);
         text.push_str(hyphen_of(m, style, &q));
         *width = m.measure(text, &q);
     }
@@ -1808,12 +1865,18 @@ pub(crate) fn drop_percent(l: &Length, cbh: Option<f32>) -> Length {
     }
 }
 
-/// E22-M2 justify: distribute `slack` px evenly across the line's inter-word
-/// gaps. A gap is before an item (not the first) with a space there. The accumulated
-/// shift is added to that word and every item after it (in visual order), so the
-/// last fragment's right edge reaches the line's available extent. `false`: there is no gap.
+/// E22-M2 justify: distribute `slack` px evenly across the line's gaps: those before an item
+/// with a space there, and E237-M9 those [`widens`] finds. The accumulated shift is added to
+/// what is after it (in visual order), so the last fragment's right edge reaches the line's
+/// available extent. `false`: there is no gap.
 /// (E211-M8: or before the first one, if the line, which begins at `start`, has preserved spaces there.)
-fn justify_line(line: &mut [PlacedItem], start: f32, slack: f32) -> bool {
+fn justify_line<'a>(
+    line: &mut Vec<PlacedItem>,
+    (start, slack): (f32, f32),
+    atomics: &[LayoutBox],
+    style_of: &dyn Fn(&BoxStyleRef) -> &'a ComputedStyle,
+    m: &dyn TextMeasurer,
+) -> bool {
     if slack <= 0.0 {
         return true;
     }
@@ -1824,27 +1887,134 @@ fn justify_line(line: &mut [PlacedItem], start: f32, slack: f32) -> bool {
             if text.is_empty() && *width > 0.0)
     };
     let after = line.iter().rposition(tab).map_or(0, |i| i + 1);
-    let line = &mut line[after..];
-    let spaced = |i: &PlacedItem| {
-        matches!(i, PlacedItem::Word { space_from: Some(_), .. } | PlacedItem::Atomic { space_from: Some(_), .. })
-    };
     let leads = after == 0 && matches!(line.first(), Some(PlacedItem::Word { x, .. }) if *x > start + 0.01);
-    let gap = |(at, i): &(usize, &PlacedItem)| (*at > 0 || leads) && spaced(i);
-    let gap_count = line.iter().enumerate().filter(gap).count();
-    if gap_count == 0 {
-        return false;
+    let skips = |i: &PlacedItem| matches!(i, PlacedItem::Atomic { atom, .. } if atomics[*atom].oof_on_line || is_edge(&atomics[*atom]));
+    // Each with whether there is a gap before it.
+    let mut out: Vec<(PlacedItem, bool)> = Vec::with_capacity(line.len());
+    let mut before: Option<(Option<char>, TextJustify)> = None;
+    for (at, item) in line.drain(..).enumerate() {
+        if at < after || skips(&item) {
+            out.push((item, false));
+            continue;
+        }
+        let space = match &item {
+            PlacedItem::Word { space_from, .. } | PlacedItem::Atomic { space_from, .. } => *space_from,
+        };
+        let spaced = space.is_some_and(|n| (before.is_some() || leads) && style_of(&BoxStyleRef::Node(n)).text_justify != TextJustify::None);
+        let PlacedItem::Word { text, style_ref, x, form, .. } = &item else {
+            let gap = spaced || space.is_none() && before.is_some_and(|b| b.0.is_some() && widens(b.0, None, b.1));
+            before = Some((None, before.map_or(TextJustify::Auto, |b| b.1)));
+            out.push((item, gap));
+            continue;
+        };
+        let (style, left) = (style_of(style_ref), *x);
+        let how = style.text_justify;
+        let mut cuts = vec![(0, spaced || space.is_none() && before.is_some_and(|b| widens(b.0, text.chars().next(), if b.1 == TextJustify::None { b.1 } else { how })))];
+        let after = text.char_indices().skip(1);
+        cuts.extend(text.chars().zip(after).filter(|(a, (_, b))| widens(Some(*a), Some(*b), how)).map(|(_, (i, _))| (i, true)));
+        before = text.chars().next_back().map(|c| (Some(c), how)).or(before);
+        let feats = style.run_features(*form);
+        let q = font_query(style, &feats);
+        for (n, &(from, gap)) in cuts.iter().enumerate() {
+            let mut piece = item.clone();
+            if let (PlacedItem::Word { text, x, width, spaces_before, space_from, .. }, true) = (&mut piece, cuts.len() > 1) {
+                let to = cuts.get(n + 1).map_or(text.len(), |c| c.0);
+                *x = left + m.measure(&text[..from], &q);
+                *width = m.measure(&text[from..to], &q);
+                *text = text[from..to].to_string();
+                if n > 0 {
+                    (*spaces_before, *space_from) = (0, None);
+                }
+            }
+            out.push((piece, gap));
+        }
     }
-    let extra = slack / gap_count as f32;
+    let gaps = out.iter().filter(|i| i.1).count();
+    let extra = slack / gaps.max(1) as f32;
     let mut cum = 0.0f32;
-    for (i, item) in line.iter_mut().enumerate() {
-        if (i > 0 || leads) && spaced(item) {
+    for (mut item, gap) in out {
+        if gap {
             cum += extra;
+            // (Lines under the text go on over such a gap.)
+            let space = matches!(&item, PlacedItem::Word { space_from: Some(_), .. } | PlacedItem::Atomic { space_from: Some(_), .. });
+            if let Some(PlacedItem::Word { width, .. }) = line.last_mut().filter(|_| !space) {
+                *width += extra;
+            }
         }
-        match item {
-            PlacedItem::Word { x, .. } | PlacedItem::Atomic { x, .. } => *x += cum,
+        let (PlacedItem::Word { x, .. } | PlacedItem::Atomic { x, .. }) = &mut item;
+        *x += cum;
+        line.push(item);
+    }
+    gaps > 0
+}
+
+fn lets_wrap(s: &ComputedStyle) -> bool {
+    s.white_space.wraps() && s.text_wrap != TextWrap::Nowrap
+}
+
+/// E237-M9: whether justifying widens what is between two characters, or one and an atomic
+/// inline (`None`), without a space there (CSS Text 3 §6.4).
+// shortcut: not within Hebrew and the like, whose text is turned here; upgrade when a page
+// asks for `inter-character` there.
+fn widens(a: Option<char>, b: Option<char>, how: TextJustify) -> bool {
+    let ideograph = |c: char| {
+        is_cjk(c) && !matches!(c, '\u{3130}'..='\u{318F}' | '\u{3200}'..='\u{321E}' | '\u{3260}'..='\u{327E}' | '\u{AC00}'..='\u{D7A3}' | '\u{FFA0}'..='\u{FFDC}')
+    };
+    // Word separators but the space.
+    let parts = |c: char| matches!(c, '\u{A0}' | '\u{1361}' | '\u{10100}' | '\u{10101}' | '\u{1039F}' | '\u{1091F}');
+    let joins = |c: char| matches!(c, '\u{590}'..='\u{8FF}' | '\u{1800}'..='\u{18AF}' | '\u{A840}'..='\u{A87F}' | '\u{FB1D}'..='\u{FDFF}' | '\u{FE70}'..='\u{FEFF}' | '\u{10800}'..='\u{10FFF}' | '\u{1E800}'..='\u{1EFFF}');
+    let any = |f: &dyn Fn(char) -> bool| a.is_some_and(f) || b.is_some_and(f);
+    use unicode_properties::{GeneralCategory, GeneralCategoryGroup, UnicodeGeneralCategory};
+    let on = |c: char| c.general_category_group() == GeneralCategoryGroup::Mark || c.general_category() == GeneralCategory::Format;
+    match how {
+        _ if b.is_some_and(on) || a == Some('\u{200D}') => false,
+        TextJustify::None => false,
+        TextJustify::InterWord => a.is_some_and(parts),
+        TextJustify::Auto => a.is_some_and(parts) || any(&ideograph),
+        TextJustify::InterCharacter => (a.is_some() || b.is_some()) && (a.is_some_and(parts) || !any(&joins)),
+    }
+}
+
+/// E237-M9: `text-group-align` of a block container: the room all its lines have left goes to
+/// one side of them, or both.
+pub(crate) fn align_group(b: &mut LayoutBox, style: &ComputedStyle, styled: &StyledTree) {
+    let rtl = style.direction == Direction::Rtl;
+    let to = match style.text_group_align() {
+        None => return,
+        Some("start") => f32::from(rtl),
+        Some("end") => f32::from(!rtl),
+        Some("right") => 1.0,
+        Some("center") => 0.5,
+        _ => 0.0,
+    };
+    // The lines in its formatting context, each with what is in it.
+    fn lines<'a>(b: &'a mut LayoutBox, styled: &StyledTree, out: &mut Vec<&'a mut LayoutBox>) {
+        for c in &mut b.children {
+            if c.kind == BoxKind::LineBox {
+                out.push(c);
+            } else if c.kind == BoxKind::AnonymousBlock || {
+                let s = style_of(styled, c);
+                c.kind == BoxKind::BlockContainer && !is_out_of_flow(&s) && s.display == Display::Block && !s.overflow.scrolls()
+            } {
+                lines(c, styled, out);
+            }
         }
     }
-    true
+    let mut all = Vec::new();
+    lines(b, styled, &mut all);
+    let room = |l: &LayoutBox| {
+        let of = l.children.iter().filter(|c| !c.oof_on_line).map(|c| c.dimensions.margin_box());
+        let (from, to) = of.fold((f32::INFINITY, f32::NEG_INFINITY), |a, r| (a.0.min(r.x), a.1.max(r.x + r.width)));
+        let line = l.dimensions.content;
+        (from <= to).then_some((from - line.x, line.x + line.width - to))
+    };
+    let Some(least) = all.iter().filter_map(|l| room(l)).map(|r| r.0 + r.1).reduce(f32::min).filter(|r| *r > 0.0) else { return };
+    for l in all {
+        let Some((before, after)) = room(l) else { continue };
+        // (Its own alignment is in what is left.)
+        let dx = least * (to - before / (before + after));
+        l.children.iter_mut().filter(|c| !c.oof_on_line).for_each(|c| translate_box(c, dx, 0.0));
+    }
 }
 
 /// E67-M1 balance lower bound: the widest single unbreakable item (word/atomic)
@@ -1865,7 +2035,7 @@ fn widest_item_width(
                 font_size,
                 letter_spacing,
                 word_spacing,
-                half,
+                form,
                 ..
             } => {
                 let style = match style_ref {
@@ -1875,7 +2045,7 @@ fn widest_item_width(
                     }
                 };
                 let style = style.unwrap_or(container_style);
-                let feats = style.run_features(*half);
+                let feats = style.run_features(*form);
                 let q = FontQuery {
                     family: &style.font_family,
                     style: style.font_style,
@@ -1953,6 +2123,14 @@ pub(crate) fn layout_inline(
     };
     collect_items(&mut collector, b);
     let items = std::mem::take(&mut collector.out);
+    // E237-M5
+    let isolates = |r: &BoxStyleRef| *r != b.style && matches!(lookup_style(r, styled, &container_style).unicode_bidi, UnicodeBidi::Isolate | UnicodeBidi::IsolateOverride | UnicodeBidi::Plaintext);
+    let items = crate::autospace::join(items, &collector.atomics, &isolates);
+    let word_space = |r: &BoxStyleRef| lookup_style(r, styled, &container_style).word_space();
+    let items = crate::autospace::separate(items, &collector.atomics, &word_space);
+    // E237-M3
+    let run_style = |r: &BoxStyleRef| lookup_style(r, styled, &container_style);
+    let items = crate::autospace::part(items, collector.inside_marker, &collector.atomics, doc, &run_style);
     // E236-M5: a marker is apart from the text, unless its own style says something else.
     let marker_at = collector.inside_marker;
     let way = marker_at.and_then(|i| match &items[i] {
@@ -1989,7 +2167,7 @@ pub(crate) fn layout_inline(
     };
     let trimmed = trim_adjacent(&items, &atomics, doc, &trim);
     let last_mark = |i: &CollectedItem| match i {
-        CollectedItem::Word { text, style_ref, half: false, .. } => {
+        CollectedItem::Word { text, style_ref, form: RunForm { half: false, .. }, .. } => {
             let c = text.chars().next_back().filter(|c| Mark::raw(*c).is_some())?;
             Some((c, style_ref.clone()))
         }
@@ -2007,7 +2185,7 @@ pub(crate) fn layout_inline(
         }
         let mut buf = [0; 4];
         let text = &*c.encode_utf8(&mut buf);
-        let width = |half| m.measure(text, &font_query(style, &style.run_features(half)));
+        let width = |half| m.measure(text, &font_query(style, &style.run_features(RunForm { half, ..RunForm::default() })));
         Some((trim, (width(false), width(true))))
     };
     // E217-M4: an annotation wider than its base goes over the text beside the ruby.
@@ -2031,7 +2209,7 @@ pub(crate) fn layout_inline(
     // the font is.
     let b_style = b.style.clone();
     let kern = |a: Option<&(char, BoxStyleRef)>, b: &CollectedItem| -> f32 {
-        let (Some((a, r)), CollectedItem::Word { text, style_ref, spaces_before, half: false, .. }) = (a, b) else {
+        let (Some((a, r)), CollectedItem::Word { text, style_ref, spaces_before, form: RunForm { half: false, .. }, .. }) = (a, b) else {
             return 0.0;
         };
         let Some(b) = text.chars().next() else { return 0.0 };
@@ -2048,7 +2226,7 @@ pub(crate) fn layout_inline(
         if same { m.kern(*a, *spaces_before > 0, b, &q) } else { 0.0 }
     };
     let end_of = |i: &CollectedItem| match i {
-        CollectedItem::Word { text, style_ref, half: false, .. } => Some((text.chars().next_back()?, style_ref.clone())),
+        CollectedItem::Word { text, style_ref, form: RunForm { half: false, .. }, .. } => Some((text.chars().next_back()?, style_ref.clone())),
         _ => None,
     };
 
@@ -2057,14 +2235,43 @@ pub(crate) fn layout_inline(
     // after a forced break; `hanging`: all other lines in place of those.
     let text_indent = container_style.text_indent.resolve(avail);
     let (hanging, each_line) = container_style.text_indent_on;
-    let indent_of = |line: usize, after_break: bool| {
+    let text_indent_of = |line: usize, after_break: bool| {
         if (line == 0 || each_line && after_break) != hanging { text_indent } else { 0.0 }
+    };
+    // E237-M4: how wide the first or last character of an item is, if its `hanging-punctuation`
+    // lets it hang.
+    let hanging_width = |c: Option<char>, r: &BoxStyleRef, hangs: &dyn Fn(char, &HangingPunctuation) -> bool| {
+        let style = lookup_style(r, styled, &container_style);
+        let c = c.filter(|c| hangs(*c, &style.hanging_punctuation))?;
+        Some(m.measure(c.encode_utf8(&mut [0; 4]), &font_query(style, &style.effective_font_features())))
+    };
+    let nothing = |i: &CollectedItem, atomics: &[LayoutBox]| matches!(i, CollectedItem::Atomic { atom, width, .. }
+        if atomics[*atom].oof_on_line || *width == 0.0 && is_edge(&atomics[*atom]));
+    let hangs_first = match items.iter().find(|i| !nothing(i, &atomics)) {
+        Some(CollectedItem::Word { text, style_ref, spaces_before: 0, .. }) => {
+            hanging_width(text.chars().next(), style_ref, &|c, h| h.first && opens(c)).unwrap_or(0.0)
+        }
+        _ => 0.0,
+    };
+    // At the end of the `last` line, or else of any; whether only when it does not fit.
+    let hangs_last = |text: &str, r: &BoxStyleRef, last: bool| {
+        let c = text.chars().next_back();
+        hanging_width(c, r, &|c, h| last && h.last && closes(c)).map(|w| (w, false)).or_else(|| {
+            let only_if = lookup_style(r, styled, &container_style).hanging_punctuation.end == Some(false);
+            hanging_width(c, r, &|c, h| h.end.is_some() && stops(c)).map(|w| (w, only_if))
+        })
+    };
+    let any_hangs = items.iter().any(|i| {
+        let CollectedItem::Word { style_ref, .. } = i else { return false };
+        lookup_style(style_ref, styled, &container_style).hanging_punctuation != HangingPunctuation::default()
+    });
+    let indent_of = |line: usize, after_break: bool| {
+        text_indent_of(line, after_break) - if line == 0 { hangs_first } else { 0.0 }
     };
 
     // Soft-wrap is allowed only when the container's white-space wraps (§2.3)
     // and `text-wrap-mode` is not `nowrap` (E67-M3: text_wrap == Nowrap).
     // E211-M6: or that of an inline box in it (`may_break` tells where).
-    let lets_wrap = |s: &ComputedStyle| s.white_space.wraps() && s.text_wrap != TextWrap::Nowrap;
     let wraps = lets_wrap(&container_style)
         || items.iter().any(|i| {
             let run = match i {
@@ -2120,7 +2327,7 @@ pub(crate) fn layout_inline(
     let ws_wraps = |r: Option<&BoxStyleRef>| {
         lets_wrap(r.map_or(&container_style, |r| lookup_style(r, styled, &container_style)))
     };
-    let mut may_break = break_opportunities(&items, &atomics, &anywhere, &text, &ws_wraps);
+    let mut may_break = break_opportunities(&items, &atomics, &anywhere, &text, &ws_wraps, doc);
     // E211-M6: with `break-spaces` a tab stays with the text before it.
     for (i, pair) in items.windows(2).enumerate() {
         may_break[i] |= pair.iter().any(|i| matches!(i, CollectedItem::ForcedBreak));
@@ -2136,10 +2343,10 @@ pub(crate) fn layout_inline(
             CollectedItem::Word { text, style_ref, .. }
                 if !text.is_empty() && stuck[i] == 0.0
                     && hangs(text, lookup_style(style_ref, styled, &container_style).white_space) => 0.0,
-            CollectedItem::Word { text, style_ref, spaces_before, half, .. } => {
+            CollectedItem::Word { text, style_ref, spaces_before, form, gap, font_size, .. } => {
                 let style = lookup_style(style_ref, styled, &container_style);
                 let space = if *spaces_before > 0 { space_of(style_ref) } else { 0.0 };
-                m.measure(text, &font_query(style, &style.run_features(*half))) + space
+                m.measure(text, &font_query(style, &style.run_features(*form))) + space + gap * font_size
                     + kern(end_of(&items[i - 1]).as_ref(), &items[i])
             }
             // (The space a box ends with hangs.)
@@ -2164,6 +2371,25 @@ pub(crate) fn layout_inline(
         let (c, r) = marks[end].as_ref()?;
         Some((end, half_width(*c, r, Mark::Close)?.1))
     };
+
+    // E237-M4: how much of what each item cannot be parted from may hang at the end of a line.
+    let mut may_hang: Vec<f32> = Vec::new();
+    if any_hangs {
+        may_hang.resize(items.len(), 0.0);
+        let (mut own, mut open, mut last) = (0.0, true, true);
+        for (i, item) in items.iter().enumerate().rev() {
+            if i + 1 == items.len() || may_break[i] {
+                (own, open) = (0.0, true);
+            }
+            if !nothing(item, &atomics) {
+                if let (true, CollectedItem::Word { text, style_ref, .. }) = (open, item) {
+                    own = hangs_last(text, style_ref, last).map_or(0.0, |h| h.0);
+                }
+                (open, last) = (false, false);
+            }
+            may_hang[i] = own;
+        }
+    }
 
     // E67-M1 text-wrap: balance. The greedy line breaker is factored into this
     // closure so it can be re-run against a narrower effective wrap width
@@ -2245,7 +2471,7 @@ pub(crate) fn layout_inline(
             soft.set(!forced_end);
             if let Some(i) = (items.len() - ends).checked_sub(1).filter(|_| !marks.is_empty()) {
                 let mark = match &items[i] {
-                    PlacedItem::Word { text, style_ref, half: false, .. } => {
+                    PlacedItem::Word { text, style_ref, form: RunForm { half: false, .. }, .. } => {
                         text.chars().next_back().and_then(|c| half_width(c, style_ref, Mark::Close))
                     }
                     _ => None,
@@ -2361,7 +2587,7 @@ pub(crate) fn layout_inline(
                 width,
                 spaces_before: 0,
                 space_w: 0.0,
-                half: false,
+                form: RunForm::default(),
                 space_from: None,
             });
             cursor_x = stop;
@@ -2369,7 +2595,15 @@ pub(crate) fn layout_inline(
         }
 
         let space_from = space_of_item(&item).map(BoxStyleRef::node);
-        let kerned = kern(before.as_ref().filter(|_| !cur.is_empty()), &item);
+        let (mut kerned, mut apart) = (kern(before.as_ref().filter(|_| !cur.is_empty()), &item), 0.0);
+        if let CollectedItem::Word { gap, font_size, .. } = &item {
+            // (Not at the start of a line.)
+            let edge = |i: &PlacedItem| matches!(i, PlacedItem::Atomic { atom, .. } if is_edge(&atomics[*atom]) || atomics[*atom].oof_on_line);
+            if *gap > 0.0 && !cur.iter().all(edge) {
+                apart = gap * font_size;
+                kerned += apart;
+            }
+        }
         before = end_of(&item).filter(|_| marker_at != Some(item_i)); // (A marker is an isolate.)
         let (width, space_w, sp_before, per_space): (f32, f32, u16, f32) = match &item
         {
@@ -2381,14 +2615,15 @@ pub(crate) fn layout_inline(
                 letter_spacing,
                 word_spacing,
                 space_from,
-                half,
+                form,
+                ..
             } => {
                 let style = match style_ref {
                     BoxStyleRef::Node(id) | BoxStyleRef::Anonymous(id) => styled.get(*id),
                     BoxStyleRef::Generated { origin, side } => styled.pseudo_style(*origin, side.clone()),
                 };
                 let style = style.unwrap_or(&container_style);
-                let feats = style.run_features(*half); // E46-M2
+                let feats = style.run_features(*form); // E46-M2
                 let q = FontQuery {
                     family: &style.font_family,
                     style: style.font_style,
@@ -2424,7 +2659,7 @@ pub(crate) fn layout_inline(
         // E22-M3, E140-M5: where a word may break (`word_pieces`), one that does not
         // fit is placed piece by piece: as many of them on a line as fit there.
         // The rendered text never has the soft hyphens of the word.
-        if let CollectedItem::Word { text: word, style_ref, half, .. } = &item {
+        if let CollectedItem::Word { text: word, style_ref, form, .. } = &item {
             let shown = std::mem::take(&mut ends_soft);
             let room = |cur: &[PlacedItem], cursor_x: f32, line_start: f32, line_avail: f32| {
                 line_avail + FITS - if cur.is_empty() { 0.0 } else { cursor_x - line_start }
@@ -2447,7 +2682,7 @@ pub(crate) fn layout_inline(
                     let units = cjk_units(word.clone(), &Rules { keep: false, ..rules_of(style, doc, style_ref.node()) });
                     pieces = units.into_iter().map(|u| (u, false)).collect();
                 }
-                let feats = style.run_features(*half);
+                let feats = style.run_features(*form);
                 let q = font_query(style, &feats);
                 // (A piece that fits on no line is for the breaks inside of words below.)
                 let whole = |p: &(String, bool)| m.measure(&p.0, &q) <= line_avail + FITS;
@@ -2460,14 +2695,17 @@ pub(crate) fn layout_inline(
                     }
                     wrapped = false;
                     let glued = item_i > 0 && !may_break[item_i - 1];
-                    let hyphen = |piece: &mut String| piece.push_str(hyphen_of(m, style, &q));
+                    let hyphen = |piece: &mut String| {
+                        joined_end(piece);
+                        piece.push_str(hyphen_of(m, style, &q));
+                    };
                     let mut from = 0;
                     while from < pieces.len() {
                         let room = room(&cur, cursor_x, line_start, line_avail) - space_w;
                         let tail: String = pieces[from..].iter().map(|p| p.0.as_str()).collect();
                         let tail_w = m.measure(&tail, &q);
                         let mut best = (pieces.len(), tail, tail_w);
-                        let mut fits = !wraps || tail_w + stuck[item_i] <= room;
+                        let mut fits = !wraps || tail_w + stuck[item_i] - may_hang.get(item_i).unwrap_or(&0.0) <= room;
                         if !fits {
                             let mut start = String::new();
                             for (k, (piece, soft)) in pieces.iter().enumerate().skip(from) {
@@ -2503,7 +2741,14 @@ pub(crate) fn layout_inline(
                             (space_w, sp_before) = (0.0, 0);
                             continue;
                         }
-                        let (to, text, width) = best;
+                        let (to, text, mut width) = best;
+                        // E237-M6
+                        let at = |n: usize| pieces[..n].iter().map(|p| p.0.len()).sum();
+                        let whole: String = pieces.iter().map(|p| p.0.as_str()).collect();
+                        let form = form.cut(&whole, at(from), at(to));
+                        if form.beside != [None; 2] {
+                            width = m.measure(&text, &font_query(style, &style.run_features(form)));
+                        }
                         let x = if cur.is_empty() { line_start } else { cursor_x } + space_w;
                         if sp_before > 0 && !cur.is_empty() {
                             aligner.space_before(&item);
@@ -2517,7 +2762,7 @@ pub(crate) fn layout_inline(
                                 width,
                                 spaces_before: sp_before,
                                 space_w: if sp_before > 0 { per_space } else { 0.0 },
-                                half: *half,
+                                form,
                                 space_from: space_from.filter(|_| sp_before > 0),
                             });
                         }
@@ -2566,6 +2811,7 @@ pub(crate) fn layout_inline(
                 spaces_before: _,
                 letter_spacing,
                 word_spacing,
+                form,
                 ..
             } = &item
             {
@@ -2610,7 +2856,7 @@ pub(crate) fn layout_inline(
                     word_w + if one { 0.0 } else { sticks } > remaining && (eager || chain_w > line_avail + FITS)
                 } else {
                     // break-word: only when the word alone exceeds a full line.
-                    word_w > line_avail + FITS
+                    word_w - may_hang.get(item_i).unwrap_or(&0.0) > line_avail + FITS
                 };
                 if need_split {
                     let chars = clusters(word);
@@ -2637,7 +2883,7 @@ pub(crate) fn layout_inline(
                             width: 0.0,
                             spaces_before: sp_before,
                             space_w: per_space,
-                            half: false,
+                            form: RunForm::default(),
                             space_from: space_from.filter(|_| sp_before > 0),
                         });
                     }
@@ -2703,7 +2949,10 @@ pub(crate) fn layout_inline(
                         if first_piece && sp_before > 0 && !cur.is_empty() {
                             aligner.space_before(&item);
                         }
-                        let piece_w = m.measure(&piece, &q);
+                        let start: usize = chars[..idx].iter().map(|c| c.len()).sum();
+                        let form = form.cut(word, start, start + piece.len());
+                        let feats = style.run_features(form);
+                        let piece_w = m.measure(&piece, &FontQuery { features: &feats, ..q });
                         let sp = if first_piece { space_w } else { 0.0 };
                         let spc = if first_piece { sp_before } else { 0 };
                         let x = if cur.is_empty() {
@@ -2719,7 +2968,7 @@ pub(crate) fn layout_inline(
                             width: piece_w,
                             spaces_before: spc,
                             space_w: if first_piece { per_space } else { 0.0 },
-                            half: false,
+                            form,
                             space_from: space_from.filter(|_| spc > 0),
                         });
                         cursor_x = x + piece_w;
@@ -2773,7 +3022,7 @@ pub(crate) fn layout_inline(
                     width: 0.0,
                     spaces_before: sp_before,
                     space_w: per_space,
-                    half: false,
+                    form: RunForm::default(),
                     space_from: space_from.filter(|_| sp_before > 0),
                 });
                 commit_line(&mut cur, &mut line_start, &mut line_avail, &mut line_y, false);
@@ -2784,6 +3033,8 @@ pub(crate) fn layout_inline(
             // (A space at the start of a wrapped line goes.)
             line_start + if std::mem::take(&mut wrapped) { 0.0 } else { space_w }
         } else if !wraps || !breaks || hanging || cursor_x + space_w + needed <= line_start + line_avail + FITS {
+            cursor_x + space_w
+        } else if any_hangs && cursor_x + space_w + with_stuck - may_hang.get(item_i).unwrap_or(&0.0) <= line_start + line_avail + FITS {
             cursor_x + space_w
         } else if end_mark(item_i).is_some_and(|(_, (full, half))| {
             cursor_x + space_w + with_stuck - full + half <= line_start + line_avail + FITS
@@ -2806,10 +3057,11 @@ pub(crate) fn layout_inline(
         };
         // Without a space between them, it is the end of the word before that moves.
         if let Some(PlacedItem::Word { width, .. }) = cur.last_mut().filter(|_| sp_before == 0) {
-            *width += kerned;
+            // (E237-M3: that of `text-autospace` stays where it is when the line is reordered.)
+            *width += if turns { kerned - apart } else { kerned };
         }
         cursor_x = x + width;
-        ends_soft = false;
+        ends_soft &= nothing(&item, atomics);
         if sp_before > 0 && !cur.is_empty() {
             aligner.space_before(&item);
         }
@@ -2818,7 +3070,7 @@ pub(crate) fn layout_inline(
             CollectedItem::Word {
                 text: word,
                 style_ref,
-                half,
+                form,
                 ..
             } => {
                 let first = !marks.is_empty()
@@ -2836,7 +3088,7 @@ pub(crate) fn layout_inline(
                     width,
                     spaces_before: sp_before,
                     space_w: per_space,
-                    half,
+                    form,
                     space_from: space_from.filter(|_| sp_before > 0),
                 });
                 // E140-M2: the opening mark that starts a line and the closing one
@@ -2848,10 +3100,10 @@ pub(crate) fn layout_inline(
                         _ => false,
                     };
                     match cur.last_mut() {
-                        Some(PlacedItem::Word { half, width, .. }) if *half && !trims => {
-                            (*half, *width) = (false, full);
+                        Some(PlacedItem::Word { form, width, .. }) if form.half && !trims => {
+                            (form.half, *width) = (false, full);
                         }
-                        _ if trims && !half => {
+                        _ if trims && !form.half => {
                             let at = cur.len() - 1;
                             halve(&mut cur, at, false, (full, to));
                         }
@@ -3068,9 +3320,9 @@ pub(crate) fn layout_inline(
                 let first = l.items[next..n].iter().position(|i| matches!(i, PlacedItem::Word { text, .. } if !text.is_empty()));
                 let at = first.map_or(next, |i| i + next);
                 let alone = !l.items[next..at.min(n)].iter().any(|i| i.width() > 0.0);
-                if let (Some(PlacedItem::Word { text, style_ref, width, half, .. }), true) = (l.items.get_mut(at), alone) {
+                if let (Some(PlacedItem::Word { text, style_ref, width, form, .. }), true) = (l.items.get_mut(at), alone) {
                     let style = lookup_style(style_ref, styled, &container_style);
-                    let feats = style.run_features(*half);
+                    let feats = style.run_features(*form);
                     let q = font_query(style, &feats);
                     let whole = match &items[l.from[at]] {
                         CollectedItem::Word { text: whole, .. } if whole.contains('\u{ad}') && style.white_space.wraps() => whole.as_str(),
@@ -3114,7 +3366,7 @@ pub(crate) fn layout_inline(
                 width,
                 spaces_before: 0,
                 space_w: 0.0,
-                half: false,
+                form: RunForm::default(),
                 space_from: None,
             });
             (l.height, l.baseline, l.deco_ys) = line_of(&mut l.items, &atomics, false, only);
@@ -3310,7 +3562,6 @@ pub(crate) fn layout_inline(
     let mut line_deco_ys: Vec<Vec<f32>> = Vec::new();
 
     let n_lines = lines.len();
-    let text_justify = container_style.text_justify;
     let (align, last_align) = match (align, container_style.text_align_last) {
         (TextAlign::JustifyAll, _) => (TextAlign::Justify, TextAlign::Justify),
         (_, Some(last)) if last != TextAlign::MatchParent => (align, last),
@@ -3357,6 +3608,15 @@ pub(crate) fn layout_inline(
         // E211-M5: how much of what ends the line hangs, and how many items that is.
         // (The line that `line-clamp` cuts the rest off after is not the last one.)
         let last = idx + 1 == n_lines && !cut_off || forced_end;
+        // E237-M8: a collapsible U+1680 goes away there, as a space does.
+        let mut line = line;
+        loop {
+            let end = line.iter().rposition(|i| !matches!(i, PlacedItem::Atomic { atom, .. } if is_edge(&atomics[*atom]) || atomics[*atom].oof_on_line));
+            let ogham = |i: &usize| matches!(&line[*i], PlacedItem::Word { text, style_ref, .. } if !text.is_empty() && text.chars().all(|c| c == '\u{1680}')
+                && lookup_style(style_ref, styled, &container_style).white_space.collapses());
+            let Some(at) = end.filter(ogham) else { break };
+            line.remove(at);
+        }
         let right = |l: &[PlacedItem]| l.last().map_or(l_start, |i| i.right_edge());
         let trails = |i: &&PlacedItem| match i {
             PlacedItem::Word { text, style_ref, .. } => {
@@ -3380,6 +3640,16 @@ pub(crate) fn layout_inline(
                 hang = (right(&line) - end).max(0.0);
             }
         }
+        // E237-M4
+        let end = line[..kept].iter().rev().find(|i| !matches!(i, PlacedItem::Atomic { atom, width, .. }
+            if atomics[*atom].oof_on_line || *width == 0.0 && is_edge(&atomics[*atom])));
+        if let Some(PlacedItem::Word { text, style_ref, .. }) = end.filter(|_| any_hangs) {
+            if let Some((w, only_if)) = hangs_last(text, style_ref, idx + 1 == n_lines) {
+                if !only_if || right(&line[..kept]) > l_start + l_avail + FITS {
+                    hang += w;
+                }
+            }
+        }
         let mut line = if turns {
             // (Past the lines without a letter.)
             let before = ends[..idx].iter().rev().take_while(|e| !e.2).find_map(|e| e.1);
@@ -3397,7 +3667,7 @@ pub(crate) fn layout_inline(
         };
         // (What hangs is at the left in a line from right to left.)
         let rtl = dir == Direction::Rtl && turns;
-        if align == TextAlign::Justify && text_justify != TextJustify::None {
+        if align == TextAlign::Justify {
             let slack = (l_avail - used(&line)).max(0.0);
             let (spaces, words) = match (hang > 0.0, rtl) {
                 (false, _) => (0..0, 0..line.len()),
@@ -3407,11 +3677,18 @@ pub(crate) fn layout_inline(
             // (What has nothing to widen is in the middle when all lines are justified.)
             // (Nor does it move what is before a tab that hangs.)
             let tab = |i: &PlacedItem| matches!(i, PlacedItem::Word { text, width, .. } if text.is_empty() && *width > 0.0);
-            if hang > 0.0 && !rtl && line[kept..].iter().any(tab) || justify_line(&mut line[words], l_start + if rtl { hang } else { 0.0 }, slack) {
-                for item in &mut line[spaces] {
+            if hang > 0.0 && !rtl && line[kept..].iter().any(tab) || {
+                let mut rest = line.split_off(words.end);
+                let mut own = line.split_off(words.start);
+                let style_at = |r: &BoxStyleRef| lookup_style(r, styled, &container_style);
+                let wide = justify_line(&mut own, (l_start + if rtl { hang } else { 0.0 }, slack), &atomics, &style_at, m);
+                for item in rest.iter_mut().filter(|_| wide && !spaces.is_empty()) {
                     let (PlacedItem::Word { x, .. } | PlacedItem::Atomic { x, .. }) = item;
                     *x += slack;
                 }
+                line.extend(own.into_iter().chain(rest));
+                wide
+            } {
             } else if last_align == TextAlign::Justify {
                 align = TextAlign::Center;
             }
@@ -3430,7 +3707,8 @@ pub(crate) fn layout_inline(
 
         let mut lb = LayoutBox::new(BoxKind::LineBox, b.style.clone());
         // (E151-M7: with the `text-indent`, for the width it needs; a percentage is 0.)
-        let indent = if indent_of(idx, after_break) != 0.0 { container_style.text_indent.resolve(0.0) } else { 0.0 };
+        let indent = if text_indent_of(idx, after_break) != 0.0 { container_style.text_indent.resolve(0.0) } else { 0.0 };
+        let indent = indent - if idx == 0 { hangs_first } else { 0.0 };
         after_break = forced_end;
         lb.lead = lead - hang + indent;
         lb.baseline = baseline;
@@ -3457,7 +3735,7 @@ pub(crate) fn layout_inline(
                     y,
                     x,
                     width,
-                    half,
+                    form,
                     ..
                 } => {
                     let pos = aligner.pos(&style_ref);
@@ -3466,7 +3744,7 @@ pub(crate) fn layout_inline(
                     let kind = if marker { BoxKind::Marker } else { BoxKind::TextRun };
                     let mut frag = LayoutBox::new(kind, style_ref);
                     frag.text = Some(text);
-                    frag.half = half;
+                    frag.form = form;
                     frag.space = space;
                     let mut rect = phys(x, width, cross);
                     rect.y += y;
@@ -3527,47 +3805,6 @@ pub(crate) fn layout_inline(
         let at = (first.dimensions.content, first.dimensions.content.y + first.baseline);
         hang_marker(&mut marker, at, &container_style, (doc, styled), m, images);
         first.children.insert(0, marker);
-    }
-
-    // E56-M3 hanging-punctuation: first — when the FIRST line begins with an
-    // opening punctuation char (quote/bracket), shift that first TextRun fragment
-    // LEFT by the leading char's advance so the quote hangs into the start margin.
-    // MVP: one-glyph shift of the first fragment only (the quote moves to negative
-    // x; the fragment's remaining text shifts with it). Horizontal LTR only.
-    // Complete no-op when the property is off → existing fragments byte-identical.
-    if container_style.hanging_punctuation_first {
-        if let Some(first_line) = line_boxes.first_mut() {
-            if let Some(frag) = first_line
-                .children
-                .iter_mut()
-                .find(|c| c.kind == BoxKind::TextRun)
-            {
-                let lead = frag.text.as_deref().and_then(|t| t.chars().next());
-                if let Some(ch) = lead.filter(|c| is_hangable_opener(*c)) {
-                    let style = match &frag.style {
-                        BoxStyleRef::Node(id) | BoxStyleRef::Anonymous(id) => styled.get(*id),
-                        BoxStyleRef::Generated { origin, side } => {
-                            styled.pseudo_style(*origin, side.clone())
-                        }
-                    };
-                    let style = style.unwrap_or(&container_style);
-                    let feats = style.effective_font_features();
-                    let q = FontQuery {
-                        family: &style.font_family,
-                        style: style.font_style,
-                        weight: style.font_weight,
-                        size: style.font_size,
-                        letter_spacing: style.letter_spacing,
-                        word_spacing: style.word_spacing,
-                        features: &feats,
-                        kerning: style.font_kerning,
-                        variations: style.font_variations(),
-                    };
-                    let adv = m.measure(&ch.to_string(), &q);
-                    frag.dimensions.content.x -= adv;
-                }
-            }
-        }
     }
 
     // text-overflow: ellipsis (E16-M4). Gated post-pass: only an
@@ -3777,7 +4014,7 @@ fn apply_ellipsis(
             continue;
         };
         let style = style_of(styled, frag);
-        let feats = style.run_features(frag.half);
+        let feats = style.run_features(frag.form);
         let q = font_query(&style, &feats);
         let budget = (limit_x - fx).max(0.0);
         let mut prefix = String::new();

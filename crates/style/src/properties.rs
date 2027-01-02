@@ -22,7 +22,7 @@ use crate::computed::{
     CaptionSide, Corners,
     Clear, ClipGeometryBox, ClipRadius, ClipShape, ShapeOutside, ComputedStyle, ContainerType, Content,
     ContentVisibility, Direction, Display, Easing, EmphasisMark, EmphasisShape,
-    FilterFn, FlexDirection, FlexWrap, Float, FontKerning, FontStyle, FontVariantCaps,
+    HangingPunctuation, FilterFn, FlexDirection, FlexWrap, Float, FontKerning, FontStyle, FontVariantCaps,
     FontVariantLigatures, FontVariantNumeric, Hyphens, ImageRendering, IndividualTransform, Isolation, JumpTerm, JustifyContent, Length,
     LengthPct, LineHeight,
     ListStylePosition, ListStyleType, MaskComposite, MaskLists, MaskMode,
@@ -1079,7 +1079,7 @@ pub(crate) fn apply_declaration(
         }
         "text-transform" => {
             if let Some(t) = text_transform_of(comps) {
-                style.text_transform = t;
+                (style.text_transform, style.text_forms) = t;
             }
         }
         "white-space" => {
@@ -1120,8 +1120,14 @@ pub(crate) fn apply_declaration(
                 style.line_break = v;
             }
         }
-        "text-spacing-trim" => {
-            let [Component::Keyword(k)] = comps else { return false };
+        "text-spacing-trim" | "text-spacing" => {
+            let words: Vec<_> = comps.iter().map(|c| if let Component::Keyword(k) = c { k.as_str() } else { "," }).collect();
+            let k = words.join(" ");
+            // E237-M1
+            let k = match crate::shorthands::expand(&decl.name, &k) {
+                Some(mut all) => all.pop().map_or(k, |p| p.1),
+                None => k,
+            };
             style.text_spacing_trim = match k.to_ascii_lowercase().as_str() {
                 "normal" => TextSpacingTrim::Normal,
                 "auto" => TextSpacingTrim::Auto,
@@ -1153,10 +1159,9 @@ pub(crate) fn apply_declaration(
                 style.hyphens = h;
             }
         }
-        // E56-M3: `hanging-punctuation` — MVP stores only the `first` flag.
         "hanging-punctuation" => {
-            if let Some(first) = hanging_punctuation_first_of(comps) {
-                style.hanging_punctuation_first = first;
+            if let Some(v) = hanging_punctuation_of(comps) {
+                style.hanging_punctuation = v;
             }
         }
         // E56-M3: `text-wrap` — balance/pretty stored, behave as wrap (MVP).
@@ -2598,7 +2603,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "letter-spacing" => c!(letter_spacing),
         "word-spacing" => c!(word_spacing),
         "initial-letter" => c!(initial_letter),
-        "text-transform" => c!(text_transform),
+        "text-transform" => c!(text_transform, text_forms),
         // E200-M2
         "white-space" => {
             dst.white_space = src.white_space;
@@ -2616,12 +2621,12 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         }
         "word-break" => c!(word_break),
         "line-break" => c!(line_break),
-        "text-spacing-trim" => c!(text_spacing_trim),
+        "text-spacing-trim" | "text-spacing" => c!(text_spacing_trim),
         "overflow-wrap" => c!(overflow_wrap),
         "tab-size" => c!(tab_size),
         "hyphens" => c!(hyphens),
         "hyphenate-character" => c!(hyphenate_character),
-        "hanging-punctuation" => c!(hanging_punctuation_first),
+        "hanging-punctuation" => c!(hanging_punctuation),
         "text-wrap-style" => c!(text_wrap),
         "-webkit-line-clamp" | "line-clamp" => c!(line_clamp),
         "max-lines" => (dst.line_clamp.lines, dst.line_clamp.by_height) = (src.line_clamp.lines, src.line_clamp.by_height),
@@ -6706,6 +6711,7 @@ fn text_justify_of(comps: &[Component]) -> Option<TextJustify> {
             "auto" => Some(TextJustify::Auto),
             "inter-word" => Some(TextJustify::InterWord),
             "none" => Some(TextJustify::None),
+            "inter-character" | "distribute" => Some(TextJustify::InterCharacter), // E237-M1
             _ => None,
         },
         _ => None,
@@ -7434,9 +7440,8 @@ fn unicode_bidi_of(comps: &[Component]) -> Option<UnicodeBidi> {
 
 /// `letter-spacing` / `word-spacing`: `<length>` (px/em/rem → px) or `normal` → 0.
 /// E140-M8: a percentage is of the font size (CSS Text 4 §8.1, §8.2).
-// shortcut: resolved here, so inherited as a length; keep a `LengthPct` when a
-// page has a percentage on an ancestor in another font size.
-fn spacing_of(comps: &[Component], em: f32, rem: f32, vp: Viewport) -> Option<f32> {
+/// (E237-M1: `cascade::finish_spacing` does so for one that is inherited.)
+pub(crate) fn spacing_of(comps: &[Component], em: f32, rem: f32, vp: Viewport) -> Option<f32> {
     match comps {
         [Component::Keyword(k)] if k.eq_ignore_ascii_case("normal") => Some(0.0),
         [c] => as_px_with(comps, em, rem, vp)
@@ -7456,17 +7461,25 @@ fn initial_letter_of(comps: &[Component]) -> Option<f32> {
     }
 }
 
-fn text_transform_of(comps: &[Component]) -> Option<TextTransform> {
-    match comps {
-        [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
-            "none" => Some(TextTransform::None),
-            "uppercase" => Some(TextTransform::Uppercase),
-            "lowercase" => Some(TextTransform::Lowercase),
-            "capitalize" => Some(TextTransform::Capitalize),
-            _ => None,
-        },
-        _ => None,
+fn text_transform_of(comps: &[Component]) -> Option<(TextTransform, [bool; 2])> {
+    let (mut case, mut forms) = (None, [false; 2]);
+    for c in comps {
+        let Component::Keyword(k) = c else { return None };
+        let twice = match k.to_ascii_lowercase().as_str() {
+            "none" if comps.len() == 1 => false,
+            "math-auto" if comps.len() == 1 => case.replace(TextTransform::MathAuto).is_some(),
+            "uppercase" => case.replace(TextTransform::Uppercase).is_some(),
+            "lowercase" => case.replace(TextTransform::Lowercase).is_some(),
+            "capitalize" => case.replace(TextTransform::Capitalize).is_some(),
+            "full-width" => std::mem::replace(&mut forms[0], true),
+            "full-size-kana" => std::mem::replace(&mut forms[1], true),
+            _ => return None,
+        };
+        if twice {
+            return None;
+        }
     }
+    (!comps.is_empty()).then(|| (case.unwrap_or(TextTransform::None), forms))
 }
 
 fn white_space_of(comps: &[Component]) -> Option<WhiteSpace> {
@@ -7533,6 +7546,7 @@ fn word_break_of(comps: &[Component]) -> Option<WordBreak> {
             "normal" => Some(WordBreak::Normal),
             "break-all" => Some(WordBreak::BreakAll),
             "keep-all" => Some(WordBreak::KeepAll),
+            "manual" => Some(WordBreak::Manual), // E237-M1
             "break-word" => Some(WordBreak::BreakWord),
             _ => None,
         },
@@ -7562,28 +7576,24 @@ fn tab_size_of(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport) -> Op
     }
 }
 
-// E56-M3: `hanging-punctuation: none | [first] [last] [force-end | allow-end]`.
-// MVP: returns whether the `first` keyword is present (other keywords parse but
-// only `force-end`/`allow-end`/`last`/`none` are accepted, then ignored). Returns
-// `None` for an unrecognised value so the declaration is left untouched.
-fn hanging_punctuation_first_of(comps: &[Component]) -> Option<bool> {
-    if let [Component::Keyword(k)] = comps {
-        if k.eq_ignore_ascii_case("none") {
-            return Some(false);
-        }
-    }
-    let mut first = false;
+// E237-M4: `hanging-punctuation: none | [ first || [ force-end | allow-end ] || last ]`.
+fn hanging_punctuation_of(comps: &[Component]) -> Option<HangingPunctuation> {
+    let mut v = HangingPunctuation::default();
     for c in comps {
-        match c {
-            Component::Keyword(k) => match k.to_ascii_lowercase().as_str() {
-                "first" => first = true,
-                "last" | "force-end" | "allow-end" => {}
-                _ => return None,
-            },
+        let Component::Keyword(k) = c else { return None };
+        let twice = match k.to_ascii_lowercase().as_str() {
+            "none" if comps.len() == 1 => false,
+            "first" => std::mem::replace(&mut v.first, true),
+            "last" => std::mem::replace(&mut v.last, true),
+            "force-end" => v.end.replace(true).is_some(),
+            "allow-end" => v.end.replace(false).is_some(),
             _ => return None,
+        };
+        if twice {
+            return None;
         }
     }
-    Some(first)
+    (!comps.is_empty()).then_some(v)
 }
 
 // E56-M3: `text-wrap: wrap | nowrap | balance | pretty`.
@@ -8979,20 +8989,14 @@ mod e56m3_tests {
     }
 
     #[test]
-    fn hanging_punctuation_first_parses() {
-        assert_eq!(hanging_punctuation_first_of(&[kw("first")]), Some(true));
-        // `first` may appear with other keywords (last / force-end / allow-end).
-        assert_eq!(
-            hanging_punctuation_first_of(&[kw("first"), kw("last")]),
-            Some(true)
-        );
-        assert_eq!(
-            hanging_punctuation_first_of(&[kw("last"), kw("force-end")]),
-            Some(false)
-        );
-        assert_eq!(hanging_punctuation_first_of(&[kw("none")]), Some(false));
-        // bogus → None (declaration left untouched).
-        assert_eq!(hanging_punctuation_first_of(&[kw("frob")]), None);
+    fn hanging_punctuation_parses() {
+        let of = |words: &str| hanging_punctuation_of(&words.split(' ').map(kw).collect::<Vec<_>>());
+        let all = HangingPunctuation { first: true, last: true, end: Some(false) };
+        assert_eq!(of("last allow-end first"), Some(all));
+        assert_eq!(of("none"), Some(HangingPunctuation::default()));
+        for bad in ["frob", "none first", "first first", "force-end allow-end"] {
+            assert_eq!(of(bad), None, "{bad}");
+        }
     }
 
     #[test]
@@ -9038,14 +9042,14 @@ mod e56m3_tests {
     fn defaults_and_inheritance() {
         let parent = ComputedStyle::initial();
         // Defaults.
-        assert!(!parent.hanging_punctuation_first);
+        assert!(!parent.hanging_punctuation.first);
         assert_eq!(parent.text_wrap, TextWrap::Wrap);
         // Both are inherited.
         let mut p = ComputedStyle::initial();
-        p.hanging_punctuation_first = true;
+        p.hanging_punctuation.first = true;
         p.text_wrap = TextWrap::Balance;
         let child = p.inherit_from();
-        assert!(child.hanging_punctuation_first);
+        assert!(child.hanging_punctuation.first);
         assert_eq!(child.text_wrap, TextWrap::Balance);
     }
 }

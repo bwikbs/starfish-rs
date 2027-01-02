@@ -154,6 +154,16 @@ pub(crate) fn node_length(doc: &Document, n: NodeId) -> u32 {
 /// E101-M2: the data of the Text nodes between two boundary points
 /// (`start` ≤ `end`), cut at the points — `Range.toString()`.
 pub(crate) fn text_between(doc: &Document, start: (NodeId, u32), end: (NodeId, u32)) -> String {
+    text_between_as(doc, start, end, &|_, text| text)
+}
+
+/// E237-M2: the same, with each piece of a text node as `shown` has it.
+pub(crate) fn text_between_as(
+    doc: &Document,
+    start: (NodeId, u32),
+    end: (NodeId, u32),
+    shown: &dyn Fn(NodeId, String) -> String,
+) -> String {
     let mut root = start.0;
     while let Some(p) = doc.parent(root) {
         root = p;
@@ -172,7 +182,7 @@ pub(crate) fn text_between(doc: &Document, start: (NodeId, u32), end: (NodeId, u
         let outside =
             (n != start.0 && after(start, (n, 0))) || (n != end.0 && after((n, len), end));
         if !outside && from < to {
-            out.push_str(&String::from_utf16_lossy(&units[from as usize..to as usize]));
+            out.push_str(&shown(n, String::from_utf16_lossy(&units[from as usize..to as usize])));
         }
     }
     out

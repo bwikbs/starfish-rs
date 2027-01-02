@@ -2,7 +2,7 @@
 http://web-platform.test:8000/css/css-text/bidi/bidi-lines-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/bidi/bidi-lines-002.html
 http://web-platform.test:8000/css/css-text/bidi/bidi-tab-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/bidi/empty-span-001.html
+http://web-platform.test:8000/css/css-text/bidi/empty-span-001.html
 http://web-platform.test:8000/css/css-text/boundary-shaping/boundary-shaping-001.html
 http://web-platform.test:8000/css/css-text/boundary-shaping/boundary-shaping-002.html
 http://web-platform.test:8000/css/css-text/boundary-shaping/boundary-shaping-003.html
@@ -13,34 +13,34 @@ http://web-platform.test:8000/css/css-text/boundary-shaping/boundary-shaping-007
 http://web-platform.test:8000/css/css-text/boundary-shaping/boundary-shaping-008.html
 http://web-platform.test:8000/css/css-text/boundary-shaping/boundary-shaping-009.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/boundary-shaping/boundary-shaping-010.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-allow-end-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-allow-end-basic.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-allow-end-inlines.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-allow-end.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-block-bound-001.html
+http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-allow-end-001.xht
+http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-allow-end-basic.html
+http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-allow-end-inlines.html
+http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-allow-end.html
+http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-block-bound-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-first-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-first-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-first-and-last-together.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-first-ascii-quote.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-first-rtl.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-first-whitespace.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-first.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-force-end-001.xht
-# [vacuous-pass:HANGING_PUNCTUATION_UNIMPLEMENTED] http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-inline-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-inline-bound-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-last-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-last-ascii-quote.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-last-rtl.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-last-whitespace.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-last.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-variable-font-size.html
+http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-first-002.html
+http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-first-and-last-together.html
+http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-first-ascii-quote.html
+http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-first-rtl.html
+http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-first-whitespace.html
+http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-first.html
+http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-force-end-001.xht
+http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-inline-001.html
+http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-inline-bound-001.html
+http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-last-001.xht
+http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-last-ascii-quote.html
+http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-last-rtl.html
+http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-last-whitespace.html
+http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-last.html
+http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-variable-font-size.html
 http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-punctuation-with-bidi.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-scrollable-001.html
+http://web-platform.test:8000/css/css-text/hanging-punctuation/hanging-scrollable-001.html
 http://web-platform.test:8000/css/css-text/hyphens/hyphenate-character-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hyphens/hyphenate-character-002.html
 http://web-platform.test:8000/css/css-text/hyphens/hyphenate-character-003.html
 http://web-platform.test:8000/css/css-text/hyphens/hyphenate-character-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hyphens/hyphenate-character-005.html
+http://web-platform.test:8000/css/css-text/hyphens/hyphenate-character-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hyphens/hyphenate-limit-chars-001.html
 http://web-platform.test:8000/css/css-text/hyphens/hyphens-auto-001.html
 http://web-platform.test:8000/css/css-text/hyphens/hyphens-auto-002.html
@@ -66,7 +66,7 @@ http://web-platform.test:8000/css/css-text/hyphens/hyphens-none-013.html
 http://web-platform.test:8000/css/css-text/hyphens/hyphens-none-014.html
 http://web-platform.test:8000/css/css-text/hyphens/hyphens-none-015.html
 http://web-platform.test:8000/css/css-text/hyphens/hyphens-none-shy-on-2nd-line-001.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-text/hyphens/hyphens-out-of-flow-001.html
+http://web-platform.test:8000/css/css-text/hyphens/hyphens-out-of-flow-001.html
 http://web-platform.test:8000/css/css-text/hyphens/hyphens-out-of-flow-002.html
 http://web-platform.test:8000/css/css-text/hyphens/hyphens-overflow-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/hyphens/hyphens-punctuation-001.html
@@ -258,7 +258,7 @@ http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-opclns-226.
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-204.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-205.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-206.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-211.html
+http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-211.html
 http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-212.html
 http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-animating-font-size.html
 http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-animating-letter-spacing.html
@@ -268,15 +268,15 @@ http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-animati
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-bidi-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-bidi-004.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-bidi-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-control-chars-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-cursive-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-cursive-002.html
+http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-control-chars-001.html
+http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-cursive-001.html
+http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-cursive-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-end-of-line-001.html
 http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-end-of-line-002.html
 http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-ligatures-001.html
 http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-ligatures-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-ligatures-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-ligatures-004.html
+http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-ligatures-003.html
+http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-ligatures-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-ligatures-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-nesting-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-nesting-002.html
@@ -354,8 +354,8 @@ http://web-platform.test:8000/css/css-text/line-break/line-break-normal-hyphens-
 http://web-platform.test:8000/css/css-text/line-break/line-break-normal-hyphens-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/line-break/line-break-shaping-001.html
 http://web-platform.test:8000/css/css-text/line-break/line-break-strict-011.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/line-break/line-break-strict-012.xht
-# [vacuous-pass:LINE_BREAK_VALUE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-text/line-break/line-break-strict-013.xht
+http://web-platform.test:8000/css/css-text/line-break/line-break-strict-012.xht
+http://web-platform.test:8000/css/css-text/line-break/line-break-strict-013.xht
 http://web-platform.test:8000/css/css-text/line-break/line-break-strict-014.xht
 http://web-platform.test:8000/css/css-text/line-break/line-break-strict-015a.xht
 http://web-platform.test:8000/css/css-text/line-break/line-break-strict-015b.xht
@@ -380,7 +380,7 @@ http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-010.html
 http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-011.html
 http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-012.html
 http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-014.html
+http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-014.html
 http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-015.html
 http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-016.html
 http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-017.html
@@ -388,7 +388,7 @@ http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-018.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-019.html
 http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-021.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-022.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-023.html
+http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-023.html
 http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-024.html
 http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-025.html
 http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-026.html
@@ -425,7 +425,7 @@ http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-atomic-02
 http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-atomic-027.html
 http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-ic-001.html
 http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-ic-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-ic-003.html
+http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-ic-003.html
 http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-replaced-001.html
 http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-replaced-002.html
 http://web-platform.test:8000/css/css-text/line-breaking/line-breaking-replaced-003.html
@@ -561,26 +561,26 @@ http://web-platform.test:8000/css/css-text/shaping/reference/shaping-023-ref.htm
 http://web-platform.test:8000/css/css-text/shaping/reference/shaping-024-ref.html
 http://web-platform.test:8000/css/css-text/shaping/reference/shaping-025-ref.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/shaping/shaping-000.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/shaping/shaping-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/shaping/shaping-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/shaping/shaping-003.html
+http://web-platform.test:8000/css/css-text/shaping/shaping-001.html
+http://web-platform.test:8000/css/css-text/shaping/shaping-002.html
+http://web-platform.test:8000/css/css-text/shaping/shaping-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/shaping/shaping-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/shaping/shaping-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/shaping/shaping-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/shaping/shaping-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/shaping/shaping-008.html
+http://web-platform.test:8000/css/css-text/shaping/shaping-008.html
 http://web-platform.test:8000/css/css-text/shaping/shaping-009.html
 http://web-platform.test:8000/css/css-text/shaping/shaping-010.html
 http://web-platform.test:8000/css/css-text/shaping/shaping-011.html
 http://web-platform.test:8000/css/css-text/shaping/shaping-012.html
 http://web-platform.test:8000/css/css-text/shaping/shaping-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/shaping/shaping-014.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/shaping/shaping-016.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/shaping/shaping-017.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/shaping/shaping-018.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/shaping/shaping-020.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/shaping/shaping-021.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/shaping/shaping-022.html
+http://web-platform.test:8000/css/css-text/shaping/shaping-014.html
+http://web-platform.test:8000/css/css-text/shaping/shaping-016.html
+http://web-platform.test:8000/css/css-text/shaping/shaping-017.html
+http://web-platform.test:8000/css/css-text/shaping/shaping-018.html
+http://web-platform.test:8000/css/css-text/shaping/shaping-020.html
+http://web-platform.test:8000/css/css-text/shaping/shaping-021.html
+http://web-platform.test:8000/css/css-text/shaping/shaping-022.html
 http://web-platform.test:8000/css/css-text/shaping/shaping-023.html
 http://web-platform.test:8000/css/css-text/shaping/shaping-024.html
 http://web-platform.test:8000/css/css-text/shaping/shaping-025.html
@@ -624,7 +624,7 @@ http://web-platform.test:8000/css/css-text/text-align/text-align-end-009.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-end-010.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-end-014.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-end-015.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-end-016.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-end-016.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-end-017.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-end-last-center.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-end-last-default.html
@@ -637,7 +637,7 @@ http://web-platform.test:8000/css/css-text/text-align/text-align-justify-003.htm
 http://web-platform.test:8000/css/css-text/text-align/text-align-justify-004.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-justify-005.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-justify-006.html
-# http://web-platform.test:8000/css/css-text/text-align/text-align-justify-bidi-control.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-justify-bidi-control.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-justify-last-center.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-justify-last-default.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-justify-last-end.html
@@ -659,7 +659,7 @@ http://web-platform.test:8000/css/css-text/text-align/text-align-last-011.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-last-015.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-last-center.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-last-end.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-last-justify-br.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-last-justify-br.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-last-justify-rtl.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-last-justify.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-last-simple.html
@@ -686,54 +686,54 @@ http://web-platform.test:8000/css/css-text/text-align/text-align-start-009.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-start-010.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-start-014.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-start-015.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-start-016.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-start-016.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-start-017.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-start-last-center.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-start-last-default.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-start-last-end.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-start-last-justify.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-start-last-start.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-break-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-combining-marks.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-dynamic-001.html
+http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-001.html
+http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-002.html
+http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-003.html
+http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-004.html
+http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-break-001.html
+http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-combining-marks.html
+http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-dynamic-001.html
 http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-dynamic-text-001.html
 http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-dynamic-text-002.html
 http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-dynamic-text-003.html
 http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-dynamic-text-004.html
 http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-edit-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-elements-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-elements-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-elements-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-elements-004.html
+http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-elements-001.html
+http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-elements-002.html
+http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-elements-003.html
+http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-elements-004.html
 http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-elements-005.html
 http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-elements-005b.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-elements-006.html
+http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-elements-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-elements-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-first-line-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-ideogram-alpha-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-ideograph-numeric-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-ligature-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-mixed-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-no-001.html
+http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-first-line-001.html
+http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-ideogram-alpha-001.html
+http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-ideograph-numeric-001.html
+http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-ligature-001.html
+http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-mixed-001.html
+http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-no-001.html
 http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-preformatted-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-supplementary-ideograph.html
+http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-supplementary-ideograph.html
 http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-vertical-combine-001.html
 http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-vertical-upright-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-vs-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-zh-001.html
+http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-vs-001.html
+http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-zh-001.html
 http://web-platform.test:8000/css/css-text/text-encoding/shaping-join-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-encoding/shaping-join-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-encoding/shaping-join-003.html
+http://web-platform.test:8000/css/css-text/text-encoding/shaping-join-002.html
+http://web-platform.test:8000/css/css-text/text-encoding/shaping-join-003.html
 http://web-platform.test:8000/css/css-text/text-encoding/shaping-no-join-001.html
 http://web-platform.test:8000/css/css-text/text-encoding/shaping-no-join-002.html
 http://web-platform.test:8000/css/css-text/text-encoding/shaping-no-join-003.html
 http://web-platform.test:8000/css/css-text/text-encoding/shaping-tatweel-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-encoding/shaping-tatweel-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-encoding/shaping-tatweel-003.html
+http://web-platform.test:8000/css/css-text/text-encoding/shaping-tatweel-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-fit/background-image.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-fit/columns-consistent.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-fit/consistent-blank-line.html
@@ -756,15 +756,15 @@ http://web-platform.test:8000/css/css-text/text-fit/shrink-dynamic.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-fit/vertical-align.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-fit/writing-mode.html
 http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-center-vlr.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-center.html
+http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-center.html
 http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-end-vlr.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-end.html
+http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-end.html
 http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-left-vlr.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-left.html
+http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-left.html
 http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-right-vlr.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-right.html
+http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-right.html
 http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-start-vlr.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-start.html
+http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-start.html
 http://web-platform.test:8000/css/css-text/text-indent/anonymous-flex-item-001.html
 http://web-platform.test:8000/css/css-text/text-indent/anonymous-grid-item-001.html
 http://web-platform.test:8000/css/css-text/text-indent/below-float.html
@@ -790,20 +790,20 @@ http://web-platform.test:8000/css/css-text/text-indent/text-indent-tab-positions
 http://web-platform.test:8000/css/css-text/text-indent/text-indent-text-align-end.html
 http://web-platform.test:8000/css/css-text/text-indent/text-indent-with-absolute-pos-child.html
 http://web-platform.test:8000/css/css-text/text-justify/text-justify-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-justify/text-justify-006.html
+http://web-platform.test:8000/css/css-text/text-justify/text-justify-006.html
 http://web-platform.test:8000/css/css-text/text-justify/text-justify-and-trailing-spaces-001.html
 http://web-platform.test:8000/css/css-text/text-justify/text-justify-and-trailing-spaces-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-justify/text-justify-and-trailing-spaces-003.html
+http://web-platform.test:8000/css/css-text/text-justify/text-justify-and-trailing-spaces-003.html
 http://web-platform.test:8000/css/css-text/text-justify/text-justify-and-trailing-spaces-004.html
 http://web-platform.test:8000/css/css-text/text-justify/text-justify-and-trailing-spaces-005.html
 http://web-platform.test:8000/css/css-text/text-justify/text-justify-and-trailing-spaces-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-justify/text-justify-distribute-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-justify/text-justify-inter-character-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-justify/text-justify-inter-character-atomic-inline.html
+http://web-platform.test:8000/css/css-text/text-justify/text-justify-distribute-001.html
+http://web-platform.test:8000/css/css-text/text-justify/text-justify-inter-character-001.html
+http://web-platform.test:8000/css/css-text/text-justify/text-justify-inter-character-atomic-inline.html
 http://web-platform.test:8000/css/css-text/text-justify/text-justify-inter-character-cursive.html
 http://web-platform.test:8000/css/css-text/text-justify/text-justify-inter-word-001.html
 http://web-platform.test:8000/css/css-text/text-justify/text-justify-none-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-justify/text-justify-word-separators.html
+http://web-platform.test:8000/css/css-text/text-justify/text-justify-word-separators.html
 http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-001.html?class=chws,htb
 http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-001.html?class=chws,vrl
 http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-001.html?class=halt,htb
@@ -885,8 +885,8 @@ http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-t
 http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-trim-all-001.html?class=halt,htb
 http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-trim-all-001.html?class=halt,vrl
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-text/text-stroke-width-subpixel.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/math/text-transform-math-auto-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/math/text-transform-math-auto-002.html
+http://web-platform.test:8000/css/css-text/text-transform/math/text-transform-math-auto-001.html
+http://web-platform.test:8000/css/css-text/text-transform/math/text-transform-math-auto-002.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-capitalize-001.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-capitalize-003.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-capitalize-005.html
@@ -900,7 +900,7 @@ http://web-platform.test:8000/css/css-text/text-transform/text-transform-capital
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-capitalize-020.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-capitalize-022.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-capitalize-024.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/text-transform-capitalize-026.html
+http://web-platform.test:8000/css/css-text/text-transform/text-transform-capitalize-026.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-capitalize-028.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-capitalize-030.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-capitalize-031.html
@@ -908,39 +908,39 @@ http://web-platform.test:8000/css/css-text/text-transform/text-transform-capital
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-capitalize-033.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-capitalize-034.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-capitalize-035.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/text-transform-full-size-kana-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/text-transform-full-size-kana-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/text-transform-full-size-kana-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/text-transform-full-size-kana-004.html
+http://web-platform.test:8000/css/css-text/text-transform/text-transform-full-size-kana-001.html
+http://web-platform.test:8000/css/css-text/text-transform/text-transform-full-size-kana-002.html
+http://web-platform.test:8000/css/css-text/text-transform/text-transform-full-size-kana-003.html
+http://web-platform.test:8000/css/css-text/text-transform/text-transform-full-size-kana-004.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-full-size-kana-005.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-full-size-kana-006.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-full-size-kana-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/text-transform-full-size-kana-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/text-transform-fullwidth-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/text-transform-fullwidth-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/text-transform-fullwidth-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/text-transform-fullwidth-005.xht
-# http://web-platform.test:8000/css/css-text/text-transform/text-transform-fullwidth-006.html
-# http://web-platform.test:8000/css/css-text/text-transform/text-transform-fullwidth-007.html
+http://web-platform.test:8000/css/css-text/text-transform/text-transform-full-size-kana-008.html
+http://web-platform.test:8000/css/css-text/text-transform/text-transform-fullwidth-001.xht
+http://web-platform.test:8000/css/css-text/text-transform/text-transform-fullwidth-002.xht
+http://web-platform.test:8000/css/css-text/text-transform/text-transform-fullwidth-004.xht
+http://web-platform.test:8000/css/css-text/text-transform/text-transform-fullwidth-005.xht
+http://web-platform.test:8000/css/css-text/text-transform/text-transform-fullwidth-006.html
+http://web-platform.test:8000/css/css-text/text-transform/text-transform-fullwidth-007.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-fullwidth-008.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-fullwidth-009.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/text-transform-fullwidth-010.html
+http://web-platform.test:8000/css/css-text/text-transform/text-transform-fullwidth-010.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-lowercase-101.xht
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-lowercase-102.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/text-transform-multiple-001.html
+http://web-platform.test:8000/css/css-text/text-transform/text-transform-multiple-001.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-none-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/text-transform-shaping-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/text-transform-shaping-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/text-transform-shaping-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/text-transform-tailoring-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/text-transform-tailoring-001a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/text-transform-tailoring-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/text-transform-tailoring-002a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/text-transform-tailoring-003.html
+http://web-platform.test:8000/css/css-text/text-transform/text-transform-tailoring-001.html
+http://web-platform.test:8000/css/css-text/text-transform/text-transform-tailoring-001a.html
+http://web-platform.test:8000/css/css-text/text-transform/text-transform-tailoring-002.html
+http://web-platform.test:8000/css/css-text/text-transform/text-transform-tailoring-002a.html
+http://web-platform.test:8000/css/css-text/text-transform/text-transform-tailoring-003.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-tailoring-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/text-transform-tailoring-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/text-transform-tailoring-document-lang-dynamic.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/text-transform-tailoring-dynamic.html
+http://web-platform.test:8000/css/css-text/text-transform/text-transform-tailoring-005.html
+http://web-platform.test:8000/css/css-text/text-transform/text-transform-tailoring-document-lang-dynamic.html
+http://web-platform.test:8000/css/css-text/text-transform/text-transform-tailoring-dynamic.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-uppercase-101.xht
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-uppercase-dynamic.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-upperlower-001.html
@@ -978,12 +978,12 @@ http://web-platform.test:8000/css/css-text/text-transform/text-transform-upperlo
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-upperlower-034.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-upperlower-035.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-upperlower-038.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/text-transform-upperlower-039.html
+http://web-platform.test:8000/css/css-text/text-transform/text-transform-upperlower-039.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-upperlower-040.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-upperlower-041.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-upperlower-042.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-upperlower-043.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-transform/text-transform-upperlower-044.html
+http://web-platform.test:8000/css/css-text/text-transform/text-transform-upperlower-044.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-upperlower-101.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-upperlower-102.html
 http://web-platform.test:8000/css/css-text/text-transform/text-transform-upperlower-103.html
@@ -1057,7 +1057,7 @@ http://web-platform.test:8000/css/css-text/white-space/break-spaces-with-ideogra
 http://web-platform.test:8000/css/css-text/white-space/break-spaces-with-ideographic-space-004.html
 http://web-platform.test:8000/css/css-text/white-space/break-spaces-with-ideographic-space-005.html
 http://web-platform.test:8000/css/css-text/white-space/break-spaces-with-ideographic-space-006.html
-# http://web-platform.test:8000/css/css-text/white-space/break-spaces-with-ideographic-space-007.html
+http://web-platform.test:8000/css/css-text/white-space/break-spaces-with-ideographic-space-007.html
 http://web-platform.test:8000/css/css-text/white-space/break-spaces-with-ideographic-space-008.html
 http://web-platform.test:8000/css/css-text/white-space/break-spaces-with-ideographic-space-009.html
 http://web-platform.test:8000/css/css-text/white-space/break-spaces-with-ideographic-space-010.html
@@ -1303,8 +1303,8 @@ http://web-platform.test:8000/css/css-text/white-space/trailing-ideographic-spac
 http://web-platform.test:8000/css/css-text/white-space/trailing-ideographic-space-break-spaces-006.html
 http://web-platform.test:8000/css/css-text/white-space/trailing-ideographic-space-break-spaces-007.html
 http://web-platform.test:8000/css/css-text/white-space/trailing-ideographic-space-break-spaces-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/white-space/trailing-ogham-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/white-space/trailing-ogham-002.html
+http://web-platform.test:8000/css/css-text/white-space/trailing-ogham-001.html
+http://web-platform.test:8000/css/css-text/white-space/trailing-ogham-002.html
 http://web-platform.test:8000/css/css-text/white-space/trailing-ogham-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/white-space/trailing-other-space-separators-001.html
 http://web-platform.test:8000/css/css-text/white-space/trailing-other-space-separators-002.html
@@ -1324,7 +1324,7 @@ http://web-platform.test:8000/css/css-text/white-space/trailing-other-space-sepa
 http://web-platform.test:8000/css/css-text/white-space/trailing-other-space-separators-break-spaces-012.html
 http://web-platform.test:8000/css/css-text/white-space/trailing-other-space-separators-break-spaces-013.html
 http://web-platform.test:8000/css/css-text/white-space/trailing-other-space-separators-break-spaces-014.html
-# http://web-platform.test:8000/css/css-text/white-space/trailing-other-space-separators-break-spaces-015.html
+http://web-platform.test:8000/css/css-text/white-space/trailing-other-space-separators-break-spaces-015.html
 http://web-platform.test:8000/css/css-text/white-space/trailing-space-align-start.tentative.html
 http://web-platform.test:8000/css/css-text/white-space/trailing-space-and-text-alignment-001.html
 http://web-platform.test:8000/css/css-text/white-space/trailing-space-and-text-alignment-002.html
@@ -1393,7 +1393,7 @@ http://web-platform.test:8000/css/css-text/white-space/white-space-pre-wrap-trai
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/white-space/white-space-trim-discard-inner-001.xht
 http://web-platform.test:8000/css/css-text/white-space/white-space-vs-joiners-001.html
 http://web-platform.test:8000/css/css-text/white-space/white-space-vs-joiners-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/white-space/white-space-wrap-after-nowrap-001.html
+http://web-platform.test:8000/css/css-text/white-space/white-space-wrap-after-nowrap-001.html
 http://web-platform.test:8000/css/css-text/white-space/white-space-zero-fontsize-001.html
 http://web-platform.test:8000/css/css-text/white-space/white-space-zero-fontsize-002.html
 http://web-platform.test:8000/css/css-text/white-space/ws-break-spaces-applies-to-001.html
@@ -1431,8 +1431,8 @@ http://web-platform.test:8000/css/css-text/word-break/break-boundary-2-chars-002
 http://web-platform.test:8000/css/css-text/word-break/word-break-break-all-000.html
 http://web-platform.test:8000/css/css-text/word-break/word-break-break-all-001.html
 http://web-platform.test:8000/css/css-text/word-break/word-break-break-all-002.html
-# http://web-platform.test:8000/css/css-text/word-break/word-break-break-all-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/word-break/word-break-break-all-004.html
+http://web-platform.test:8000/css/css-text/word-break/word-break-break-all-003.html
+http://web-platform.test:8000/css/css-text/word-break/word-break-break-all-004.html
 http://web-platform.test:8000/css/css-text/word-break/word-break-break-all-005.html
 http://web-platform.test:8000/css/css-text/word-break/word-break-break-all-006.html
 http://web-platform.test:8000/css/css-text/word-break/word-break-break-all-007.html
@@ -1486,7 +1486,7 @@ http://web-platform.test:8000/css/css-text/word-break/word-break-keep-all-010.ht
 http://web-platform.test:8000/css/css-text/word-break/word-break-keep-all-011.html
 http://web-platform.test:8000/css/css-text/word-break/word-break-keep-all-063.html
 http://web-platform.test:8000/css/css-text/word-break/word-break-keep-all-u002d.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/word-break/word-break-manual-001.html
+http://web-platform.test:8000/css/css-text/word-break/word-break-manual-001.html
 http://web-platform.test:8000/css/css-text/word-break/word-break-min-content-001.html
 http://web-platform.test:8000/css/css-text/word-break/word-break-min-content-002.html
 http://web-platform.test:8000/css/css-text/word-break/word-break-min-content-003.html
@@ -1501,7 +1501,7 @@ http://web-platform.test:8000/css/css-text/word-break/word-break-normal-ar-000.h
 http://web-platform.test:8000/css/css-text/word-break/word-break-normal-bo-000.html
 http://web-platform.test:8000/css/css-text/word-break/word-break-normal-en-000.html
 http://web-platform.test:8000/css/css-text/word-break/word-break-normal-ethiopic.html
-# http://web-platform.test:8000/css/css-text/word-break/word-break-normal-hi-000.html
+http://web-platform.test:8000/css/css-text/word-break/word-break-normal-hi-000.html
 http://web-platform.test:8000/css/css-text/word-break/word-break-normal-ja-000.html
 http://web-platform.test:8000/css/css-text/word-break/word-break-normal-ja-001.html
 http://web-platform.test:8000/css/css-text/word-break/word-break-normal-ja-002.html
@@ -1514,20 +1514,20 @@ http://web-platform.test:8000/css/css-text/word-break/word-break-normal-ko-000.h
 # http://web-platform.test:8000/css/css-text/word-break/word-break-normal-th-000.html
 http://web-platform.test:8000/css/css-text/word-break/word-break-normal-th-001.html
 http://web-platform.test:8000/css/css-text/word-break/word-break-normal-zh-000.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-002.html
+http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-001.html
+http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-006.html
+http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-004.html
+http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-005.html
+http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-008.html
+http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-008.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-009.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-010.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-011.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-012.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-014.html
+http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-010.html
+http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-011.html
+http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-012.html
+http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-013.html
+http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-014.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-016.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-017.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-018.html
@@ -1551,7 +1551,7 @@ http://web-platform.test:8000/css/css-text/word-spacing/word-spacing-animating-w
 http://web-platform.test:8000/css/css-text/word-spacing/word-spacing-negative-value-001.html
 http://web-platform.test:8000/css/css-text/word-spacing/word-spacing-percent-001.html
 http://web-platform.test:8000/css/css-text/writing-system/writing-system-font-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/writing-system/writing-system-line-break-001.html
+http://web-platform.test:8000/css/css-text/writing-system/writing-system-line-break-001.html
 http://web-platform.test:8000/css/css-text/writing-system/writing-system-line-break-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/writing-system/writing-system-segment-break-001.html
 http://web-platform.test:8000/css/css-text/writing-system/writing-system-text-transform-001.html

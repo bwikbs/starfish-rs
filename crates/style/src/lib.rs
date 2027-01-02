@@ -65,7 +65,7 @@ pub use counters::{list_numbers, side_key, ContentPart, CounterReset, QuoteOp};
 pub use gap_rules::{GapRule, GapRules, RuleBreak, RuleList, RuleVisibility}; // E214-M1
 pub use grid::{specified_grid, LineName, ListPart, NamedLine}; // E108-M7
 pub use computed::{
-    ContentSize, AlignItems, AlignSelf, AnimDirection, AnimFillMode, Animation, BackgroundLayer, BgAttachment,
+    is_cursive, HangingPunctuation, RunForm, BESIDE, ContentSize, AlignItems, AlignSelf, AnimDirection, AnimFillMode, Animation, BackgroundLayer, BgAttachment,
     BgGeometryBox, Break,
     BgImage,
     BgRepeat, BgSize, BgSizeAxis, BlendMode, BorderCollapse, BorderImage, BorderImageRepeat,
@@ -2773,11 +2773,11 @@ mod tests {
             t.computed(find(&d, "p")).clone()
         };
         let s = of("font-variant-east-asian: ruby full-width jis78; text-spacing-trim: trim-both");
-        let tags = |half| s.run_features(half).iter().map(|f| f.0).collect::<Vec<_>>();
+        let tags = |half| s.run_features(RunForm { half, ..RunForm::default() }).iter().map(|f| f.0).collect::<Vec<_>>();
         assert_eq!(tags(false), [*b"jp78", *b"fwid", *b"ruby"]);
         assert_eq!(tags(true)[3..], [*b"halt", *b"vhal"]);
         assert_eq!(s.text_spacing_trim, TextSpacingTrim::TrimBoth);
-        assert!(of("font-variant-east-asian: jis78 jis83").run_features(false).is_empty());
+        assert!(of("font-variant-east-asian: jis78 jis83").run_features(RunForm::default()).is_empty());
     }
 
     #[test]

@@ -15,6 +15,8 @@ pub(crate) struct Rules<'a> {
     pub all: bool,
     /// `keep-all`: letters stay together.
     pub keep: bool,
+    /// E237-M8: `manual`: none within the words of scripts that have no spaces.
+    pub manual: bool,
     /// The element the text is of.
     pub of: (&'a Document, NodeId),
 }
@@ -145,7 +147,7 @@ pub(crate) fn between(left: &str, right: &str, rules: &Rules) -> bool {
         (a, C::OP) if letter(a) || a == C::NU => wide(c),
         (C::CP, b) if letter(b) || b == C::NU => wide(p),
         (C::RI, C::RI) | (C::EB, C::EM) => false,
-        (C::SA, C::SA) => syllables(p, c),
+        (C::SA, C::SA) => !rules.manual && syllables(p, c),
         (a, b) if (letter(a) || a == C::SA) && (letter(b) || b == C::SA) => false,
         _ => true,
     }
