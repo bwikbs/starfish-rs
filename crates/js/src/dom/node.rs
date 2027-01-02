@@ -562,7 +562,6 @@ pub(crate) fn arg_str(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult
     }
 }
 
-/// Downcast a value (an argument) to a `NodeHandle`, throwing if it is not a node.
 /// The node to put in a tree.
 fn arg_child(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult<NodeHandle> {
     refuse_attr(args, i, ctx)?;
@@ -580,6 +579,7 @@ fn refuse_attr(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult<()> {
     }
 }
 
+/// Downcast a value (an argument) to a `NodeHandle`, throwing if it is not a node.
 pub(crate) fn arg_node(args: &[JsValue], i: usize) -> JsResult<NodeHandle> {
     args.get(i)
         .and_then(|v| v.as_object())

@@ -50,15 +50,16 @@ fn parse_strict(text: &str, strict: bool) -> Result<Document, String> {
     .run()
 }
 
-/// How long a document may get by its entities, and how deep they may be in each other: a
-/// few lines of them can stand for any amount of text.
+/// How long a document may get by its entities, how many there may be in it, and how deep
+/// they may be in each other: a few lines of them can stand for any amount of text, or work.
 const ENTITY_TEXT: usize = 4 << 20;
+const ENTITY_COUNT: usize = 1 << 18;
 const ENTITY_DEPTH: usize = 16;
 
 /// E232-M3: `text` with what the `entities` of the document stand for in their place.
 // shortcut: markup may start in an entity and end outside of it, which is no error here;
 // check it when a test asks.
-fn expand(text: &str, entities: &[(&str, String)], depth: usize, in_tag: bool, out: &mut String) -> Result<(), String> {
+fn expand(text: &str, entities: &[(&str, String)], depth: usize, in_tag: bool, left: &mut usize, out: &mut String) -> Result<(), String> {
     if depth > ENTITY_DEPTH {
         return Err("entities in each other".into());
     }
@@ -74,9 +75,11 @@ fn expand(text: &str, entities: &[(&str, String)], depth: usize, in_tag: bool, o
             rest = &rest[len..];
             continue;
         }
-        let name = rest.strip_prefix('&').and_then(|r| r.split_once(';')).map(|(n, _)| n);
+        let name = rest.strip_prefix('&').and_then(|r| r.split_once([';', '&', '<'])).map(|(n, _)| n);
+        let name = name.filter(|n| rest[n.len() + 1..].starts_with(';'));
         if let Some((n, value)) = name.and_then(|n| entities.iter().find(|e| e.0 == n)) {
-            expand(value, entities, depth + 1, tag, out)?;
+            *left = left.checked_sub(1).ok_or("too many entities")?;
+            expand(value, entities, depth + 1, tag, left, out)?;
             rest = &rest[n.len() + 2..];
             continue;
         }
@@ -152,7 +155,7 @@ impl<'a> Parser<'a> {
                 self.doctype()?;
                 if !self.entities.is_empty() {
                     let mut text = String::new();
-                    expand(self.rest(), &self.entities, 0, false, &mut text)?;
+                    expand(self.rest(), &self.entities, 0, false, &mut { ENTITY_COUNT }, &mut text)?;
                     return Parser { s: &text, i: 0, doc: self.doc, open: Vec::new(), ns: Vec::new(), root_seen: false, strict: self.strict, entities: Vec::new() }.run();
                 }
             } else if rest.starts_with("<?") {
@@ -503,9 +506,11 @@ mod e107_tests {
         assert!(text("<r>&z;</r>").is_err());
         // Neither without an end nor too long.
         assert!(read(r#"<!DOCTYPE r [<!ENTITY a "&b;"><!ENTITY b "&a;">]><r>&a;</r>"#).is_err());
-        let mut many = r#"<!ENTITY e0 "0123456789">"#.to_string();
-        (1..12).for_each(|n| many += &format!("<!ENTITY e{n} \"{}\">", format!("&e{};", n - 1).repeat(10)));
-        assert!(read(&format!("<!DOCTYPE r [{many}]><r>&e11;</r>")).is_err());
+        for first in ["0123456789", ""] {
+            let mut many = format!("<!ENTITY e0 \"{first}\">");
+            (1..12).for_each(|n| many += &format!("<!ENTITY e{n} \"{}\">", format!("&e{};", n - 1).repeat(10)));
+            assert!(read(&format!("<!DOCTYPE r [{many}]><r>&e11;</r>")).is_err());
+        }
     }
 
     fn shape(xml: &str) -> String {
