@@ -59,6 +59,9 @@ pub(crate) fn sheet_sources(doc: &Document) -> SheetSources {
                 if doc.cssom().disabled.contains(&id) {
                     text.push_str("\0disabled");
                 }
+                if doc.cssom().enabled.contains(&id) {
+                    text.push_str("\0enabled");
+                }
                 out.push((id, e.attrs.clone(), text));
             }
         }

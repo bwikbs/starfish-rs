@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 438,
+    "ms": 697,
     "outcome": "pass",
     "subtests": [
       {
@@ -84,7 +84,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 478,
+    "ms": 685,
     "outcome": "pass",
     "subtests": [
       {
@@ -167,7 +167,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 560,
+    "ms": 798,
     "outcome": "pass",
     "subtests": [
       {
@@ -245,7 +245,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 412,
+    "ms": 468,
     "outcome": "pass",
     "subtests": [
       {
@@ -323,7 +323,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 422,
+    "ms": 483,
     "outcome": "pass",
     "subtests": [
       {
@@ -401,7 +401,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 412,
+    "ms": 508,
     "outcome": "pass",
     "subtests": [
       {
@@ -479,7 +479,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 376,
+    "ms": 585,
     "outcome": "pass",
     "subtests": [
       {
@@ -557,7 +557,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 668,
+    "ms": 441,
     "outcome": "pass",
     "subtests": [
       {
@@ -635,7 +635,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 407,
+    "ms": 508,
     "outcome": "pass",
     "subtests": [
       {
@@ -718,7 +718,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 432,
+    "ms": 590,
     "outcome": "pass",
     "subtests": [
       {
@@ -801,7 +801,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 540,
+    "ms": 523,
     "outcome": "pass",
     "subtests": [
       {
@@ -879,7 +879,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 519,
+    "ms": 468,
     "outcome": "pass",
     "subtests": [
       {
@@ -957,7 +957,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 387,
+    "ms": 458,
     "outcome": "pass",
     "subtests": [
       {
@@ -1035,7 +1035,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 402,
+    "ms": 478,
     "outcome": "pass",
     "subtests": [
       {
@@ -1113,7 +1113,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 387,
+    "ms": 620,
     "outcome": "pass",
     "subtests": [
       {
@@ -1191,7 +1191,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 392,
+    "ms": 484,
     "outcome": "pass",
     "subtests": [
       {
@@ -1269,7 +1269,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 321,
+    "ms": 347,
     "outcome": "pass",
     "subtests": [
       {
@@ -1492,7 +1492,233 @@
   },
   {
     "kind": "testharness",
-    "ms": 420,
+    "ms": 259,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "> .foo in @scope,.nest created by string valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "> .foo in .nest,@scope created by string valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "> .foo in @scope,.nest,@media screen created by string valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "> .foo in .nest,@scope,@media screen created by string valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "> .foo in @scope,.nest created by insertRule valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "> .foo in .nest,@scope created by insertRule valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "> .foo in @scope,.nest,@media screen created by insertRule valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "> .foo in .nest,@scope,@media screen created by insertRule valid",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/at-scope-relative-syntax.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 565,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "idl_test setup",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "idl_test validation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSLayerBlockRule interface: existence and properties of interface object",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSLayerBlockRule interface object length",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSLayerBlockRule interface object name",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSLayerBlockRule interface: existence and properties of interface prototype object",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSLayerBlockRule interface: existence and properties of interface prototype object's \"constructor\" property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSLayerBlockRule interface: existence and properties of interface prototype object's @@unscopables property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSLayerBlockRule interface: attribute name",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSLayerBlockRule must be primary interface of block",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Stringification of block",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSLayerBlockRule interface: block must inherit property \"name\" with the proper type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSLayerStatementRule interface: existence and properties of interface object",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSLayerStatementRule interface object length",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSLayerStatementRule interface object name",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSLayerStatementRule interface: existence and properties of interface prototype object",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSLayerStatementRule interface: existence and properties of interface prototype object's \"constructor\" property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSLayerStatementRule interface: existence and properties of interface prototype object's @@unscopables property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSLayerStatementRule interface: attribute nameList",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSLayerStatementRule must be primary interface of statement",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Stringification of statement",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSLayerStatementRule interface: statement must inherit property \"nameList\" with the proper type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSScopeRule interface: existence and properties of interface object",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSScopeRule interface object length",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSScopeRule interface object name",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSScopeRule interface: existence and properties of interface prototype object",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSScopeRule interface: existence and properties of interface prototype object's \"constructor\" property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSScopeRule interface: existence and properties of interface prototype object's @@unscopables property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSScopeRule interface: attribute start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSScopeRule interface: attribute end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSScopeRule must be primary interface of scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Stringification of scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSScopeRule interface: scope must inherit property \"start\" with the proper type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSScopeRule interface: scope must inherit property \"end\" with the proper type",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/idlharness.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -1520,7 +1746,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 292,
+    "ms": 367,
     "outcome": "pass",
     "subtests": [
       {
@@ -1548,7 +1774,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 361,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -1561,7 +1787,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 276,
     "outcome": "pass",
     "subtests": [
       {
@@ -1589,7 +1815,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -1602,7 +1828,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 346,
     "outcome": "pass",
     "subtests": [
       {
@@ -1780,7 +2006,135 @@
   },
   {
     "kind": "testharness",
-    "ms": 357,
+    "ms": 301,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "A1 Layer rules with import",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A2 Layer rules with import",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A3 Layer rules with import",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A4 Layer rules with import",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "B1 Anonymous imports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "B2 Anonymous imports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "B3 Anonymous imports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "B4 Anonymous imports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "C1 Named imports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "C2 Named imports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "C3 Named imports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "C4 Named imports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "C5 Named imports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "C6 Named imports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "C7 Named imports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "C8 Named imports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "C9 Named imports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "D1 Layer statement with imports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "D2 Layer statement with imports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "D3 Layer statement with imports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "D4 Layer statement with imports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "D5 Layer statement with imports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "D6 Layer statement with imports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "E1 Named imports establish layer even with network errors",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/layer-import.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -1833,7 +2187,55 @@
   },
   {
     "kind": "testharness",
-    "ms": 241,
+    "ms": 799,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "A1 Basic",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A2 Basic",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "B1 Basic import",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "B2 Basic import",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "C1 Reordering",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "C2 Reordering",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "C3 Reordering",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "C4 Reordering",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/layer-media-query.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 281,
     "outcome": "pass",
     "subtests": [
       {
@@ -1846,7 +2248,103 @@
   },
   {
     "kind": "testharness",
-    "ms": 403,
+    "ms": 311,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Basic layer block name",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Anonymous layer block name",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Basic layer statement name",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Layer statement with multiple names",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Nested layer block names",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Nested layer statement name lists",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Import into anonymous layer",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Import into named layer",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Import without layer",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/layer-rules-cssom.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 296,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "length and item",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule before imports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule after imports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insert other rules to pre-import layer statements fails",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insert other rules before the first layer statement without imports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteRule before imports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "deleteRule after imports",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/layer-statement-before-import.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -1859,7 +2357,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [
       {
@@ -1887,7 +2385,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -1930,7 +2428,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 261,
     "outcome": "pass",
     "subtests": [
       {
@@ -1953,7 +2451,125 @@
   },
   {
     "kind": "testharness",
-    "ms": 382,
+    "ms": 300,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@import url(\"nonexist.css\") supports(); should be an invalid import rule due to an invalid supports() declaration",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@import url(\"nonexist.css\") supports(foo: bar); should be an invalid import rule due to an invalid supports() declaration",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@import url(\"nonexist.css\") supports(display:block); should be a valid supports() import rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@import url(\"nonexist.css\") supports((display:flex)); should be a valid supports() import rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@import url(\"nonexist.css\") supports(not (display: flex)); should be a valid supports() import rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@import url(\"nonexist.css\") supports((display: flex) and (display: block)); should be a valid supports() import rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@import url(\"nonexist.css\") supports((display: flex) or (display: block)); should be a valid supports() import rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@import url(\"nonexist.css\") supports((display: flex) or (foo: bar)); should be a valid supports() import rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@import url(\"nonexist.css\") supports(display: block !important); should be a valid supports() import rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@import url(\"nonexist.css\") layer supports(); should be an invalid import rule due to an invalid supports() declaration",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@import url(\"nonexist.css\") layer supports(foo: bar); should be an invalid import rule due to an invalid supports() declaration",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@import url(\"nonexist.css\") layer(A) supports((display: flex) or (foo: bar)); should be a valid supports() import rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@import url(\"nonexist.css\") layer(A.B) supports((display: flex) and (foo: bar)); should be a valid supports() import rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@import url(\"nonexist.css\") supports(selector(a)); should be a valid supports() import rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@import url(\"nonexist.css\") supports(selector(p a)); should be a valid supports() import rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@import url(\"nonexist.css\") supports(selector(p > a)); should be a valid supports() import rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@import url(\"nonexist.css\") supports(selector(p + a)); should be a valid supports() import rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@import url(\"nonexist.css\") supports(font-tech(color-colrv1)); should be a valid supports() import rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@import url(\"nonexist.css\") supports(font-format(opentype)); should be a valid supports() import rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@import url(nonexist.css) supports(display:block); should be a valid supports() import rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@import \"nonexist.css\" supports(display:block); should be a valid supports() import rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@import url(\"nonexist.css\") supports; should still be a valid import rule with an invalid supports() declaration",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/parsing/supports-import-parsing.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 325,
     "outcome": "pass",
     "subtests": [
       {
@@ -1976,7 +2592,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [
       {
@@ -1989,7 +2605,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 352,
     "outcome": "pass",
     "subtests": [
       {
@@ -2017,7 +2633,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 346,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "revert-rule in a custom property",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/revert-rule-custom-property.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -2040,7 +2669,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 387,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -2058,7 +2687,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -2091,7 +2720,75 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 335,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "revert-rule in document rule falls back to :host rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "revert-rule in document rule falls back to ::slotted rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "revert-rule in :host rule has no effect when a document rule already wins",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "revert-rule with no shadow fallback falls through to unset (inherited)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "revert-rule in document rule falls back to the winning :host rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "revert-rule chain across document rule and :host rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "revert-rule in ::part() rule falls back to earlier ::part() rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "revert-rule in ::part() rule falls back to shadow-internal rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "revert-rule in shadow-internal rule has no effect when ::part() rule wins",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "revert-rule in third ::part() rule falls back to second ::part() rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "revert-rule on host and ::part() rule on part are independent",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "revert-rule in higher-specificity ::part() rule falls back to lower-specificity ::part() rule",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/revert-rule-shadow.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 372,
     "outcome": "pass",
     "subtests": [
       {
@@ -2104,7 +2801,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {
@@ -2117,7 +2814,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 257,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -2135,7 +2832,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 274,
     "outcome": "pass",
     "subtests": [
       {
@@ -2148,7 +2845,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 357,
+    "ms": 341,
     "outcome": "pass",
     "subtests": [
       {
@@ -2171,7 +2868,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -2184,7 +2881,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 367,
+    "ms": 291,
     "outcome": "pass",
     "subtests": [
       {
@@ -2257,7 +2954,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 326,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -2290,7 +2987,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 361,
     "outcome": "pass",
     "subtests": [
       {
@@ -2303,7 +3000,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -2426,7 +3123,25 @@
   },
   {
     "kind": "testharness",
-    "ms": 286,
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@scope with external stylesheet through link element",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope with external stylesheet through @import",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-implicit-external.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {
@@ -2489,7 +3204,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 269,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [
       {
@@ -2507,7 +3222,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 241,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -2525,7 +3240,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 392,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -2543,7 +3258,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -2561,7 +3276,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {
@@ -2579,7 +3294,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -2592,7 +3307,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 326,
     "outcome": "pass",
     "subtests": [
       {
@@ -2610,7 +3325,160 @@
   },
   {
     "kind": "testharness",
-    "ms": 253,
+    "ms": 325,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Element becoming scope root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Element becoming scope root (selector list)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Element becoming scope root, with inner :scope rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Parent element becoming scope limit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Parent element becoming scope limit (selector list)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Subject element becoming scope limit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Parent element affecting scope limit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Sibling element affecting scope limit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Toggling inner/outer scope roots",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Element becoming root, with :scope in subject",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scope root with :has()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scope root with :has(), :scope subject",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scope root with :has(), :scope both subject and non-subject",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scope limit with :has()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Element becoming root, with :scope selected by ~ combinator",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Element becoming root via ~ combinator",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Element becoming root via + combinator",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":not(scope) in subject",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":not(scope) in ancestor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":not(scope) in limit subject",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":not(scope) in limit ancestor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":nth-child() in scope root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":nth-child() in scope limit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Modifying selectorText invalidates affected elements",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Modifying selectorText invalidates affected elements (>)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Relative selectors set with selectorText are relative to :scope and &",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Ancestor element affecting nested scope root (Through latter selector in list)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Parent element of subject affecting scope limit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Sandwiched deep implicit scope root, :scope in subject",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-invalidation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -2623,7 +3491,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 341,
     "outcome": "pass",
     "subtests": [
       {
@@ -2636,7 +3504,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -2664,7 +3532,135 @@
   },
   {
     "kind": "testharness",
-    "ms": 398,
+    "ms": 337,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Nesting-selector in <scope-end>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Implicit :scope in <scope-end>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Relative selectors in <scope-end>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Nested nesting-selectors within scope's <stylesheet> select inclusive descendants of the scope root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Nesting-selector within :scope rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Nesting-selector within :scope rule (double nested)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope nested within style rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Parent pseudo class within scope-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Parent pseudo class within body of nested @scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Implicit rule within nested @scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Implicit rule within nested @scope (proximity)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Nested :scope inside an :is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":scope within nested and scoped rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":scope within nested and scoped rule (implied &)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":scope within nested and scoped rule (relative)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scoped nested group rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scoped nested within another scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Implicit (prelude-less) @scope as a nested group rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Insert a nested style rule within @scope, &",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Insert a nested style rule within @scope, :scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Insert a CSSNestedDeclarations rule directly in top-level @scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Mutating selectorText on outer style rule causes correct inner specificity",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Modifying selectorText invalidates inner scoped rules",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Modifying selectorText invalidates inner scoped rules (nested declarations)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-nesting.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -2677,7 +3673,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 286,
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {
@@ -2710,7 +3706,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 388,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -2763,7 +3759,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 253,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [
       {
@@ -2826,7 +3822,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 326,
     "outcome": "pass",
     "subtests": [
       {
@@ -2899,7 +3895,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -2972,7 +3968,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [
       {
@@ -2985,7 +3981,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 284,
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {
@@ -3073,7 +4069,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 235,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {

@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [
       {
@@ -14,7 +14,85 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 347,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSSStyleRule is a CSSGroupingRule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Simple CSSOM manipulation of subrules",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Simple CSSOM manipulation of subrules 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Simple CSSOM manipulation of subrules 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Simple CSSOM manipulation of subrules 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Simple CSSOM manipulation of subrules 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Simple CSSOM manipulation of subrules 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Simple CSSOM manipulation of subrules 6",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Simple CSSOM manipulation of subrules 7",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Simple CSSOM manipulation of subrules 8",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Simple CSSOM manipulation of subrules 9",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Simple CSSOM manipulation of subrules 10",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Mutating the selectorText of outer rule invalidates inner rules",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Manipulation of nested declarations through CSSOM",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-nesting/cssom.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 286,
     "outcome": "pass",
     "subtests": [
       {
@@ -27,7 +105,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -45,7 +123,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 308,
     "outcome": "pass",
     "subtests": [
       {
@@ -58,7 +136,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 320,
     "outcome": "pass",
     "subtests": [
       {
@@ -71,7 +149,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 269,
+    "ms": 331,
     "outcome": "pass",
     "subtests": [
       {
@@ -84,7 +162,241 @@
   },
   {
     "kind": "testharness",
-    "ms": 291,
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Selectors nested invalidation through @media by selectorText",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-nesting/invalidation-004.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 310,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Simple CSSOM manipulation of subrules",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Simple CSSOM manipulation of subrules 1",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-nesting/invalid-inner-rules.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Nested declarations and rules should be handled correctly",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-nesting/mixed-declarations-rules.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Trailing declarations",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Mixed declarations",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSNestedDeclarations.style",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Nested group rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Nested @scope rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Inner rule starting with an ident",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Inserting a CSSNestedDeclaration rule into style rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Inserting a CSSNestedDeclaration rule into nested group rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Attempting to insert a CSSNestedDeclaration rule into top-level @media rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Attempting to insert a CSSNestedDeclaration rule into a stylesheet",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Attempting to insert a CSSNestedDeclaration rule, empty block",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Attempting to insert a CSSNestedDeclaration rule, all invalid declarations",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-nesting/nested-declarations-cssom.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Empty CSSNestedDeclarations do not affect outer serialization",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Empty CSSNestedDeclarations do not affect outer serialization (nested grouping rule)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-nesting/nested-declarations-cssom-whitespace.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 352,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Trailing declarations apply after any preceding rules",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Trailing declarations apply after any preceding rules (no leading)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Trailing declarations apply after any preceding rules (multiple)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Nested declarations rule has same specificity as outer selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Nested declarations rule has top-level specificity behavior",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Nested declarations rule has top-level specificity behavior (max matching)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Bare declartaion in nested grouping rule can match pseudo-element",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Nested group rules have top-level specificity behavior",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Nested @scope rules behave like :where(:scope)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Nested @scope rules behave like :where(:scope) (trailing)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Nested declarations rule responds to parent selector text change",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-nesting/nested-declarations-matching.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 252,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Nesting: Error recovery",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Nesting: Error recovery 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Nesting: Error recovery 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Nesting: Error recovery 3",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-nesting/nested-error-recovery.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Nested rule responds to parent selector text change",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-nesting/nested-rule-cssom-invalidation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -97,7 +409,329 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "The revert-rule keyword can revert to a nested rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The revert-rule keyword can revert to a CSSNestedDeclarationsRule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The revert-rule keyword can revert from a CSSNestedDeclarationsRule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The revert-rule keyword can revert to scoped declarations",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-nesting/nesting-revert-rule.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 295,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".foo { & { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { &.bar { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { & .bar { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { & > .bar { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { > .bar { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { > & .bar { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { + .bar & { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { + .bar, .foo, > .baz { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { .foo { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { .test > & .bar { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { .foo, .foo & { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { .foo, .bar { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { :is(.bar, .baz) { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { &:is(.bar, .baz) { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { :is(.bar, &.baz) { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { &:is(.bar, &.baz) { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { div& { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "INVALID: .foo { &div { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { .class& { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { &.class { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { [attr]& { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { &[attr] { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { #id& { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { &#id { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { :hover& { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { &:hover { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { :is(div)& { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { &:is(div) { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { & .bar & .baz & .qux { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { && { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo { & > section, & > article { color: green; }}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".foo, .bar { & + .baz, &.qux { color: green; }}",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-nesting/parsing.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 316,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Declarations are serialized on one line, rules on two.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Mixed declarations/rules are on two lines.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Implicit rule is serialized",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Implicit rule not removed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Implicit + empty hover rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Implicit like rule not in first position",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Two implicit-like rules",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Implicit like rule after decls",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Implicit like rule after decls, missing closing braces",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Implicit like rule with other selectors",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Implicit-like rule in style rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Empty conditional rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Empty style rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Empty conditional inside style rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Empty style inside conditional",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-nesting/serialize-group-rules-with-decls.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Outer selectorText text mutation with inner style rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Outer selectorText text mutation with inner @media rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Outer selectorText text mutation with inner @supports rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Outer selectorText text mutation with inner @layer rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Outer selectorText text mutation with inner @container rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Outer selectorText text mutation with inner @scope rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Outer selectorText text mutation with inner nested decl. rule",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-nesting/set-selector-text.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -112,5 +746,18 @@
       }
     ],
     "url": "http://web-platform.test:8000/css/css-nesting/top-level-is-scope.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Nesting: Specificity of top-level '&'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-nesting/top-level-parent-pseudo-specificity.html"
   }
 ]

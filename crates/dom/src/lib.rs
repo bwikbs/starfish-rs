@@ -661,6 +661,10 @@ pub struct Cssom {
     pub rewritten: std::collections::HashMap<NodeId, (String, SheetText)>,
     /// The `<style>` / `<link>` sheets that are `disabled`.
     pub disabled: std::collections::HashSet<NodeId>,
+    /// E231-M3: those that a script turned on, whatever their title.
+    pub enabled: std::collections::HashSet<NodeId>,
+    /// E231-M3: the preferred set, once a script put a sheet with a title in.
+    pub preferred: Option<String>,
     /// `adoptedStyleSheets` as text, by document or shadow root.
     pub adopted: std::collections::HashMap<NodeId, Vec<String>>,
     /// E228-M2: what `CSS.registerProperty()` was given.
@@ -790,6 +794,9 @@ impl Document {
 
     /// The child list of `parent` changes.
     fn relist(&mut self, parent: NodeId) {
+        if !self.cssom.rewritten.is_empty() {
+            self.cssom.rewritten.remove(&parent); // E231-M6: a `<style>` is read again
+        }
         self.kept_lists.remove(&parent);
         self.list_versions[0] += 1;
     }
@@ -2167,6 +2174,61 @@ impl Document {
         self.shadow_version += 1;
         self.mutation_version += 1;
         sr
+    }
+
+    /// E231-M3: `added` came into the tree: the first sheet there with a title names the
+    /// preferred set, after those that were there.
+    pub fn prefer_sheet(&mut self, added: &[NodeId]) {
+        if self.cssom.preferred.is_some() {
+            return;
+        }
+        let titled = |d: &Document, n: NodeId| {
+            matches!(d.tag_name(n), Some("style" | "link")) && d.get_attribute(n, "title").is_some_and(|t| !t.is_empty())
+        };
+        let below = |d: &Document, root: NodeId, skip: &[NodeId]| {
+            let (mut stack, mut found) = (vec![root], Vec::new());
+            while let Some(n) = stack.pop() {
+                found.extend(titled(d, n).then_some(n));
+                stack.extend(d.children(n).into_iter().rev().filter(|c| !skip.contains(c)));
+            }
+            found
+        };
+        let new: Vec<_> = added.iter().flat_map(|&n| below(self, n, &[])).collect();
+        if new.is_empty() {
+            return;
+        }
+        let mut preferred = None;
+        for n in below(self, self.root(), added).into_iter().chain(new) {
+            let sheet = self.tag_name(n) == Some("style")
+                || self.get_attribute(n, "rel").is_some_and(|r| r.split_ascii_whitespace().any(|r| r.eq_ignore_ascii_case("stylesheet")));
+            if sheet {
+                self.sheet_applies(n, &mut preferred);
+            }
+        }
+        self.cssom.preferred = preferred;
+    }
+
+    /// E231-M3: whether the sheet of `n`, a `<style>` or a `<link>`, applies: not if it is
+    /// disabled, or has a title and is not of the preferred set, which the first one with a
+    /// title names (CSSOM 1 §6.2). `preferred`: the name so far, in document order.
+    pub fn sheet_applies(&self, n: NodeId, preferred: &mut Option<String>) -> bool {
+        let link = self.tag_name(n) == Some("link");
+        if link && self.get_attribute(n, "disabled").is_some() {
+            return false;
+        }
+        let rel = self.get_attribute(n, "rel").unwrap_or_default();
+        let alternate = link && rel.split_ascii_whitespace().any(|r| r.eq_ignore_ascii_case("alternate"));
+        let title = self.get_attribute(n, "title").filter(|t| !t.is_empty());
+        let of_set = match title {
+            _ if alternate => false,
+            Some(_) if self.enclosing_shadow_root(n).is_some() => true,
+            Some(title) => {
+                let named = self.cssom.preferred.as_deref();
+                named.unwrap_or_else(|| preferred.get_or_insert_with(|| title.to_string())) == title
+            }
+            None => true,
+        };
+        !self.cssom.disabled.contains(&n) && (of_set || self.cssom.enabled.contains(&n))
     }
 
     /// E230-M2: the files of the sheet of `n`, a `<link>` in a shadow tree or a `<style>`

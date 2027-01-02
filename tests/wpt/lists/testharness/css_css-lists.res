@@ -33,4 +33,4 @@ http://web-platform.test:8000/css/css-lists/parsing/list-style-shorthand.sub.htm
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-lists/parsing/list-style-type-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-lists/parsing/list-style-type-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-lists/parsing/list-style-type-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-lists/parsing/list-style-valid.html
+http://web-platform.test:8000/css/css-lists/parsing/list-style-valid.html

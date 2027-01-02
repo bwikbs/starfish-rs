@@ -22,8 +22,14 @@ pub(crate) fn install(ctx: &mut Context) {
             .function(NativeFunction::from_fn_ptr(version), js_string!("version"), 1)
             .function(NativeFunction::from_fn_ptr(scan), js_string!("scan"), 1)
             .function(NativeFunction::from_fn_ptr(strip_text), js_string!("strip"), 1)
-            .function(NativeFunction::from_fn_ptr(selector), js_string!("selector"), 1)
+            .function(NativeFunction::from_fn_ptr(selector), js_string!("selector"), 4)
+            .function(NativeFunction::from_fn_ptr(media), js_string!("media"), 1)
+            .function(NativeFunction::from_fn_ptr(quote), js_string!("quote"), 1)
+            .function(NativeFunction::from_fn_ptr(imported), js_string!("imported"), 2)
+            .function(NativeFunction::from_fn_ptr(absolute), js_string!("absolute"), 2)
+            .function(NativeFunction::from_fn_ptr(is_off), js_string!("isOff"), 1)
             .function(NativeFunction::from_fn_ptr(splice), js_string!("splice"), 4)
+            .function(NativeFunction::from_fn_ptr(kept), js_string!("kept"), 4)
             .function(NativeFunction::from_fn_ptr(commit), js_string!("commit"), 2)
             .function(NativeFunction::from_fn_ptr(disable), js_string!("disable"), 2)
             .function(NativeFunction::from_fn_ptr(adopt), js_string!("adopt"), 2)
@@ -59,28 +65,48 @@ pub(crate) fn is_sheet(doc: &Document, id: NodeId) -> bool {
     }
 }
 
+/// E231-M8: whether `res`, of `url`, is no sheet for `doc`.
+pub(crate) fn refused(doc: &Document, url: &starfish_net::Url, res: &starfish_net::Resource) -> bool {
+    let own = doc.own_url().and_then(|u| starfish_net::Url::parse(u).ok());
+    res.refused_as_sheet(url, own.as_ref().filter(|_| doc.mode() == starfish_dom::DocumentMode::Quirks))
+}
+
+fn sheets_below(doc: &Document, root: NodeId) -> Vec<NodeId> {
+    let mut out = Vec::new();
+    let mut stack: Vec<NodeId> = doc.children(root).into_iter().rev().collect();
+    while let Some(id) = stack.pop() {
+        if is_sheet(doc, id) {
+            out.push(id);
+        }
+        stack.extend(doc.children(id).into_iter().rev());
+    }
+    out
+}
+
+/// E231-M3: `isOff(el)`: whether its sheet is `disabled`, also by its title.
+fn is_off(_t: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = handle(args, 0)?;
+    let doc = h.shared.borrow();
+    let mut preferred = None;
+    if doc.get_attribute(h.id, "title").is_some_and(|t| !t.is_empty()) {
+        for n in sheets_below(&doc, doc.root()).into_iter().take_while(|&n| n != h.id) {
+            doc.sheet_applies(n, &mut preferred);
+        }
+    }
+    Ok((!doc.sheet_applies(h.id, &mut preferred)).into())
+}
+
 /// `list(root)`: the `<style>` and `<link rel=stylesheet>` elements below
 /// `root` (a document or shadow root), in tree order, not in shadow trees.
 fn list(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = handle(args, 0)?;
-    let ids: Vec<NodeId> = {
-        let doc = h.shared.borrow();
-        let mut out = Vec::new();
-        let mut stack: Vec<NodeId> = doc.children(h.id).into_iter().rev().collect();
-        while let Some(id) = stack.pop() {
-            if is_sheet(&doc, id) {
-                out.push(id);
-            }
-            stack.extend(doc.children(id).into_iter().rev());
-        }
-        out
-    };
+    let ids = sheets_below(&h.shared.borrow(), h.id);
     let nodes = ids.into_iter().map(|id| super::wrap_node(id, ctx).map(JsValue::from)).collect::<JsResult<Vec<_>>>()?;
     Ok(JsArray::from_iter(nodes, ctx).into())
 }
 
 /// What a sheet is read from: a `<style>`'s text, a `<link>`'s `href`.
-fn source_of(doc: &Document, id: NodeId) -> String {
+pub(crate) fn source_of(doc: &Document, id: NodeId) -> String {
     if doc.tag_name(id) == Some("link") {
         return doc.get_attribute(id, "href").unwrap_or("").to_string();
     }
@@ -116,26 +142,42 @@ fn text(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> 
         (Some(css), _) => css,
         (None, false) => src,
         (None, true) => {
-            let base = super::loader_and_base(ctx).map(|(_, base)| base);
-            let url = base.and_then(|b| b.join(&src).ok());
-            let asks = super::csp::asks(&h.shared.borrow(), h.id);
-            let el = Some(h.id);
-            let got = url.map(|u| super::csp::load(ctx, el, &asks, ("style-src", &u), false));
-            match got.and_then(Result::ok) {
-                Some((r, _)) if r.blocked_by_nosniff(false) => String::new(),
-                Some((r, true)) => {
-                    starfish_net::decode_subresource(&r.bytes, r.content_type.as_deref(), &fallback)
-                }
-                // E145-M3: the rules of another origin's sheet are not the page's to read.
-                Some((_, false)) => {
-                    let message = "Cannot access rules of a sheet of another origin";
-                    return Err(super::interfaces::dom_err(ctx, "SecurityError", message));
-                }
-                None => String::new(),
-            }
+            fetched(ctx, &h, &src, &fallback)?
         }
     };
     Ok(JsString::from(css).into())
+}
+
+/// The text of the sheet `url`, as `el` asks for it; `""` when it is not there.
+fn fetched(ctx: &mut Context, el: &NodeHandle, url: &str, encoding: &str) -> JsResult<String> {
+    let base = super::loader_and_base(ctx).map(|(_, base)| base);
+    let url = base.and_then(|b| b.join(url).ok());
+    let asks = super::csp::asks(&el.shared.borrow(), el.id);
+    let got = url.as_ref().map(|u| super::csp::load(ctx, Some(el.id), &asks, ("style-src", u), false));
+    match got.and_then(Result::ok) {
+        Some((r, _)) if url.is_some_and(|u| refused(&el.shared.borrow(), &u, &r)) => Ok(String::new()),
+        Some((r, true)) => Ok(starfish_net::decode_subresource(&r.bytes, r.content_type.as_deref(), encoding)),
+        // E145-M3: the rules of another origin's sheet are not the page's to read.
+        Some((_, false)) => {
+            let message = "Cannot access rules of a sheet of another origin";
+            Err(super::interfaces::dom_err(ctx, "SecurityError", message))
+        }
+        None => Ok(String::new()),
+    }
+}
+
+/// E231-M2: `imported(el, url)`: the text of a sheet that the one of `el` imports.
+fn imported(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let (h, url) = (handle(args, 0)?, str_arg(args, 1, ctx)?);
+    let encoding = h.shared.borrow().encoding().to_string();
+    Ok(JsString::from(fetched(ctx, &h, &url, &encoding)?).into())
+}
+
+/// E231-M2: `absolute(css, base)`: with its `url()`s against `base`.
+fn absolute(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let (css, base) = (str_arg(args, 0, ctx)?, str_arg(args, 1, ctx)?);
+    let Ok(base) = starfish_net::Url::parse(&base) else { return Ok(JsString::from(css).into()) };
+    Ok(JsString::from(starfish_css::absolute_urls(&css, |to| base.join(to).ok().map(String::from))).into())
 }
 
 fn with_cssom(h: &NodeHandle, f: impl FnOnce(&mut starfish_dom::Cssom, &Document)) {
@@ -165,6 +207,13 @@ fn splice(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue
     let mut doc = h.shared.borrow_mut();
     let source = source_of(&doc, h.id);
     Ok(doc.splice_sheet(h.id, &source, at, remove, css.as_deref()).into())
+}
+
+/// E231-M6: `kept(el)`: whether the last `commit` still counts.
+fn kept(_t: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = handle(args, 0)?;
+    let doc = h.shared.borrow();
+    Ok(doc.cssom().rewritten.contains_key(&h.id).into())
 }
 
 /// The array of strings that is argument `i`.
@@ -197,8 +246,21 @@ fn strip_text(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsV
     Ok(JsString::from(scan::strip(&str_arg(args, 0, ctx)?)).into())
 }
 
+/// E231-M1: `selector(text, [prefix, namespace, …], bare, nested)`: see `selector_text`.
 fn selector(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    Ok(JsString::from(scan::selector(&str_arg(args, 0, ctx)?)).into())
+    let text = str_arg(args, 0, ctx)?;
+    let namespaces = strings(args, 1, ctx)?.chunks_exact(2).map(|n| (n[0].clone(), n[1].clone())).collect();
+    let on = |i: usize| args.get(i).is_some_and(JsValue::to_boolean);
+    let text = starfish_css::selector_text(&text, namespaces, on(2), on(3));
+    Ok(text.map_or(JsValue::null(), |t| JsString::from(t).into()))
+}
+
+fn media(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    Ok(JsString::from(starfish_css::media_text(&str_arg(args, 0, ctx)?)).into())
+}
+
+fn quote(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    Ok(JsString::from(starfish_css::quoted_string(&str_arg(args, 0, ctx)?)).into())
 }
 
 /// `disable(el, on)`.
@@ -208,8 +270,10 @@ fn disable(_t: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsVal
     with_cssom(&h, |c, _| {
         if on {
             c.disabled.insert(h.id);
+            c.enabled.remove(&h.id);
         } else {
             c.disabled.remove(&h.id);
+            c.enabled.insert(h.id);
         }
     });
     Ok(JsValue::undefined())
@@ -253,7 +317,9 @@ fn scope(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
     let Some((roots, limits)) = starfish_css::parse_scope(&text) else {
         return Ok(JsValue::null());
     };
-    let js = |t: Option<String>| t.map_or(JsValue::null(), |t| JsString::from(scan::selector(&t)).into());
+    let js = |t: Option<String>| t.map_or(JsValue::null(), |t| {
+        JsString::from(starfish_css::selector_text(&t, Vec::new(), false, false).unwrap_or(t)).into()
+    });
     Ok(JsArray::from_iter([js(roots), js(limits)], ctx).into())
 }
 
@@ -300,9 +366,8 @@ fn register_property(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRes
     Ok(if known { js_string!("InvalidModificationError") } else { js_string!("") }.into())
 }
 
-/// `block(text, font)`: declarations as a declaration block keeps them; `font`: those of
-/// an `@font-face`.
+/// `block(text, type)`: declarations as the block of a rule of that `type` keeps them.
 fn block(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let text = str_arg(args, 0, ctx)?;
-    Ok(JsString::from(super::style::normalize_block(&text, args.get(1).is_some_and(JsValue::to_boolean))).into())
+    Ok(JsString::from(super::style::normalize_block(&text, super::style::Kind::of(args.get(1).and_then(JsValue::as_number)))).into())
 }

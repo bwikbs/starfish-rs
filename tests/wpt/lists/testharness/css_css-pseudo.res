@@ -18,7 +18,7 @@ http://web-platform.test:8000/css/css-pseudo/chrome-486467574.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/first-line-allowed-properties.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/focus-visible-originating-element.html
 http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-007.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-009.html
+http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-009.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-010.html
 http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-011.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-computed-inheritance.html

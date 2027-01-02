@@ -6,7 +6,7 @@ http://web-platform.test:8000/css/css-properties-values-api/at-property-optional
 http://web-platform.test:8000/css/css-properties-values-api/at-property-shadow.html
 http://web-platform.test:8000/css/css-properties-values-api/at-property-stylesheets.html
 # [fail] http://web-platform.test:8000/css/css-properties-values-api/at-property-typedom.html
-# [fail] http://web-platform.test:8000/css/css-properties-values-api/at-property-viewport-units-dynamic.html
+http://web-platform.test:8000/css/css-properties-values-api/at-property-viewport-units-dynamic.html
 http://web-platform.test:8000/css/css-properties-values-api/at-property-viewport-units.html
 http://web-platform.test:8000/css/css-properties-values-api/at-property.html
 http://web-platform.test:8000/css/css-properties-values-api/conditional-rules.html

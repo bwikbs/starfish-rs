@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [
       {
@@ -14,7 +14,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 296,
+    "ms": 437,
     "outcome": "pass",
     "subtests": [
       {
@@ -27,7 +27,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 397,
+    "ms": 331,
     "outcome": "pass",
     "subtests": [
       {
@@ -95,7 +95,40 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 432,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "body ::selection uses the originating custom property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "body ::selection uses its own custom property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "div::selection uses the originating element custom property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "div::selection uses its own custom property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "div::selection properties are not present on the originating element",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-009.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 473,
     "outcome": "pass",
     "subtests": [
       {
@@ -113,7 +146,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 318,
     "outcome": "pass",
     "subtests": [
       {
@@ -171,7 +204,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 320,
+    "ms": 340,
     "outcome": "pass",
     "subtests": [
       {
@@ -219,7 +252,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 315,
     "outcome": "pass",
     "subtests": [
       {
@@ -237,7 +270,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -250,7 +283,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 269,
     "outcome": "pass",
     "subtests": [
       {

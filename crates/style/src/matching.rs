@@ -359,9 +359,13 @@ fn nth_of_index(doc: &Document, el: NodeId, of: &[Selector], from_end: bool) -> 
 
 /// Whether `el` satisfies the attribute selector `a`.
 fn attr_matches(doc: &Document, el: NodeId, a: &AttrSelector) -> bool {
-    let Some(have) = doc.get_attribute(el, &a.name) else {
-        return false;
-    };
+    if a.ns.is_some() {
+        return a.names().iter().any(|n| doc.get_attribute(el, n).is_some_and(|have| value_matches(have, a)));
+    }
+    doc.get_attribute(el, &a.name).is_some_and(|have| value_matches(have, a))
+}
+
+fn value_matches(have: &str, a: &AttrSelector) -> bool {
     let ci = a.case_insensitive;
     match a.op {
         AttrOp::Exists => true,

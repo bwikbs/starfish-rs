@@ -3,7 +3,7 @@ http://web-platform.test:8000/css/css-transforms/2d-rotate-js.html
 http://web-platform.test:8000/css/css-transforms/2d-transform-inline-js.html
 http://web-platform.test:8000/css/css-transforms/3d-point-mapping-2-transforminterop.html
 http://web-platform.test:8000/css/css-transforms/3d-point-mapping-3.html
-# [vacuous-pass:TRANSFORM_3D_UNIMPLEMENTED] http://web-platform.test:8000/css/css-transforms/3d-point-mapping-4.html
+http://web-platform.test:8000/css/css-transforms/3d-point-mapping-4.html
 http://web-platform.test:8000/css/css-transforms/3d-point-mapping-coplanar.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/3d-point-mapping-origins.html
 http://web-platform.test:8000/css/css-transforms/3d-point-mapping-overlapping.html
@@ -50,7 +50,7 @@ http://web-platform.test:8000/css/css-transforms/css-transform-style-evaluation-
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/hittest-preserve-3d-2.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/hittest-preserve-3d.html
 http://web-platform.test:8000/css/css-transforms/inheritance.html
-# [vacuous-pass:BACKFACE_VISIBILITY_UNIMPLEMENTED] http://web-platform.test:8000/css/css-transforms/inline-with-filter-and-hidden-backface.html
+http://web-platform.test:8000/css/css-transforms/inline-with-filter-and-hidden-backface.html
 http://web-platform.test:8000/css/css-transforms/parsing/backface-visibility-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-transforms/parsing/backface-visibility-invalid.html
 http://web-platform.test:8000/css/css-transforms/parsing/backface-visibility-valid.html

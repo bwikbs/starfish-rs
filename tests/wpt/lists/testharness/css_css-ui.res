@@ -21,7 +21,7 @@ http://web-platform.test:8000/css/css-ui/animation/outline-width-composition.htm
 http://web-platform.test:8000/css/css-ui/appearance-parsing.html
 http://web-platform.test:8000/css/css-ui/appearance-property.html
 http://web-platform.test:8000/css/css-ui/appearance-serialization.html
-# [vacuous-pass:BOM_INJECTION_CORRUPTS_PAGE] http://web-platform.test:8000/css/css-ui/box-sizing-027.html
+http://web-platform.test:8000/css/css-ui/box-sizing-027.html
 http://web-platform.test:8000/css/css-ui/button-author-level-padding-applies.html
 http://web-platform.test:8000/css/css-ui/caret-color-009.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/caret-color-013.html
@@ -51,7 +51,7 @@ http://web-platform.test:8000/css/css-ui/parsing/box-sizing-invalid.html
 http://web-platform.test:8000/css/css-ui/parsing/box-sizing-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/parsing/canonical-order-outline-sub-properties-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/parsing/caret-color-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-ui/parsing/caret-color-invalid.html
+http://web-platform.test:8000/css/css-ui/parsing/caret-color-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/parsing/caret-color-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/parsing/cursor-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-ui/parsing/cursor-invalid.html
@@ -62,7 +62,7 @@ http://web-platform.test:8000/css/css-ui/parsing/field-sizing-valid.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-ui/parsing/interactivity-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/parsing/interactivity.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/parsing/outline-color-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-ui/parsing/outline-color-invalid.html
+http://web-platform.test:8000/css/css-ui/parsing/outline-color-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/parsing/outline-color-valid.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-ui/parsing/outline-invalid.html
 http://web-platform.test:8000/css/css-ui/parsing/outline-offset-computed.html
@@ -77,11 +77,11 @@ http://web-platform.test:8000/css/css-ui/parsing/outline-valid.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-ui/parsing/resize-invalid.html
 http://web-platform.test:8000/css/css-ui/parsing/resize-valid.html
 http://web-platform.test:8000/css/css-ui/parsing/text-overflow-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-ui/parsing/text-overflow-invalid.html
+http://web-platform.test:8000/css/css-ui/parsing/text-overflow-invalid.html
 http://web-platform.test:8000/css/css-ui/parsing/text-overflow-valid.html
 http://web-platform.test:8000/css/css-ui/parsing/user-select-computed-contain.html
 http://web-platform.test:8000/css/css-ui/parsing/user-select-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-ui/parsing/user-select-invalid.html
+http://web-platform.test:8000/css/css-ui/parsing/user-select-invalid.html
 http://web-platform.test:8000/css/css-ui/parsing/user-select-valid-contain.html
 http://web-platform.test:8000/css/css-ui/parsing/user-select-valid.html
 http://web-platform.test:8000/css/css-ui/parsing/webkit-appearance-alias.html

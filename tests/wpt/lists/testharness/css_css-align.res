@@ -166,13 +166,13 @@ http://web-platform.test:8000/css/css-align/gaps/row-gap-parsing-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/inheritance.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/multicol/align-content-multicol.html
 http://web-platform.test:8000/css/css-align/parsing/align-content-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-align/parsing/align-content-invalid.html
+http://web-platform.test:8000/css/css-align/parsing/align-content-invalid.html
 http://web-platform.test:8000/css/css-align/parsing/align-content-valid.html
 http://web-platform.test:8000/css/css-align/parsing/align-items-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-align/parsing/align-items-invalid.html
 http://web-platform.test:8000/css/css-align/parsing/align-items-valid.html
 http://web-platform.test:8000/css/css-align/parsing/align-self-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-align/parsing/align-self-invalid.html
+http://web-platform.test:8000/css/css-align/parsing/align-self-invalid.html
 http://web-platform.test:8000/css/css-align/parsing/align-self-valid.html
 http://web-platform.test:8000/css/css-align/parsing/column-gap-computed.html
 http://web-platform.test:8000/css/css-align/parsing/column-gap-invalid.html
@@ -192,7 +192,7 @@ http://web-platform.test:8000/css/css-align/parsing/grid-row-gap-computed.html
 http://web-platform.test:8000/css/css-align/parsing/grid-row-gap-invalid.html
 http://web-platform.test:8000/css/css-align/parsing/grid-row-gap-valid.html
 http://web-platform.test:8000/css/css-align/parsing/justify-content-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-align/parsing/justify-content-invalid.html
+http://web-platform.test:8000/css/css-align/parsing/justify-content-invalid.html
 http://web-platform.test:8000/css/css-align/parsing/justify-content-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/parsing/justify-items-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-align/parsing/justify-items-invalid.html
@@ -201,15 +201,15 @@ http://web-platform.test:8000/css/css-align/parsing/justify-self-computed.html
 http://web-platform.test:8000/css/css-align/parsing/justify-self-invalid.html
 http://web-platform.test:8000/css/css-align/parsing/justify-self-valid.html
 http://web-platform.test:8000/css/css-align/parsing/place-content-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-align/parsing/place-content-invalid.html
+http://web-platform.test:8000/css/css-align/parsing/place-content-invalid.html
 http://web-platform.test:8000/css/css-align/parsing/place-content-shorthand.html
 http://web-platform.test:8000/css/css-align/parsing/place-content-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/parsing/place-items-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-align/parsing/place-items-invalid.html
+http://web-platform.test:8000/css/css-align/parsing/place-items-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/parsing/place-items-shorthand.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/parsing/place-items-valid.html
 http://web-platform.test:8000/css/css-align/parsing/place-self-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-align/parsing/place-self-invalid.html
+http://web-platform.test:8000/css/css-align/parsing/place-self-invalid.html
 http://web-platform.test:8000/css/css-align/parsing/place-self-shorthand.html
 http://web-platform.test:8000/css/css-align/parsing/place-self-valid.html
 http://web-platform.test:8000/css/css-align/parsing/row-gap-computed.html

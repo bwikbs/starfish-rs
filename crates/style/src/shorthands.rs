@@ -34,6 +34,8 @@ pub fn longhands(name: &str) -> Option<&'static [&'static str]> {
             "border-top-color", "border-right-color", "border-bottom-color", "border-left-color",
             "border-image-source", "border-image-slice", "border-image-width", "border-image-outset", "border-image-repeat",
         ],
+        // E231-M4
+        "border-image" => names!["border-image-source", "border-image-slice", "border-image-width", "border-image-outset", "border-image-repeat"],
         "border-radius" => names!["border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius", "border-bottom-left-radius"],
         "outline" => names!["outline-color", "outline-style", "outline-width"],
         // E214-M1
@@ -145,12 +147,43 @@ pub(crate) fn columns(get: &dyn Fn(&str) -> String) -> String {
 
 const ALL: &[&str] = &[
     "margin", "padding", "inset", "scroll-margin", "scroll-padding", "border-width", "border-style", "border-color",
-    "border-top", "border-right", "border-bottom", "border-left", "border", "border-radius", "outline", "column-rule", "row-rule", "rule", "rule-width", "rule-style", "rule-color", "rule-break", "rule-visibility-items", "column-rule-inset", "row-rule-inset", "rule-inset", "column-rule-inset-cap", "row-rule-inset-cap", "rule-inset-cap", "column-rule-inset-junction", "row-rule-inset-junction", "rule-inset-junction", "column-rule-inset-start", "row-rule-inset-start", "rule-inset-start", "column-rule-inset-end", "row-rule-inset-end", "rule-inset-end",
+    "border-top", "border-right", "border-bottom", "border-left", "border", "border-image", "border-radius", "outline", "column-rule", "row-rule", "rule", "rule-width", "rule-style", "rule-color", "rule-break", "rule-visibility-items", "column-rule-inset", "row-rule-inset", "rule-inset", "column-rule-inset-cap", "row-rule-inset-cap", "rule-inset-cap", "column-rule-inset-junction", "row-rule-inset-junction", "rule-inset-junction", "column-rule-inset-start", "row-rule-inset-start", "rule-inset-start", "column-rule-inset-end", "row-rule-inset-end", "rule-inset-end",
     "columns", "line-clamp", "text-box", "position-try", "flex", "flex-flow", "gap", "place-content", "place-items", "place-self", "overflow", "list-style",
     "text-decoration", "background", "background-position", "transition", "animation", "grid", "grid-template", "grid-area", "grid-row",
     "grid-column", "font", "margin-block", "margin-inline", "padding-block", "padding-inline", "inset-block", "inset-inline",
     "scroll-margin-block", "scroll-margin-inline", "scroll-padding-block", "scroll-padding-inline",
 ];
+
+/// The parts of `border-image`, with their initial values.
+const IMAGE: [(&str, &str); 5] = [("source", "none"), ("slice", "100%"), ("width", "1"), ("outset", "0"), ("repeat", "stretch")];
+
+/// E231-M4: `url(a) 30 / 1px round` → its five values.
+fn border_image(v: &str) -> Option<Vec<String>> {
+    let (mut source, mut repeat) = (None, Vec::new());
+    // The slice, the width and the outset, by the slashes before them.
+    let mut sizes: [Vec<&str>; 3] = Default::default();
+    let mut at = 0;
+    for t in split_ws_top(v) {
+        let lower = t.to_ascii_lowercase();
+        match &*lower {
+            "/" if at < 2 && !sizes[0].is_empty() => at += 1,
+            "stretch" | "repeat" | "round" | "space" if repeat.len() < 2 => repeat.push(lower),
+            "fill" if at == 0 => sizes[0].push(t),
+            "auto" if at == 1 => sizes[1].push(t),
+            _ if is_length(t) => sizes[at].push(t),
+            _ if source.is_none() && (lower == "none" || lower.contains('(')) => source = Some(t.to_string()),
+            _ => return None,
+        }
+    }
+    if at > 0 && sizes[at].is_empty() || sizes.iter().any(|s| s.len() > 5) {
+        return None;
+    }
+    let sizes = sizes.into_iter().zip(&IMAGE[1..4]).map(|(s, (_, initial))| if s.is_empty() { initial.to_string() } else { s.join(" ") });
+    let mut out = vec![source.unwrap_or_else(|| "none".into())];
+    out.extend(sizes);
+    out.push(if repeat.is_empty() { "stretch".into() } else { repeat.join(" ") });
+    Some(out)
+}
 
 fn is_length(t: &str) -> bool {
     let t = t.to_ascii_lowercase();
@@ -328,6 +361,7 @@ fn split(name: &str, value: &str) -> Option<Vec<(&'static str, String)>> {
             out.extend(["none", "100%", "1", "0", "stretch"].map(String::from));
             all(out)
         }
+        "border-image" => all(border_image(v)?),
         "outline" => {
             let [w, s, c] = line(v, ["initial", "initial", "initial"])?;
             all(vec![c, s, w])
@@ -663,6 +697,11 @@ pub fn specified(name: &str, get: &dyn Fn(&str) -> String) -> Option<String> {
             if name == "border" && ["width", "style", "color"].iter().any(|p| side(p).iter().any(|x| *x != side(p)[0])) {
                 return Some(String::new());
             }
+            // E231-M4: it sets the image to none.
+            let set = |n: &str, initial: &str| !["", "initial", initial].contains(&&*get(&format!("border-image-{n}")));
+            if name == "border" && IMAGE.iter().any(|(n, initial)| set(n, initial)) {
+                return Some(String::new());
+            }
             let [w, s, c] = ["width", "style", "color"].map(|p| match name {
                 "border" => get(&format!("border-top-{p}")),
                 _ => get(&format!("{name}-{p}")),
@@ -670,6 +709,24 @@ pub fn specified(name: &str, get: &dyn Fn(&str) -> String) -> Option<String> {
             let kept = skip(vec![(w, &["medium"]), (s, &["none"]), (c, &["currentcolor"])]);
             if kept.is_empty() { "medium".into() } else { kept.join(" ") }
         }
+        "border-image" => {
+            let [source, slice, width, outset, repeat] = IMAGE.map(|(n, initial)| {
+                Some(get(&format!("border-image-{n}"))).filter(|v| v != "initial").unwrap_or_else(|| initial.to_string())
+            });
+            let mut out = Vec::new();
+            out.extend(Some(source).filter(|s| s != "none"));
+            out.extend(match (&*slice, &*width, &*outset) {
+                ("100%", "1", "0") => None,
+                (_, "1", "0") => Some(slice),
+                (_, _, "0") => Some(format!("{slice} / {width}")),
+                (_, "1", _) => Some(format!("{slice} / / {outset}")),
+                _ => Some(format!("{slice} / {width} / {outset}")),
+            });
+            out.extend(Some(repeat).filter(|r| r != "stretch"));
+            if out.is_empty() { "none".into() } else { out.join(" ") }
+        }
+        // E231-M4: one that is `initial` among others is none of its words.
+        "flex" if vals.iter().any(|v| v == "initial") => String::new(),
         "outline" => {
             let kept = skip(vec![(get("outline-color"), &[]), (get("outline-style"), &[]), (get("outline-width"), &[])]);
             if kept.is_empty() { "medium".into() } else { kept.join(" ") }
@@ -681,8 +738,9 @@ pub fn specified(name: &str, get: &dyn Fn(&str) -> String) -> Option<String> {
             if kept.is_empty() { "none".into() } else { kept.join(" ") }
         }
         "list-style" => {
-            let kept = skip(names.iter().map(|n| (get(n), &[][..])).collect());
-            if kept.is_empty() { "none".into() } else { kept.join(" ") }
+            let initial: [&[&str]; 3] = [&["outside"], &["none"], &["disc"]];
+            let kept = skip(names.iter().zip(initial).map(|(n, i)| (get(n), i)).collect());
+            if kept.is_empty() { "outside".into() } else { kept.join(" ") }
         }
         "flex-flow" => {
             let kept = skip(vec![(get("flex-direction"), &["row"]), (get("flex-wrap"), &["nowrap"])]);

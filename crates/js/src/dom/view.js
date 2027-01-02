@@ -521,6 +521,72 @@
     });
     return seen.filter((el, i) => el && el !== seen[i - 1]);
   };
+  // E231-M7: the node and the offset a caret at that point would be at.
+  // shortcut: in a control always before its text, and in a shadow tree at its host; find
+  // the place there when a page edits by these.
+  const caretAt = (args, root) => {
+    const at = elementsAt(args, root)[0];
+    if (!at) return null;
+    if (/^(img|video|audio|canvas|iframe|object|embed)$/.test(at.localName) && at.parentNode) {
+      return [at.parentNode, [...at.parentNode.childNodes].indexOf(at)];
+    }
+    let [x, y] = [+args[0], +args[1]];
+    const range = new g.Range();
+    // The box of `n` from `a` to `b` that is nearest: how far it is, and its sides.
+    const nearest = (n, a, b) => {
+      range.setStart(n, a);
+      range.setEnd(n, b);
+      let least = null;
+      for (const [left, top, width, height] of native.rangeBoxes(range)) {
+        if (!width || !height) continue;
+        const [down, across] = [Math.max(top - y, 0, y - top - height), Math.max(left - x, 0, x - left - width)];
+        if (!least || down < least.down || down === least.down && across < least.across) least = { n, down, across, left, top, width, height };
+      }
+      return least;
+    };
+    let best = null;
+    for (const walk = document.createTreeWalker(at, 4); walk.nextNode();) {
+      const found = nearest(walk.currentNode, 0, walk.currentNode.length);
+      if (found && (!best || found.down < best.down || found.down === best.down && found.across < best.across)) best = found;
+    }
+    if (!best) return [at, 0];
+    x = Math.min(Math.max(x, best.left), best.left + best.width);
+    y = Math.min(Math.max(y, best.top), best.top + best.height);
+    let [from, to] = [0, best.n.length];
+    while (to - from > 1) {
+      const middle = (from + to) >> 1, half = nearest(best.n, from, middle);
+      if (half && half.down + half.across < 0.01) to = middle;
+      else from = middle;
+    }
+    const one = nearest(best.n, from, to);
+    const right = one && x > one.left + one.width / 2;
+    return [best.n, right === (getComputedStyle(best.n.parentElement || at).direction !== 'rtl') ? to : from];
+  };
+  const collapsed = ([node, offset]) => {
+    const r = new g.Range();
+    r.setStart(node, offset);
+    return r;
+  };
+  const MADE = Symbol();
+  class CaretPosition {
+    #at;
+    constructor(made, at) { if (made !== MADE) throw new TypeError('Illegal constructor'); this.#at = at; }
+    get offsetNode() { return this.#at[0]; }
+    get offset() { return this.#at[1]; }
+    getClientRect() { return collapsed(this.#at).getBoundingClientRect(); }
+  }
+  Object.defineProperty(CaretPosition.prototype, Symbol.toStringTag, { value: 'CaretPosition', configurable: true });
+  Object.defineProperty(g, 'CaretPosition', { value: CaretPosition, writable: true, configurable: true });
+  methods(Document.prototype, {
+    caretPositionFromPoint(x, y) {
+      const at = caretAt(arguments, this);
+      return at && new CaretPosition(MADE, at);
+    },
+    caretRangeFromPoint(x = 0, y = 0) {
+      const at = caretAt([x, y], this);
+      return at && collapsed(at);
+    },
+  });
   for (const C of [Document, g.ShadowRoot]) {
     methods(C.prototype, {
       elementFromPoint(x, y) { return elementsAt(arguments, this)[0] || null; },

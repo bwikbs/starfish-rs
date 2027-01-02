@@ -10,7 +10,7 @@ http://web-platform.test:8000/css/css-box/animation/padding-left-composition.htm
 http://web-platform.test:8000/css/css-box/animation/padding-right-composition.html
 http://web-platform.test:8000/css/css-box/animation/padding-top-composition.html
 http://web-platform.test:8000/css/css-box/box-chrome-crash-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-box/inheritance.html
+http://web-platform.test:8000/css/css-box/inheritance.html
 http://web-platform.test:8000/css/css-box/margin-trim/block-container-block-end-last-child-with-border.html
 http://web-platform.test:8000/css/css-box/margin-trim/block-container-block-end-nested-last-child-with-border.html
 http://web-platform.test:8000/css/css-box/margin-trim/block-container-block-end-self-collapsing-children-nested-at-bottom.html
@@ -74,7 +74,7 @@ http://web-platform.test:8000/css/css-box/parsing/max-width-valid.html
 http://web-platform.test:8000/css/css-box/parsing/overflow-invalid.html
 http://web-platform.test:8000/css/css-box/parsing/overflow-valid.html
 http://web-platform.test:8000/css/css-box/parsing/padding-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-box/parsing/padding-invalid.html
+http://web-platform.test:8000/css/css-box/parsing/padding-invalid.html
 http://web-platform.test:8000/css/css-box/parsing/padding-shorthand.html
 http://web-platform.test:8000/css/css-box/parsing/padding-valid.html
 http://web-platform.test:8000/css/css-box/parsing/visibility-computed.html

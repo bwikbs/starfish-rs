@@ -383,7 +383,7 @@ impl Reach {
         if self.in_has {
             self.args.classes.extend(c.classes.iter().cloned());
             self.args.ids.extend(c.ids.iter().cloned());
-            self.args.attrs.extend(c.attrs.iter().map(|a| a.name.clone()));
+            self.args.attrs.extend(c.attrs.iter().flat_map(|a| a.names()));
         }
         for class in &c.classes {
             widen(&mut self.classes, class, level);
@@ -392,7 +392,7 @@ impl Reach {
             widen(&mut self.ids, id, level);
         }
         for a in &c.attrs {
-            widen(&mut self.attrs, &a.name, level);
+            a.names().iter().for_each(|n| widen(&mut self.attrs, n, level));
         }
         let lines = Some(PseudoElement::FirstLine);
         self.whole |= c.pseudo_element == lines; // which children are on it

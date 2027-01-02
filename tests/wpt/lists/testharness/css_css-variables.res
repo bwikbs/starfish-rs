@@ -10,16 +10,16 @@ http://web-platform.test:8000/css/css-variables/revert-rule-to-var.html
 http://web-platform.test:8000/css/css-variables/url-token-serialization.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/var-ident-function.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/var-parsing.html
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-variables/variable-animation-from-to.html
+http://web-platform.test:8000/css/css-variables/variable-animation-from-to.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-animation-guaranteed-invalid.html
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-variables/variable-animation-over-transition.html
+http://web-platform.test:8000/css/css-variables/variable-animation-over-transition.html
 http://web-platform.test:8000/css/css-variables/variable-animation-substitute-into-keyframe-shorthand.html
 http://web-platform.test:8000/css/css-variables/variable-animation-substitute-into-keyframe-transform.html
 http://web-platform.test:8000/css/css-variables/variable-animation-substitute-into-keyframe.html
 http://web-platform.test:8000/css/css-variables/variable-animation-substitute-within-keyframe-fallback.html
 http://web-platform.test:8000/css/css-variables/variable-animation-substitute-within-keyframe-multiple.html
 http://web-platform.test:8000/css/css-variables/variable-animation-substitute-within-keyframe.html
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-variables/variable-animation-to-only.html
+http://web-platform.test:8000/css/css-variables/variable-animation-to-only.html
 http://web-platform.test:8000/css/css-variables/variable-created-document.html
 http://web-platform.test:8000/css/css-variables/variable-created-element.html
 http://web-platform.test:8000/css/css-variables/variable-css-wide-keywords-after-substitution.html
@@ -34,7 +34,7 @@ http://web-platform.test:8000/css/css-variables/variable-empty-name-reserved.htm
 http://web-platform.test:8000/css/css-variables/variable-exponential-blowup.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-first-letter.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-first-line.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-invalidation.html
+http://web-platform.test:8000/css/css-variables/variable-invalidation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-presentation-attribute.html
 http://web-platform.test:8000/css/css-variables/variable-pseudo-element.html
 http://web-platform.test:8000/css/css-variables/variable-recalc-with-initial.html

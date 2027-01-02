@@ -57,24 +57,22 @@ fn css_supports(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<J
 
 /// `CSS.escape(ident)` — CSSOM "serialize an identifier".
 fn css_escape(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let s = arg(args, 0, ctx)?;
-    let cs: Vec<char> = s.chars().collect();
-    let mut out = String::new();
-    for (i, &c) in cs.iter().enumerate() {
-        let leading_digit = i == 0 || (i == 1 && cs[0] == '-');
-        match c {
-            '\0' => out.push('\u{FFFD}'),
-            '\u{1}'..='\u{1f}' | '\u{7f}' => out.push_str(&format!("\\{:x} ", c as u32)),
-            '0'..='9' if leading_digit => out.push_str(&format!("\\{:x} ", c as u32)),
-            '-' if cs.len() == 1 => out.push_str("\\-"),
-            c if c >= '\u{80}' || c == '-' || c == '_' || c.is_ascii_alphanumeric() => out.push(c),
-            c => {
-                out.push('\\');
-                out.push(c);
-            }
-        }
+    if args.is_empty() {
+        return Err(super::type_err("Failed to execute 'escape' on 'CSS': 1 argument required, but only 0 present."));
     }
-    Ok(JsString::from(out).into())
+    // E231-M4: an unpaired surrogate stays: U+FFFF stands for it meanwhile.
+    let text = args[0].to_string(ctx)?;
+    let mut kept = Vec::new();
+    let s: String = text.code_points().map(|c| match c.as_char() {
+        Some(c) if c != '\u{ffff}' => c,
+        _ => {
+            kept.push(c.as_u32() as u16);
+            '\u{ffff}'
+        }
+    }).collect();
+    let mut kept = kept.into_iter();
+    let units = starfish_css::escape_ident(&s).encode_utf16().map(|u| if u == 0xffff { kept.next().unwrap_or(u) } else { u }).collect::<Vec<_>>();
+    Ok(JsString::from(&units[..]).into())
 }
 
 #[cfg(test)]
@@ -134,7 +132,7 @@ mod e107_tests {
              console.log(o.join('|'))</script>",
             "@font-face { font-family: V; src: url(v.woff2); font-weight: 100 900 }",
         );
-        let text = "@font-face { font-family: V; src: url(v.woff2); font-weight: 100 900; \
+        let text = "@font-face { font-family: V; src: url(\"v.woff2\"); font-weight: 100 900; \
                     font-stretch: 75% 125%; }";
         assert_eq!(r, format!("100 900|{text}|2"));
     }

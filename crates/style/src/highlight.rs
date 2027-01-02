@@ -55,6 +55,18 @@ impl Highlight {
     }
 }
 
+fn is_highlight(pe: &PseudoElement) -> bool {
+    matches!(pe, PseudoElement::Selection | PseudoElement::Highlight(_))
+}
+
+/// E231-M6: the style of a pseudo-element of `node` that has no box, for `getComputedStyle`.
+/// `None`: there is no rule for it.
+// shortcut: with counters that start here; give it the real ones when a page reads such a
+// `content` back.
+pub fn boxless_pseudo(doc: &Document, sheets: &[Stylesheet], vp: Viewport, tree: &StyledTree, node: NodeId, pe: &PseudoElement) -> Option<ComputedStyle> {
+    with_highlights(doc, sheets, vp, tree, |of| of(node, pe)).map(|h| h.own.clone())
+}
+
 /// Gives the styles of highlights.
 pub type Highlights<'a> = dyn FnMut(NodeId, &PseudoElement) -> Option<Rc<Highlight>> + 'a;
 
@@ -80,6 +92,7 @@ pub fn with_highlights<R>(
 
     let own = |node: NodeId, pe: &PseudoElement, parent: Option<&Highlight>| -> Option<Highlight> {
         let style = tree.get(node)?;
+        let inherits = is_highlight(pe);
         let scope = doc.near_shadow(node).then(|| doc.enclosing_shadow_root(node)).flatten().and_then(|sr| scoped.at(sr));
         let (sheets, cache) = match scope {
             Some(i) => (&scoped.lists[i], &caches[i]),
@@ -94,20 +107,22 @@ pub fn with_highlights<R>(
         // What the rules start from: the values of the parent's highlight, and for what has
         // none (`em`, `var()`, `currentcolor`) the element's.
         let mut base = style.clone();
-        base.text_decoration_propagated = DecorationBoxes::NONE;
-        let initial = ComputedStyle::initial();
-        let from = parent.map_or(&initial, |p| &p.own);
-        base.color = parent.and_then(|p| p.color).unwrap_or(CURRENT);
-        base.background_color = from.background_color;
-        base.text_shadow.clone_from(&from.text_shadow);
-        base.text_decoration_line = from.text_decoration_line;
-        base.text_decoration_color = from.text_decoration_color;
-        base.text_decoration_style = from.text_decoration_style;
-        base.text_decoration_thickness = from.text_decoration_thickness;
-        base.text_underline_offset = from.text_underline_offset;
+        if inherits {
+            base.text_decoration_propagated = DecorationBoxes::NONE;
+            let initial = ComputedStyle::initial();
+            let from = parent.map_or(&initial, |p| &p.own);
+            base.color = parent.and_then(|p| p.color).unwrap_or(CURRENT);
+            base.background_color = from.background_color;
+            base.text_shadow.clone_from(&from.text_shadow);
+            base.text_decoration_line = from.text_decoration_line;
+            base.text_decoration_color = from.text_decoration_color;
+            base.text_decoration_style = from.text_decoration_style;
+            base.text_decoration_thickness = from.text_decoration_thickness;
+            base.text_underline_offset = from.text_underline_offset;
+        }
         let ctx = EmContext { parent_font_size: style.font_size, root_font_size: rem, viewport: around.viewport(), counter_styles: &counter_styles };
         let mut counters = counters::CounterState::default();
-        let (style, _) = *cascade_pseudo(doc, node, pe.clone(), &base, sheets, &cache.index, &cache.anc, ctx, Some(around), &mut counters, &foreign)?;
+        let (style, _) = *cascade_pseudo(doc, node, pe.clone(), &base, sheets, &cache.index, &cache.anc, ctx, Some(around), &mut counters, &foreign, !inherits)?;
         let rules = found.iter().map(|m| sheets[m.0 as usize].1[m.1 as usize].0).chain(foreign.iter().map(|f| f.rule));
         let mut declared = rules.flat_map(|r| &r.declarations).filter(|d| matches!(&*d.name, "color" | "background" | "background-color"));
         let colored = declared.any(|d| declaration_valid(&d.name, &d.value.raw) != Some(false)) || parent.is_some_and(|p| p.colored);
@@ -116,6 +131,9 @@ pub fn with_highlights<R>(
 
     let mut all: Vec<(PseudoElement, HashMap<NodeId, Option<Rc<Highlight>>>)> = Vec::new();
     f(&mut |node, pe| {
+        if !is_highlight(pe) {
+            return own(node, pe, None).map(Rc::new);
+        }
         let at = all.iter().position(|(p, _)| p == pe).unwrap_or_else(|| {
             all.push((pe.clone(), HashMap::new()));
             all.len() - 1

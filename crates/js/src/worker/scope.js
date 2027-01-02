@@ -20,7 +20,7 @@
     'NodeFilter', 'pageXOffset', 'pageYOffset', 'scrollX', 'scrollY', 'Window', 'Document',
     'XMLDocument', 'DocumentFragment', 'ShadowRoot', 'DocumentType', 'Attr', 'CharacterData',
     'Text', 'CDATASection', 'ProcessingInstruction', 'Comment', 'Element', 'Node', 'NodeList',
-    'NamedNodeMap', 'DOMTokenList', 'DOMStringMap', 'CSSStyleDeclaration', 'DOMImplementation',
+    'NamedNodeMap', 'DOMTokenList', 'DOMStringMap', 'CSSStyleDeclaration', 'CSSStyleProperties', 'DOMImplementation',
     'RadioNodeList', 'MathMLElement', 'MutationObserver', 'ResizeObserver',
     'DOMRectList', 'ResizeObserverEntry', 'ResizeObserverSize', 'IntersectionObserver', 'IntersectionObserverEntry',
     'innerWidth', 'innerHeight', 'outerWidth', 'outerHeight', 'devicePixelRatio', 'screenX', 'screenY',

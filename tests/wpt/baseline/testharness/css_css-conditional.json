@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -89,7 +89,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 356,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -107,7 +107,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 362,
+    "ms": 387,
     "outcome": "pass",
     "subtests": [
       {
@@ -700,7 +700,110 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Serialization of conditionText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Serialization of inner @container rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Serialization of nested @container rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container conditionText serialization: ( wiDTh )",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container conditionText serialization: (width:100px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container conditionText serialization: (min-width: 100px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container conditionText serialization: ( MAX-WIDTH:100px )",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container conditionText serialization: (width > 100px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container conditionText serialization: (width < 100px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container conditionText serialization: (widTH >= 100px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container conditionText serialization: (width <= 100px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container conditionText serialization: (10px < width < 100px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container conditionText serialization: (10px <= width <= 100px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container conditionText serialization: (100px>WIDTH>10px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container conditionText serialization: ( 100px >= width >= 10px )",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container conditionText serialization: (calc(1em + 1px) >= width >= max(10em, 10px))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container conditionText serialization: (width),(height) ,--foo ,--bar",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container conditionText serialization: --NAMe",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container conditionText serialization: NAMe (inline-sizE < 1300px )",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/at-container-serialization.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 366,
     "outcome": "pass",
     "subtests": [
       {
@@ -718,7 +821,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 341,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -754,7 +857,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 401,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [
       {
@@ -777,7 +880,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -795,7 +898,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -808,7 +911,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 325,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [
       {
@@ -886,7 +989,120 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Match container in outer tree",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Match container in walking flat tree ancestors",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Match container in ::slotted selector's originating element tree",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Match container in outer tree for :host",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Match container in ::part selector's originating element tree",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Match container for ::before in ::slotted selector's originating element tree",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Match container in outer tree for :host::before",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Match container for ::before in ::part selector's originating element tree",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Match container for ::part selector's originating element tree for exportparts",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Match container for slot light tree child fallback",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Should match container inside shadow tree for ::part()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A :host::part rule should match containers in the originating element tree",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name set inside a shadow tree should match query using ::part on the outside",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name set with a ::part should match query inside the shadow tree",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name set inside a shadow tree should match query for a ::slotted() rule inside the tree",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name set inside a shadow tree should match query for host child on the outside",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name set on :host from inside a shadow tree matching query inside the shadow tree",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name set on :host from inside a shadow tree matching query for ::slotted inside the shadow tree",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name set on :host from inside a shadow tree should match query for slotted from the outside of the shadow tree",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The originating element should be the first container candidate of ::before",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Search flat tree anchestors of the originating element of ::before",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-for-shadow-dom.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -914,7 +1130,45 @@
   },
   {
     "kind": "testharness",
-    "ms": 281,
+    "ms": 453,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@keyframes is defined regardless of evaluation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@property is defined regardless of evaluation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@layer order respected regardless of evaluation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@font-face is defined regardless of evaluation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@media works inside @container",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@supports works inside @container",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-inner-at-rules.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -932,7 +1186,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -955,7 +1209,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 271,
     "outcome": "pass",
     "subtests": [
       {
@@ -973,7 +1227,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 356,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -1126,7 +1380,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -1154,7 +1408,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 336,
+    "ms": 448,
     "outcome": "pass",
     "subtests": [
       {
@@ -1232,7 +1486,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -1280,7 +1534,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 417,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -1303,7 +1557,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -1416,7 +1670,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -1429,7 +1683,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 381,
     "outcome": "pass",
     "subtests": [
       {
@@ -1447,7 +1701,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 336,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -1460,7 +1714,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -1478,7 +1732,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 277,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -1496,7 +1750,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -1529,7 +1783,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 284,
+    "ms": 326,
     "outcome": "pass",
     "subtests": [
       {
@@ -1542,7 +1796,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -1555,7 +1809,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 291,
+    "ms": 276,
     "outcome": "pass",
     "subtests": [
       {
@@ -1713,7 +1967,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 281,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -1726,7 +1980,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 367,
     "outcome": "pass",
     "subtests": [
       {
@@ -1744,7 +1998,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 307,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -1762,7 +2016,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 289,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -1775,7 +2029,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 351,
+    "ms": 326,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Use small viewport size as fallback",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-units-in-at-container-fallback.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 422,
     "outcome": "pass",
     "subtests": [
       {
@@ -1828,7 +2095,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 276,
+    "ms": 453,
     "outcome": "pass",
     "subtests": [
       {
@@ -1861,7 +2128,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 313,
     "outcome": "pass",
     "subtests": [
       {
@@ -1879,7 +2146,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 483,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Use small viewport size as fallback",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-units-small-viewport-fallback.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -1917,7 +2197,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 382,
     "outcome": "pass",
     "subtests": [
       {
@@ -1950,7 +2230,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 382,
+    "ms": 434,
     "outcome": "pass",
     "subtests": [
       {
@@ -1968,7 +2248,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 271,
+    "ms": 454,
     "outcome": "pass",
     "subtests": [
       {
@@ -1986,7 +2266,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 291,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -2009,7 +2289,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 356,
     "outcome": "pass",
     "subtests": [
       {
@@ -2112,7 +2392,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 301,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -2125,7 +2405,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 328,
+    "ms": 351,
     "outcome": "pass",
     "subtests": [
       {
@@ -2193,7 +2473,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 286,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -2261,7 +2541,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 241,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [
       {
@@ -2274,7 +2554,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 359,
+    "ms": 331,
     "outcome": "pass",
     "subtests": [
       {
@@ -2287,7 +2567,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 281,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -2300,7 +2580,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 306,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [
       {
@@ -2313,7 +2593,33 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 569,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@container-dependent elements respond to size changes of an @container-dependent iframe",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/iframe-in-container-invalidation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 373,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@container-dependent elements respond to iframe size changes",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/iframe-invalidation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -2331,7 +2637,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 282,
     "outcome": "pass",
     "subtests": [
       {
@@ -2359,7 +2665,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 371,
     "outcome": "pass",
     "subtests": [
       {
@@ -2372,7 +2678,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 262,
     "outcome": "pass",
     "subtests": [
       {
@@ -2385,7 +2691,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -2398,7 +2704,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -2411,7 +2717,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -2424,7 +2730,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -2442,7 +2748,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 749,
+    "ms": 1215,
     "outcome": "pass",
     "subtests": [
       {
@@ -2610,7 +2916,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 248,
+    "ms": 366,
     "outcome": "pass",
     "subtests": [
       {
@@ -2628,7 +2934,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 291,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -2641,7 +2947,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 362,
     "outcome": "pass",
     "subtests": [
       {
@@ -2659,7 +2965,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 316,
+    "ms": 276,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "#test 1",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/no-layout-containment-scroll.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 281,
     "outcome": "pass",
     "subtests": [
       {
@@ -2677,7 +2996,30 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 377,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initial text-decoration-thickness for highlight pseudo",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "text-decoration-thickness for highlight pseudo depending on container",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "text-decoration-thickness for highlight pseudo depending on container only defined in a query",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/pseudo-elements-013.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -2700,7 +3042,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 274,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -2931,7 +3273,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 271,
+    "ms": 274,
     "outcome": "pass",
     "subtests": [
       {
@@ -2949,7 +3291,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -3072,7 +3414,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 296,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -3105,7 +3447,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [
       {
@@ -3228,7 +3570,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -3261,7 +3603,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 296,
+    "ms": 279,
     "outcome": "pass",
     "subtests": [
       {
@@ -3349,7 +3691,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 398,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -3382,7 +3724,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [
       {
@@ -3490,7 +3832,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 341,
     "outcome": "pass",
     "subtests": [
       {
@@ -3523,7 +3865,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -3546,7 +3888,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 246,
+    "ms": 325,
     "outcome": "pass",
     "subtests": [
       {
@@ -3564,7 +3906,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [
       {
@@ -3602,7 +3944,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 326,
     "outcome": "pass",
     "subtests": [
       {
@@ -3620,7 +3962,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 326,
+    "ms": 381,
     "outcome": "pass",
     "subtests": [
       {
@@ -3668,7 +4010,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 438,
+    "ms": 331,
     "outcome": "pass",
     "subtests": [
       {
@@ -3681,7 +4023,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 407,
     "outcome": "pass",
     "subtests": [
       {
@@ -3694,7 +4036,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -3712,7 +4054,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 468,
     "outcome": "pass",
     "subtests": [
       {
@@ -3735,7 +4077,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 291,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [
       {
@@ -3753,7 +4095,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -3776,7 +4118,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 256,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -3799,7 +4141,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 336,
     "outcome": "pass",
     "subtests": [
       {
@@ -3817,7 +4159,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [
       {
@@ -3835,7 +4177,25 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 279,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "::before/::after initially not matching",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "::before/::after matching after content starts scrollable #scroller",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-scrollable-pseudo.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -3858,7 +4218,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -3926,7 +4286,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 291,
+    "ms": 345,
     "outcome": "pass",
     "subtests": [
       {
@@ -3949,7 +4309,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 315,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -3972,7 +4332,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -4015,7 +4375,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 459,
+    "ms": 341,
     "outcome": "pass",
     "subtests": [
       {
@@ -4083,7 +4443,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 373,
     "outcome": "pass",
     "subtests": [
       {
@@ -4096,7 +4456,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -4114,7 +4474,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -4142,7 +4502,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 392,
+    "ms": 315,
     "outcome": "pass",
     "subtests": [
       {
@@ -4160,7 +4520,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -4173,8 +4533,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 342,
-    "outcome": "fail",
+    "ms": 290,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -4182,16 +4542,16 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"yes\" but got \"no\"",
+        "message": null,
         "name": "::before/::after depending on snapped query",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-snapped-pseudo.html"
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 326,
     "outcome": "pass",
     "subtests": [
       {
@@ -4209,7 +4569,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 336,
+    "ms": 320,
     "outcome": "pass",
     "subtests": [
       {
@@ -4222,7 +4582,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 433,
     "outcome": "pass",
     "subtests": [
       {
@@ -4240,7 +4600,25 @@
   },
   {
     "kind": "testharness",
-    "ms": 366,
+    "ms": 282,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initially, stuck query does not match and ::before/::after do not apply",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "::before/::after depending on stuck query",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-stuck-pseudo.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 391,
     "outcome": "pass",
     "subtests": [
       {
@@ -4278,7 +4656,25 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 341,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initially snapped to #snapped, but scroll-state() is not queried",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scroll-state(snapped) queried for #snapped after adding class to #target",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-target-query-change.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -4306,7 +4702,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -4319,7 +4715,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 326,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -4357,7 +4753,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 306,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -4375,7 +4771,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 442,
+    "ms": 387,
     "outcome": "pass",
     "subtests": [
       {
@@ -4663,7 +5059,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 341,
     "outcome": "pass",
     "subtests": [
       {
@@ -4726,7 +5122,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 269,
     "outcome": "pass",
     "subtests": [
       {
@@ -4739,7 +5135,75 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 295,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Match container in outer tree",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Match container in the shadow tree for a host child in the host child's tree scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Match <slot> as a container for ::slotted element",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Match container in outer tree for :host",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Match ::part's parent in the shadow tree as the container for ::part",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Match ::slotted as a container for its ::before",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Match container in outer tree for :host::before",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Match the ::part as a container for ::before on ::part elements",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Match container for ::part selector in inner shadow tree for exportparts",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Match container for slot light tree child fallback",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Should match parent container inside shadow tree for ::part()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A :host::part rule matching a container in the shadow tree",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/style-container-for-shadow-dom.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 284,
     "outcome": "pass",
     "subtests": [
       {
@@ -4757,7 +5221,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 326,
     "outcome": "pass",
     "subtests": [
       {
@@ -4770,7 +5234,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -4793,7 +5257,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 326,
     "outcome": "pass",
     "subtests": [
       {
@@ -4806,7 +5270,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -4819,7 +5283,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -4832,7 +5296,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 331,
+    "ms": 281,
     "outcome": "pass",
     "subtests": [
       {
@@ -4845,7 +5309,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 377,
     "outcome": "pass",
     "subtests": [
       {
@@ -4863,7 +5327,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -4876,7 +5340,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -4894,7 +5358,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 269,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -4912,7 +5376,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 291,
     "outcome": "pass",
     "subtests": [
       {
@@ -4925,7 +5389,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 346,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -4948,7 +5412,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 281,
     "outcome": "pass",
     "subtests": [
       {
@@ -4961,7 +5425,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 291,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -4979,7 +5443,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {
@@ -4997,7 +5461,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 268,
     "outcome": "pass",
     "subtests": [
       {
@@ -5025,7 +5489,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -5048,7 +5512,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 352,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -5061,7 +5525,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 276,
     "outcome": "pass",
     "subtests": [
       {
@@ -5074,7 +5538,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 261,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -5087,7 +5551,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 371,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -5175,7 +5639,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 258,
     "outcome": "pass",
     "subtests": [
       {
@@ -5188,7 +5652,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 346,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Container Queries Test: @container-dependent elements respond to viewport unit changes",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/viewport-units-dynamic.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -5206,7 +5683,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -5264,7 +5741,100 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Single-argument form allows for declarations with enclosing parentheses",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Single-argument form allows for declarations without enclosing parentheses",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Complex conditions allowed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "general_enclosed still parses",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Variable references always parse",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Variable references in an unknown function always parse",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "two argument form succeeds for known property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "one argument form fails for unknown property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "two argument form fails for unknown property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "one argument form fails for unknown property (but known descriptor)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "two argument form fails for unknown property (but known descriptor)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "one argument form fails for unknown property (but known descriptor, universal value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "two argument form fails for unknown property (but known descriptor, universal value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "one argument form fails for invalid value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "two argument form fails for invalid value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "one argument form succeeds for custom property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "two argument form succeeds for custom property",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/js/CSS-supports-L3.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 291,
     "outcome": "pass",
     "subtests": [
       {
@@ -5314,5 +5884,183 @@
       }
     ],
     "url": "http://web-platform.test:8000/css/css-conditional/js/CSS-supports-L5.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@media is CSSGroupingRule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@media rule type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Empty @media rule length",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule of @import into @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule into empty @media at bad index",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule into @media updates length",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule of valid @media into @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule of valid style rule into @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule of invalid @media into @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule of empty string into @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule of valid @media rule followed by garbage into @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule of valid style rule followed by garbage into @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule of mutiple valid @media into @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule of valid style rulle followed by valid @media into @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule of valid style rule followed by valid @media into @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule of two valid style rules into @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Return value of insertRule into @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@supports is CSSGroupingRule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@supports rule type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Empty @supports rule length",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule of @import into @supports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule into empty @supports at bad index",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule into @supports updates length",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule of valid @media into @supports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule of valid style rule into @supports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule of invalid @media into @supports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule of empty string into @supports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule of valid @media rule followed by garbage into @supports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule of valid style rule followed by garbage into @supports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule of mutiple valid @media into @supports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule of valid style rulle followed by valid @media into @supports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule of valid style rule followed by valid @media into @supports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule of two valid style rules into @supports",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Return value of insertRule into @supports",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/js/conditional-CSSGroupingRule.html"
   }
 ]

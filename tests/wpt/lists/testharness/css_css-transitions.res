@@ -50,7 +50,7 @@ http://web-platform.test:8000/css/css-transitions/events-008.html
 http://web-platform.test:8000/css/css-transitions/historical.html
 # [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-transitions/idlharness-2.html
 # [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-transitions/idlharness.html
-# [vacuous-pass:DISPLAY_TRANSITION_UNIMPLEMENTED] http://web-platform.test:8000/css/css-transitions/inert-while-transitioning-to-display-none.html
+http://web-platform.test:8000/css/css-transitions/inert-while-transitioning-to-display-none.html
 http://web-platform.test:8000/css/css-transitions/inherit-height-transition.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transitions/inheritance.html
 http://web-platform.test:8000/css/css-transitions/non-rendered-element-001.html
