@@ -38,6 +38,10 @@ starfish-cdp = { path = "crates/cdp" } # E105-M3
 
 # E173-M3: a fifth faster and a quarter smaller; a build from nothing takes 214 s, not 55.
 # While working: CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16.
+# Line numbers in backtraces, without the rest: a debug build takes much less of the disk.
+[profile.dev]
+debug = "line-tables-only"
+
 [profile.release]
 lto = "fat"
 codegen-units = 1
