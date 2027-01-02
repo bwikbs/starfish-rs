@@ -384,6 +384,12 @@ pub(crate) fn element_ns(state: &DomState, doc: &Document, id: NodeId) -> String
     doc.namespace(id).to_string()
 }
 
+/// Whether what is before a `:` in the name of element `id` is a prefix.
+pub(crate) fn has_prefix(state: &DomState, doc: &Document, id: NodeId) -> bool {
+    !state.unprefixed.borrow().contains(&id.index())
+        && (state.element_ns.borrow().contains_key(&id.index()) || doc.has_own_namespace(id))
+}
+
 /// E157-M3: the type of the XML document that node `id` is in, if it is in one.
 pub(crate) fn xml_type(state: &DomState, doc: &Document, id: NodeId) -> Option<String> {
     // E198-M2: a page or frame that came as XML.
@@ -421,7 +427,7 @@ fn interface_name(state: &DomState, doc: &Document, id: NodeId) -> &'static str 
         NodeKind::DocumentFragment => "DocumentFragment",
         NodeKind::Element(e) => {
             let ns = element_ns(state, doc, id);
-            let namespaced = state.element_ns.borrow().contains_key(&id.index()) || doc.has_own_namespace(id);
+            let namespaced = has_prefix(state, doc, id);
             let (_, local) = split_qname(&e.name, namespaced);
             match ns.as_str() {
                 XHTML_NS => html_interface(local),

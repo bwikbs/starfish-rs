@@ -212,7 +212,10 @@ pub(crate) fn inserted(ctx: &mut Context, parent: NodeId, added: &[NodeId]) {
         found
     };
     for id in found {
-        prepare(ctx, id);
+        // (E232-M1: one before it may have run it already.)
+        if with(ctx, |s| s.fresh.borrow().contains(&id.index())) == Some(true) {
+            prepare(ctx, id);
+        }
     }
 }
 

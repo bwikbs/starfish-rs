@@ -244,7 +244,8 @@ impl<'a> Tokenizer<'a> {
             }
             // consume a single trailing whitespace as part of the escape.
             if matches!(self.peek(), Some(b) if is_whitespace(b)) {
-                self.pos += 1;
+                let pair = self.peek() == Some(b'\r') && self.peek_at(1) == Some(b'\n');
+                self.pos += 1 + usize::from(pair);
             }
             // 0, surrogate, or out of range → U+FFFD.
             let c = match value {

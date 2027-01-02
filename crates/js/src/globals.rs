@@ -85,6 +85,7 @@ pub(crate) fn install(
     // document: the real DOM binding (E4-M2) — a `Node` host object over the
     // arena root, plus a read-only `URL` own-property (the base href, which the
     // class can't carry). `install` registers the `Node` class + the cache.
+    install_window_events(ctx); // (before `html.js`, which replaces them)
     match crate::dom::install(ctx, shared, base, loader, sheets, viewport) {
         Ok(document) => {
             let _ = document.create_data_property(js_string!("URL"), JsString::from(base.as_str()), ctx);
@@ -100,10 +101,9 @@ pub(crate) fn install(
         }
     }
 
-    // E4-M3: timers, window-level EventTarget methods. (E107-M4: `Event` and
-    // the other interfaces come from `dom::interfaces`.)
+    // E4-M3: timers. (E107-M4: `Event` and the other interfaces come from
+    // `dom::interfaces`.)
     install_timers(ctx);
-    install_window_events(ctx);
 
     // E107-M6: the `CSS` namespace and the `CSSStyleDeclaration` interface.
     let _ = crate::dom::cssom::install(ctx);
@@ -175,7 +175,7 @@ pub(crate) fn install(
     // E52-M2: NodeFilter (SHOW_*/FILTER_* constants). NodeIterator/TreeWalker are
     // registered as classes in dom::install above; minted by document factories.
     let node_filter = crate::dom::traversal::build_node_filter(ctx);
-    let _ = ctx.register_global_property(js_string!("NodeFilter"), node_filter, Attribute::all());
+    let _ = ctx.register_global_property(js_string!("NodeFilter"), node_filter, Attribute::WRITABLE | Attribute::CONFIGURABLE);
 
     // E99-M3: the realm's place in the page's frame tree: `parent`, `top`,
     // `frames`, `length`, `frameElement`, `iframe.contentWindow`, ….
@@ -320,6 +320,7 @@ fn install_window_events(ctx: &mut Context) {
         ("removeEventListener", 2, event::remove_event_listener),
         ("dispatchEvent", 1, event::dispatch_event),
     ] {
+        // (`html.js` puts those of `EventTarget.prototype` in their place.)
         let _ =
             ctx.register_global_callable(JsString::from(name), len, NativeFunction::from_fn_ptr(f));
     }

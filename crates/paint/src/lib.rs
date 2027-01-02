@@ -3252,21 +3252,9 @@ impl<'a> Page<'a> {
         stop == Some(&n)
     }
 
-    /// The element a URL fragment targets: the first with that `id`, else the
-    /// first `<a name>` (E77-M1).
+    /// See [`Document::fragment_target`].
     pub fn fragment_target(&self, fragment: &str) -> Option<NodeId> {
-        let doc = &self.doc;
-        if fragment.is_empty() {
-            return None;
-        }
-        let all = || (0..doc.node_count()).map(NodeId::from_index);
-        all()
-            .find(|&n| doc.get_attribute(n, "id") == Some(fragment))
-            .or_else(|| {
-                all().find(|&n| {
-                    doc.tag_name(n) == Some("a") && doc.get_attribute(n, "name") == Some(fragment)
-                })
-            })
+        self.doc.fragment_target(fragment)
     }
 
     /// Style → layout → paint at this viewport width and animation clock. No

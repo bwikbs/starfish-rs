@@ -280,7 +280,7 @@ impl Document {
             return;
         }
         for o in options {
-            if !self.control_state(o).is_some_and(|s| s.dirty_selected) {
+            if !self.moving && !self.control_state(o).is_some_and(|s| s.dirty_selected) {
                 self.update_control_state(o, |st| st.selected = None);
             }
         }

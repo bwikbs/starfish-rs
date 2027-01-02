@@ -563,6 +563,23 @@ pub(crate) fn arg_str(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult
 }
 
 /// Downcast a value (an argument) to a `NodeHandle`, throwing if it is not a node.
+/// The node to put in a tree.
+fn arg_child(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult<NodeHandle> {
+    refuse_attr(args, i, ctx)?;
+    arg_node(args, i)
+}
+
+/// E232-M1: an `Attr`, which is a node with no handle, goes nowhere in a tree.
+fn refuse_attr(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult<()> {
+    let object = args.get(i).and_then(JsValue::as_object).filter(|o| !o.is::<NodeHandle>());
+    match object.map(|o| o.get(js_string!("__sf_name"), ctx)).transpose()? {
+        Some(name) if name.is_string() => {
+            Err(super::interfaces::dom_err(ctx, "HierarchyRequestError", "An attribute has no place among the children."))
+        }
+        _ => Ok(()),
+    }
+}
+
 pub(crate) fn arg_node(args: &[JsValue], i: usize) -> JsResult<NodeHandle> {
     args.get(i)
         .and_then(|v| v.as_object())
@@ -855,8 +872,11 @@ fn get_style(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsVa
 /// on others (`viewBox`).
 fn attr_name(h: &NodeHandle, args: &[JsValue], ctx: &mut Context) -> JsResult<String> {
     let name = arg_str(args, 0, ctx)?;
+    // (E232-M1: and only in a document of HTML.)
+    let in_xml = |s: &super::DomState| super::interfaces::xml_type(s, &h.shared.borrow(), h.id).is_some();
     let html = !name.bytes().any(|b| b.is_ascii_uppercase())
-        || super::members::element_names(ctx, h).0 == super::interfaces::XHTML_NS;
+        || super::members::element_names(ctx, h).0 == super::interfaces::XHTML_NS
+            && crate::frames::with_owner(ctx, &h.shared, in_xml) != Some(true);
     Ok(if html { name.to_ascii_lowercase() } else { name })
 }
 
@@ -1054,7 +1074,7 @@ fn hierarchy_check(
 fn append_child(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     crate::frames::adopt(ctx, args.first())?; // E99-M3
-    let child = arg_node(args, 0)?;
+    let child = arg_child(args, 0, ctx)?;
     hierarchy_check(ctx, &h.shared.borrow(), h.id, child.id, None, false)?; // E107-M4
     let added = {
         let mut doc = h.shared.borrow_mut();
@@ -1421,7 +1441,7 @@ fn insert_before(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
         return Err(super::type_err("insertBefore: 2 arguments required")); // E107-M4
     }
     crate::frames::adopt(ctx, args.first())?; // E99-M3
-    let new = arg_node(args, 0)?;
+    let new = arg_child(args, 0, ctx)?;
     // Second arg may be a node or null (→ append).
     let reference = match args.get(1) {
         Some(v) if v.is_null() || v.is_undefined() => None,
@@ -1444,11 +1464,57 @@ fn insert_before(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
     Ok(args[0].clone())
 }
 
+/// E232-M2: `parent.moveBefore(node, child)` (DOM "move"): as `insertBefore`, but the node
+/// keeps its state: animations, the focus, a frame's document, an open popover.
+// shortcut: nothing in a `<picture>` chooses again; have `resource.rs` do it when a page
+// moves a `<source>`.
+pub(crate) fn move_before(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(&args[0])?;
+    if args.len() < 3 {
+        return Err(super::type_err("moveBefore: 2 arguments required"));
+    }
+    let node = arg_child(args, 1, ctx)?;
+    let child = match &args[2] {
+        v if v.is_null_or_undefined() => None,
+        _ => Some(arg_node(args, 2)?),
+    };
+    let refused = |ctx: &mut Context, name: &str| Err(super::interfaces::dom_err(ctx, name, "The node cannot be moved there."));
+    if !std::rc::Rc::ptr_eq(&h.shared, &node.shared) {
+        return refused(ctx, "HierarchyRequestError");
+    }
+    let reference = child.as_ref().filter(|c| std::rc::Rc::ptr_eq(&c.shared, &h.shared)).map(|c| c.id);
+    if child.is_some() && reference.is_none() {
+        return refused(ctx, "NotFoundError");
+    }
+    let wrong = {
+        let doc = h.shared.borrow();
+        let movable = matches!(
+            doc.kind(node.id),
+            NodeKind::Element(_) | NodeKind::Text(_) | NodeKind::Comment(_) | NodeKind::ProcessingInstruction(..)
+        );
+        match pre_insert_error(&doc, h.id, node.id, reference, false) {
+            None if !movable || tree_root(&doc, h.id) != tree_root(&doc, node.id) => Some("HierarchyRequestError"),
+            wrong => wrong,
+        }
+    };
+    if let Some(name) = wrong {
+        return refused(ctx, name);
+    }
+    let reference = match reference {
+        Some(r) if r == node.id => h.shared.borrow().next_sibling(r),
+        r => r,
+    };
+    h.shared.borrow_mut().move_before(h.id, node.id, reference);
+    super::animation::moved(ctx, node.id);
+    super::observer::record_move(ctx, h.id, node.id);
+    Ok(JsValue::undefined())
+}
+
 fn replace_child(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     // replaceChild(new, old) = insert new before old, then remove old.
     let h = NodeHandle::from_this(this)?;
     crate::frames::adopt(ctx, args.first())?; // E99-M3
-    let new = arg_node(args, 0)?;
+    let new = arg_child(args, 0, ctx)?;
     let old = crate::frames::own(ctx, arg_node(args, 1)?)?; // E99-M3
     hierarchy_check(ctx, &h.shared.borrow(), h.id, new.id, Some(old.id), true)?; // E107-M4
     // E198-M1: a child of this that takes the place of another leaves its own first.
@@ -1771,6 +1837,10 @@ fn clone_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<J
     super::script::cloned(ctx, &h.shared, h.id, new_id); // E154-M1
     let owner = super::node_document(ctx, &h.shared.borrow(), h.id);
     super::set_owner(ctx, new_id, owner);
+    if let Some(s) = ctx.realm().host_defined().get::<super::DomState>() {
+        let xml = s.xml_docs.borrow().get(&h.id.index()).cloned(); // E232-M1
+        xml.map(|d| s.xml_docs.borrow_mut().insert(new_id.index(), d));
+    }
     super::custom_elements::react_cloned(ctx, new_id, Some(h.id)); // E144-M2
     Ok(wrap_node(new_id, ctx)?.into())
 }
@@ -1838,7 +1908,10 @@ fn collect_args(args: &[JsValue], ctx: &mut Context) -> JsResult<Vec<Arg>> {
     let is_node = |v: &JsValue| v.as_object().is_some_and(|o| o.is::<NodeHandle>());
     let mut out = Vec::with_capacity(args.len());
     // E146-M1: the strings first: a `toString` may move the nodes.
-    for v in args.iter().filter(|v| !is_node(v)) {
+    for (i, v) in args.iter().enumerate().filter(|(_, v)| !is_node(v)) {
+        if v.is_object() {
+            refuse_attr(args, i, ctx)?;
+        }
         out.push(Arg::Text(v.to_string(ctx)?.to_std_string_escaped()));
     }
     for (i, v) in args.iter().enumerate().filter(|(_, v)| is_node(v)) {
@@ -2201,7 +2274,7 @@ fn tree_root(doc: &Document, id: NodeId) -> NodeId {
 fn compare_document_position(
     this: &JsValue,
     args: &[JsValue],
-    ctx: &mut Context,
+    _ctx: &mut Context,
 ) -> JsResult<JsValue> {
     const DISCONNECTED: u32 = 1;
     const PRECEDING: u32 = 2;
@@ -2210,7 +2283,14 @@ fn compare_document_position(
     const CONTAINED_BY: u32 = 16;
 
     let h = NodeHandle::from_this(this)?;
-    let other = crate::frames::own(ctx, arg_node(args, 0)?)?; // E99-M3
+    const SPECIFIC: u32 = 32;
+
+    let other = arg_node(args, 0)?;
+    // E232-M1: in another tree: before or after, always the same.
+    let apart = |before| Ok(JsValue::from(DISCONNECTED | SPECIFIC | if before { PRECEDING } else { FOLLOWING }));
+    if !std::rc::Rc::ptr_eq(&h.shared, &other.shared) {
+        return apart(std::rc::Rc::as_ptr(&other.shared) < std::rc::Rc::as_ptr(&h.shared));
+    }
     let doc = h.shared.borrow();
     let (this_id, other_id) = (h.id, other.id);
     if this_id == other_id {
@@ -2218,7 +2298,12 @@ fn compare_document_position(
     }
     // Different trees → DISCONNECTED.
     if tree_root(&doc, this_id) != tree_root(&doc, other_id) {
-        return Ok(JsValue::from(DISCONNECTED));
+        return apart(other_id.index() < this_id.index());
+    }
+    // Not through a shadow root.
+    let shadow = |n| doc.shadow_mode(n).map(|_| n).or_else(|| doc.enclosing_shadow_root(n));
+    if shadow(this_id) != shadow(other_id) {
+        return apart(other_id.index() < this_id.index());
     }
     // The result describes `other`'s position relative to `this`. If `other` is
     // a descendant of `this`, `other` is CONTAINED_BY `this` (and FOLLOWING in
@@ -2228,11 +2313,6 @@ fn compare_document_position(
     }
     if is_ancestor_or_self(&doc, other_id, this_id) {
         return Ok(JsValue::from(CONTAINS | PRECEDING));
-    }
-    // Not through a shadow root.
-    let shadow = |n| doc.shadow_mode(n).map(|_| n).or_else(|| doc.enclosing_shadow_root(n));
-    if shadow(this_id) != shadow(other_id) {
-        return Ok(JsValue::from(DISCONNECTED));
     }
     Ok(JsValue::from(if precedes(&doc, other_id, this_id) { PRECEDING } else { FOLLOWING }))
 }

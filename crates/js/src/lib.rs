@@ -1525,6 +1525,17 @@ fn before_load(
     dom::script::run_pending(ctx, false);
     run_microtasks(ctx, errors);
 
+    // E232-M1: `:target` is there for scripts from here on.
+    let fragment = ctx.realm().host_defined().get::<dom::DomState>().and_then(|s| s.current_url.borrow().fragment().map(str::to_string));
+    if let Some(name) = fragment {
+        let mut doc = shared.borrow_mut();
+        let now = doc.interaction();
+        let target = doc.fragment_target(&name).or_else(|| doc.fragment_target(&starfish_net::percent_decode(&name)));
+        if target != now.target {
+            doc.set_interaction(starfish_dom::Interaction { target, ..now });
+        }
+    }
+
     dom::write::become_ready(ctx, "interactive"); // E105-M3b
 
     // (b) DOMContentLoaded on document (the arena root, index 0).
@@ -7488,7 +7499,7 @@ mod e96_tests {
             [
                 "2 9 #document <html><head><title></title></head><body><form></form><form></form></body></html>",
                 "T true true ",
-                "false 2 2 0 true",
+                "true 2 2 0 true",
             ]
         );
     }

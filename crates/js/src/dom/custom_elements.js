@@ -43,6 +43,10 @@
   function enqueue(el, kind, args, touched) {
     const { def, queue } = record(el);
     const callback = def && def.callbacks[kind];
+    if (kind === 'connectedMove' && !callback) { // E232-M2: then it left and came
+      enqueue(el, 'disconnected', args, touched);
+      return enqueue(el, 'connected', args, touched);
+    }
     if (!callback || (kind === 'attributeChanged' && !def.observed.includes(args[0]))) return;
     queue.push(() => Reflect.apply(callback, el, args));
     if (touched) touched.add(el);
@@ -75,7 +79,7 @@
   function reactOne(el, kind, ...args) {
     const { def, queue } = record(el);
     const callback = def && def.callbacks[kind];
-    if (kind === 'upgrade' || (callback && queue.length) || (def && def.form)) react([[el, kind, ...args]]);
+    if (kind === 'upgrade' || kind === 'connectedMove' || (callback && queue.length) || (def && def.form)) react([[el, kind, ...args]]);
     else if (callback && (kind !== 'attributeChanged' || def.observed.includes(args[0]))) {
       try { Reflect.apply(callback, el, args); } catch (e) { native.report(e); }
     }
@@ -191,7 +195,7 @@
     if (proto === null || (typeof proto !== 'object' && typeof proto !== 'function')) {
       throw new TypeError(DEFINE + "the constructor's prototype is not an object");
     }
-    for (const kind of ['connected', 'disconnected', 'adopted', 'attributeChanged']) {
+    for (const kind of ['connected', 'disconnected', 'adopted', 'connectedMove', 'attributeChanged']) {
       const f = proto[kind + 'Callback'];
       if (f === undefined) continue;
       if (typeof f !== 'function') {

@@ -486,7 +486,7 @@ fn deliver(ctx: &mut Context) -> JsResult<JsValue> {
         let observer_obj = JsValue::from(this.unwrap_or_else(|| callback.clone()));
         // E150-M6: a throw is reported, and the next observer goes on.
         if let Err(e) = callback.call(&observer_obj, &[arr.into(), observer_obj.clone()], ctx) {
-            super::event::record_throw(&e, ctx);
+            super::event::throw_at_home(&e, &callback, ctx);
         }
     }
     fire_slotchange(ctx, slots)?; // E112-M2: after the records (DOM "notify mutation observers")
@@ -689,9 +689,19 @@ pub(crate) fn record_childlist(
     // (E144-M2: last, for their callbacks may change the tree again).
     let custom = super::custom_elements::active(ctx);
     let nodes = custom.then(|| (added.clone(), removed.clone()));
+    super::resource::inserted(ctx, &added); // E108-M1
     note_childlist(ctx, parent, added, removed);
     if let Some((added, removed)) = nodes {
         super::custom_elements::react_childlist(ctx, &added, &removed);
+    }
+}
+
+/// E232-M2: `record_childlist` for `moveBefore()`: nothing loads, and custom elements
+/// hear of a move.
+pub(crate) fn record_move(ctx: &mut Context, parent: NodeId, node: NodeId) {
+    note_childlist(ctx, parent, vec![node], Vec::new());
+    if super::custom_elements::active(ctx) {
+        super::custom_elements::react_moved(ctx, node);
     }
 }
 
@@ -701,7 +711,6 @@ fn note_childlist(
     added: Vec<NodeId>,
     removed: Vec<NodeId>,
 ) {
-    super::resource::inserted(ctx, &added); // E108-M1
     // E198-M1: what is put in a tree, or leaves it, is of the document of that.
     let owner = ctx.realm().host_defined().get::<DomState>().and_then(|s| {
         s.owners.borrow().as_ref()?;
@@ -712,24 +721,10 @@ fn note_childlist(
     }
     // E108-M5: HTML's focus fixup: a focused element that left the document
     // takes the focus with it (no events).
-    if !removed.is_empty() {
-        let shared = ctx.realm().host_defined().get::<DomState>().map(|s| s.doc.clone());
-        if let Some(shared) = shared {
-            let gone = {
-                let doc = shared.borrow();
-                let root = doc.root();
-                doc.interaction().focus.filter(|&f| !std::iter::successors(Some(f), |&n| doc.parent(n)).any(|n| n == root))
-            };
-            if gone.is_some() {
-                {
-                    let mut doc = shared.borrow_mut();
-                    let mut i = doc.interaction();
-                    i.focus = None;
-                    doc.set_interaction(i);
-                }
-                super::navigation::request(ctx, crate::HostRequest::Focused(None));
-            }
-        }
+    // (E232-M2: also one that was only put somewhere else.)
+    let lost = with_state(ctx, |s| s.doc.borrow_mut().take_focus_lost());
+    if lost == Some(true) {
+        super::navigation::request(ctx, crate::HostRequest::Focused(None));
     }
     // E109-M2: a node added here that left a parent is a removal there first
     // (one record for a fragment's children); the siblings are those the

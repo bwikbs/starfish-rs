@@ -912,6 +912,9 @@ pub fn parse_without_scripts(html: &str) -> Document {
 /// `scripting`: whether scripts run there, as in [`parse_without_scripts`].
 /// `shadows`: whether a `<template shadowrootmode>` is a shadow root (E230-M1).
 pub fn parse_in_mode(html: &str, context: Option<&str>, mode: DocumentMode, scripting: bool, shadows: bool) -> Document {
+    // E232-M3: "normalize newlines" (Infra).
+    let lines = html.contains('\r').then(|| html.replace("\r\n", "\n").replace('\r', "\n"));
+    let html = lines.as_deref().unwrap_or(html);
     let mut tb = TreeBuilder { scripting, ..TreeBuilder::new() };
     tb.context = context.map(str::to_string);
     tb.no_doctype_mode = mode;

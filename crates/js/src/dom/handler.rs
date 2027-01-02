@@ -48,6 +48,12 @@ const WINDOW: &[&str] = &[
 const BODY: &[&str] = &["blur", "error", "focus", "load", "resize", "scroll"];
 const DOCUMENT: &[&str] = &["readystatechange", "visibilitychange"];
 
+/// E232-M1: the event that `on<name>` is a handler for.
+fn event_type(name: &str) -> String {
+    let old = ["webkitAnimationEnd", "webkitAnimationIteration", "webkitAnimationStart", "webkitTransitionEnd"];
+    old.into_iter().find(|t| t.eq_ignore_ascii_case(name)).unwrap_or(name).to_string()
+}
+
 fn of_window(ty: &str) -> bool {
     WINDOW.contains(&ty) || BODY.contains(&ty)
 }
@@ -87,7 +93,8 @@ fn place(this: &JsValue, ty: &str, ctx: &mut Context) -> JsResult<(u32, Option<N
 fn attribute(key: u32, node: Option<&NodeHandle>, ty: &str, ctx: &Context) -> Option<(NodeId, String)> {
     let host = ctx.realm().host_defined();
     let state = host.get::<DomState>().filter(|s| s.window.get())?;
-    let name = format!("on{ty}");
+    let lower = if ty.starts_with("webkit") { ty.to_ascii_lowercase() } else { ty.to_string() };
+    let (ty, name) = (lower.as_str(), format!("on{lower}"));
     let of = |doc: &starfish_dom::Document, id| Some((id, doc.get_attribute(id, &name)?.to_string()));
     match node {
         Some(h) => {
@@ -108,9 +115,24 @@ fn attribute(key: u32, node: Option<&NodeHandle>, ty: &str, ctx: &Context) -> Op
 /// A script gave element `h` the attribute `name`: an `on<type>` one makes a
 /// handler after the listeners there are.
 pub(crate) fn attribute_added(h: &NodeHandle, name: &str, ctx: &mut Context) {
-    let Some(ty) = name.strip_prefix("on") else { return };
+    let Some(ty) = name.strip_prefix("on").map(event_type) else { return };
+    let ty = ty.as_str();
     let body = matches!(h.shared.borrow().tag_name(h.id), Some("body" | "frameset"));
     let (key, node) = if body && of_window(ty) { (WINDOW_KEY, None) } else { (h.id.index(), Some(h.clone())) };
+    // E232-M1: also one that is not (or not yet) in the document sets that of the window.
+    if key == WINDOW_KEY && attribute(key, None, ty, ctx).is_none() {
+        let code = h.shared.borrow().get_attribute(h.id, name).map(str::to_string);
+        let func = code.and_then(|code| compile(key, h.id, ty, &code, ctx));
+        if let Some(s) = ctx.realm().host_defined().get::<DomState>() {
+            s.handlers.borrow_mut().insert((key, ty.to_string()), Slot { func, seen: None });
+            let mut lists = s.listeners.borrow_mut();
+            let list = lists.entry((key, ty.to_string())).or_default();
+            if list.iter().all(|l| l.cb.is_some()) {
+                list.push(Listener::handler());
+            }
+        }
+        return;
+    }
     let host = ctx.realm().host_defined();
     let Some(s) = host.get::<DomState>() else { return };
     let mut lists = s.listeners.borrow_mut();
@@ -198,7 +220,8 @@ pub(crate) fn run(
     ctx: &mut Context,
 ) -> JsResult<()> {
     let Some(f) = current(key, node, ty, ctx) else { return Ok(()) };
-    call(&f, key == WINDOW_KEY, ty, event, this, ctx)
+    let shown = (!super::event::is_hidden(node)).then_some(event);
+    super::event::with_event(shown, &f, ctx, |ctx| call(&f, key == WINDOW_KEY, ty, event, this, ctx))
 }
 
 pub(crate) fn call(
@@ -222,6 +245,9 @@ pub(crate) fn call(
         false => vec![event.clone().into()],
     };
     let out = f.call(this, &args, ctx)?;
+    if ty == "beforeunload" && !out.is_null_or_undefined() {
+        out.to_string(ctx)?;
+    }
     if ty == "beforeunload" && !out.is_null_or_undefined() || out.as_boolean() == Some(error) {
         set_hidden(event, "canceled", true, ctx);
     }
@@ -230,14 +256,14 @@ pub(crate) fn call(
 
 /// `handler(target, type)`: what `target.on<type>` is.
 pub(crate) fn get(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let ty = arg_str(args, 1, ctx)?;
+    let ty = event_type(&arg_str(args, 1, ctx)?);
     let (key, node) = place(&args[0], &ty, ctx)?;
     Ok(current(key, node.as_ref(), &ty, ctx).map_or(JsValue::null(), JsValue::from))
 }
 
 /// `setHandler(target, type, value)`: `target.on<type> = value`.
 pub(crate) fn set(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let ty = arg_str(args, 1, ctx)?;
+    let ty = event_type(&arg_str(args, 1, ctx)?);
     let (key, node) = place(&args[0], &ty, ctx)?;
     let func = args.get(2).and_then(JsValue::as_object);
     let seen = attribute(key, node.as_ref(), &ty, ctx).map(|a| a.1);

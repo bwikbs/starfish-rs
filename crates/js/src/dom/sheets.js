@@ -801,7 +801,8 @@
   // The sheet of a `<style>` / `<link>`, the same object while it is one.
   const owned = new WeakMap();
   function sheetOf(node) {
-    if (!node.isConnected) return null;
+    // (E232-M3: a `<style>` also in a document that is not shown.)
+    if (!node.isConnected || (node.localName === 'link' && !node.ownerDocument.defaultView)) return null;
     if (node.localName === 'link' && !/(^|\s)stylesheet(\s|$)/i.test(node.getAttribute('rel') || '')) return null;
     let s = owned.get(node);
     if (node.localName === 'link' && node.hasAttribute('disabled')) { // E231-M3: then it has none

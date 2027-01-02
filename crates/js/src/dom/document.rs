@@ -154,6 +154,14 @@ fn create_html_document(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> Js
 /// E96-M2: `createDocument(ns, qualifiedName, doctype?)` → an empty document
 /// with the doctype and a root element when given.
 fn create_document(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    if args.len() < 2 {
+        return Err(super::type_err("createDocument: 2 arguments required"));
+    }
+    let doctype = args.get(2).filter(|v| !v.is_null_or_undefined());
+    let node = doctype.map(|_| super::node::arg_node(args, 2)).transpose()?;
+    if node.is_some_and(|n| !matches!(n.shared.borrow().kind(n.id), NodeKind::Doctype(_))) {
+        return Err(super::type_err("createDocument: parameter 3 is not of type 'DocumentType'"));
+    }
     let qname = match args.get(1) {
         Some(v) if !v.is_null() => v.to_string(ctx)?.to_std_string_escaped(),
         _ => String::new(),
@@ -193,20 +201,29 @@ fn create_document(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
 /// E96-M2: `createDocumentType(name, publicId, systemId)`. E123-M3: with
 /// its identifiers.
 fn create_document_type(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    if args.len() < 3 {
+        return Err(super::type_err("createDocumentType: 3 arguments required"));
+    }
     let name = arg_str(args, 0, ctx)?;
+    // E232-M1: DOM "valid doctype name".
+    if name.contains([' ', '\t', '\n', '\r', '\x0c', '\0', '>']) {
+        return Err(super::interfaces::dom_err(ctx, "InvalidCharacterError", "The name is not valid."));
+    }
     let (public_id, system_id) = (arg_str(args, 1, ctx)?, arg_str(args, 2, ctx)?);
     let shared = super::doc_state_shared(ctx)?;
     let id = shared.borrow_mut().create_doctype(&name);
     if let NodeKind::Doctype(d) = &mut shared.borrow_mut().node_mut(id).kind {
-        (d.public_id, d.system_id) = (public_id, system_id);
+        (d.name, d.public_id, d.system_id) = (name, public_id, system_id);
     }
     Ok(wrap_node(id, ctx)?.into())
 }
 
 /// E91-M5: `document.compatMode` — "BackCompat" in quirks mode, else
 /// "CSS1Compat" (limited-quirks included).
-fn get_compat_mode(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
-    let quirks = NodeHandle::from_this(this)?.shared.borrow().mode() == DocumentMode::Quirks;
+fn get_compat_mode(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let parsed = ctx.realm().host_defined().get::<super::DomState>().and_then(|s| s.parsed_docs.borrow().get(&h.id.index()).map(|d| d.1)); // E232-M3
+    let quirks = parsed.unwrap_or_else(|| h.shared.borrow().mode()) == DocumentMode::Quirks;
     Ok(js_str(if quirks { "BackCompat" } else { "CSS1Compat" }))
 }
 
@@ -491,6 +508,9 @@ fn create_element(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResu
     };
     super::custom_elements::set_is(ctx, id, &is);
     super::members::note_element_ns(ctx, id, ns);
+    if let Some(s) = ctx.realm().host_defined().get::<super::DomState>().filter(|_| tag.contains(':')) {
+        s.unprefixed.borrow_mut().insert(id.index());
+    }
     super::script::created(ctx, &h.shared.borrow(), id); // E95-M6
     super::set_owner(ctx, id, h.id);
     Ok(wrap_node(id, ctx)?.into())

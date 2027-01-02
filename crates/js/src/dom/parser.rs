@@ -37,10 +37,17 @@ impl Class for DomParser {
 
 /// `parser.parseFromString(text, type)`: the parsed document, imported into the
 /// shown document's arena without a parent.
-fn parse_from_string(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+fn parse_from_string(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let text = arg_str(args, 0, ctx)?;
     let ty = arg_str(args, 1, ctx)?;
-    document_of(text, ty, false, ctx)
+    // E232-M3: it is of the window that the parser is of, not of that of the method.
+    let own = this.as_object().map(|o| crate::frames::home(&o, ctx)).filter(|r| r != ctx.realm());
+    let own = own.map(|r| crate::frames::enter(ctx, r));
+    let made = document_of(text, ty, false, ctx);
+    if let Some(old) = own {
+        crate::frames::leave(ctx, old);
+    }
+    made
 }
 
 /// E230-M1: `Document.parseHTMLUnsafe(html)`: with declarative shadow roots.
@@ -65,7 +72,7 @@ fn document_of(text: String, ty: String, shadows: bool, ctx: &mut Context) -> Js
             doc
         })
     } else {
-        starfish_html::parse_in_mode(&text, None, starfish_dom::DocumentMode::Quirks, true, shadows)
+        starfish_html::parse_in_mode(&text, None, starfish_dom::DocumentMode::Quirks, false, shadows)
     };
     let id = super::document::detached_document(&doc, ctx)?;
     if xml {
@@ -77,6 +84,11 @@ fn document_of(text: String, ty: String, shadows: bool, ctx: &mut Context) -> Js
     let page = ctx.global_object().get(js_string!("document"), ctx)?;
     if let Some(page) = page.as_object() {
         let url = page.get(js_string!("URL"), ctx)?;
+        let text = url.to_string(ctx)?.to_std_string_escaped();
+        if let Some(s) = ctx.realm().host_defined().get::<super::DomState>() {
+            let mode = if xml { starfish_dom::DocumentMode::NoQuirks } else { doc.mode() };
+            s.parsed_docs.borrow_mut().insert(id.index(), (text, mode));
+        }
         made.create_data_property(js_string!("URL"), url, ctx)?;
     }
     Ok(made.into())
@@ -104,6 +116,12 @@ impl Class for XmlSerializer {
 
 /// `serializer.serializeToString(node)`: the node as XML. Non-node arg throws.
 fn serialize_to_string(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let object = args.first().and_then(JsValue::as_object).filter(|o| !o.is::<NodeHandle>());
+    if let Some(o) = object {
+        if o.get(js_string!("__sf_name"), ctx)?.is_string() {
+            return Ok(js_string!("").into()); // E232-M3: an `Attr`
+        }
+    }
     let node = args
         .first()
         .and_then(|v| v.as_object())

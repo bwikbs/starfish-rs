@@ -724,7 +724,7 @@ pub(crate) fn interact(page: &mut Page<'_>, i: Interaction) -> (Interaction, boo
             hover: inner(parts[0]),
             active: inner(parts[1]),
             focus: inner(parts[2]),
-            target: None,
+            target: child.page.doc.interaction().target, // E232-M1: its own
             by_pointer: i.by_pointer,
         };
         if given != child.given {

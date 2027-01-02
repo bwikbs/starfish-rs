@@ -74,6 +74,17 @@ pub(crate) fn set_target(event: &JsObject, target: JsValue, ctx: &mut Context) {
 
 // --- registration ---
 
+/// E232-M1: the old name of the events of type `ty`, where they have one.
+pub(crate) fn legacy_type(ty: &str) -> Option<&'static str> {
+    Some(match ty {
+        "animationend" => "webkitAnimationEnd",
+        "animationiteration" => "webkitAnimationIteration",
+        "animationstart" => "webkitAnimationStart",
+        "transitionend" => "webkitTransitionEnd",
+        _ => return None,
+    })
+}
+
 /// The listener-registry key of an `EventTarget` `this`: a node's arena index,
 /// `WINDOW_KEY` for the window (or a bare `addEventListener(…)` call), else a
 /// key minted once per object (`new EventTarget()`).
@@ -193,6 +204,11 @@ pub(crate) fn add_event_listener(
         });
     }
     super::animation::note_listener(ctx, &ty); // E139-M9
+    if let Some(h) = node.as_ref().filter(|_| ty == "slotchange") {
+        // E232-M2: where a node was moved from is to be known.
+        // shortcut: not for an `onslotchange`; do it there too when a page has one.
+        h.shared.borrow_mut().set_journal(true);
+    }
     if let Some(s) = signal {
         // `signal` abort removes the listener (AbortSignal keeps its own list).
         let remove = NativeFunction::from_copy_closure_with_captures(
@@ -628,6 +644,14 @@ fn invoke(
     set_hidden(event, "current", item.value.clone(), ctx);
     // E108-M5: `mousewheel`, the legacy name, where nothing listens to `wheel`.
     let ty = if ty == "wheel" && !listened(item.key, "wheel", ctx) { "mousewheel" } else { ty };
+    // E232-M1: so the old names of these, which the event has then.
+    let old = legacy_type(ty).unwrap_or(ty);
+    if old != ty && flag(event, "trusted", ctx) && !listened(item.key, ty, ctx) && !super::handler::appeared(item.key, item.node.as_ref(), ty, &[], ctx) {
+        set_hidden(event, "type", JsString::from(old), ctx);
+        run_listeners(item.key, item.node.as_ref(), old, event, &item.value, Some(capture), ctx);
+        set_hidden(event, "type", JsString::from(ty), ctx);
+        return;
+    }
     let handled = run_listeners(item.key, item.node.as_ref(), ty, event, &item.value, Some(capture), ctx);
     if handled || capture || !is_plain(item.key, item.node.as_ref(), ctx) || flag(event, "imm", ctx) {
         return;
@@ -646,11 +670,49 @@ fn property_handler(target: &JsValue, ty: &str, ctx: &mut Context) -> Option<JsO
 
 fn run_property_handler(ty: &str, event: &JsObject, target: &JsValue, ctx: &mut Context) {
     if let Some(f) = property_handler(target, ty, ctx) {
-        if let Err(e) = super::handler::call(&f, false, ty, event, target, ctx) {
+        let run = |ctx: &mut Context| super::handler::call(&f, false, ty, event, target, ctx);
+        if let Err(e) = with_event(Some(event), &f, ctx, run) {
             set_hidden(event, "threw", true, ctx); // E106-M2: IndexedDB aborts
             record_throw(&e, ctx);
         }
         crate::after_callback(ctx);
+    }
+}
+
+/// E230-M3: whether `window.event` is none for the listeners at `node`: in a shadow tree.
+pub(super) fn is_hidden(node: Option<&NodeHandle>) -> bool {
+    node.is_some_and(|h| {
+        let doc = h.shared.borrow();
+        doc.has_shadow_trees() && (doc.shadow_mode(h.id).is_some() || doc.enclosing_shadow_root(h.id).is_some())
+    })
+}
+
+/// E232-M1: run what calls `callback` with `event` as the `window.event` of the window that
+/// the callback is of.
+pub(super) fn with_event<R>(
+    event: Option<&JsObject>,
+    callback: &JsObject,
+    ctx: &mut Context,
+    run: impl FnOnce(&mut Context) -> R,
+) -> R {
+    let realm = crate::frames::home(callback, ctx);
+    let now = |e: Option<JsObject>| {
+        let host = realm.host_defined();
+        host.get::<DomState>().and_then(|s| std::mem::replace(&mut *s.event.borrow_mut(), e))
+    };
+    let outer = now(event.cloned());
+    let result = run(ctx);
+    now(outer);
+    result
+}
+
+/// E232-M1: `callback` threw `e`: its own window hears of it.
+pub(crate) fn throw_at_home(e: &boa_engine::JsError, callback: &JsObject, ctx: &mut Context) {
+    let own = Some(crate::frames::home(callback, ctx)).filter(|r| r != ctx.realm());
+    let own = own.map(|r| crate::frames::enter(ctx, r));
+    record_throw(e, ctx);
+    if let Some(old) = own {
+        crate::frames::leave(ctx, old);
     }
 }
 
@@ -717,17 +779,8 @@ fn run_listeners(
     if capture != Some(true) && super::handler::appeared(index, node, ty, &listeners, ctx) {
         listeners.insert(0, Listener::handler());
     }
-    let now = |e: Option<JsObject>, ctx: &Context| {
-        let host = ctx.realm().host_defined();
-        host.get::<DomState>().and_then(|s| std::mem::replace(&mut *s.event.borrow_mut(), e))
-    };
     let handled = listeners.iter().any(|l| l.cb.is_none());
-    // E230-M3: not at a node of a shadow tree.
-    let hidden = !listeners.is_empty() && node.is_some_and(|h| {
-        let doc = h.shared.borrow();
-        doc.has_shadow_trees() && (doc.shadow_mode(h.id).is_some() || doc.enclosing_shadow_root(h.id).is_some())
-    });
-    let outer = (!listeners.is_empty()).then(|| now(Some(event.clone()).filter(|_| !hidden), ctx));
+    let shown = (!listeners.is_empty() && !is_hidden(node)).then_some(event);
     for l in listeners {
         if l.removed.get() || capture.is_some_and(|c| c != l.capture) {
             continue;
@@ -750,7 +803,7 @@ fn run_listeners(
         if l.passive {
             set_hidden(event, "passive", true, ctx);
         }
-        let result = crate::frames::run_as(l.by.as_ref(), ctx, |ctx| {
+        let result = crate::frames::run_as(l.by.as_ref(), ctx, |ctx| with_event(shown, cb, ctx, |ctx| {
             if cb.is_callable() {
                 return cb.call(current, &[event.clone().into()], ctx);
             }
@@ -758,27 +811,19 @@ fn run_listeners(
                 Some(f) => f.call(&cb.clone().into(), &[event.clone().into()], ctx),
                 None => Err(super::type_err("listener has no handleEvent method")),
             }
-        });
+        }));
         if l.passive {
             set_hidden(event, "passive", false, ctx);
         }
         if let Err(e) = result {
             set_hidden(event, "threw", true, ctx); // E106-M2: IndexedDB aborts
-            // E207-M4: the window hears of it that the listener is from.
-            let own = l.by.clone().and_then(|w| crate::frames::realm_of(ctx, Some(&w.into())));
-            let own = own.filter(|r| r != ctx.realm()).map(|r| crate::frames::enter(ctx, r));
-            record_throw(&e, ctx);
-            if let Some(old) = own {
-                crate::frames::leave(ctx, old);
-            }
+            // E207-M4: the window hears of it that the listener is from (E232-M1: not who added it).
+            throw_at_home(&e, cb, ctx);
         }
         crate::after_callback(ctx);
         if flag(event, "imm", ctx) {
             break;
         }
-    }
-    if let Some(outer) = outer {
-        now(outer, ctx);
     }
     handled
 }

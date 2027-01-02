@@ -496,7 +496,7 @@ fn nodes_move_between_frame_documents() {
             "click true",
             "frame saw b",
             "in about:blank true",
-            "false,false,NotFoundError,WrongDocumentError,WrongDocumentError",
+            "false,false,NotFoundError,ok,WrongDocumentError",
             "inner 1 true true child"
         ]
     );

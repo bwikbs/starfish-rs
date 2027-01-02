@@ -299,10 +299,17 @@ pub(crate) struct DomState {
     /// `NodeId.index()`; parsed elements infer theirs (`interfaces::element_ns`).
     #[unsafe_ignore_trace]
     pub element_ns: RefCell<HashMap<u32, String>>,
+    /// E232-M1: those `createElement()` made with a `:` in the name, which is no prefix.
+    #[unsafe_ignore_trace]
+    // shortcut: a clone of one has a prefix; carry it over when a page needs it.
+    pub unprefixed: RefCell<std::collections::HashSet<u32>>,
     /// E157-M3: the documents of XML scripts made, by `NodeId.index()`: their type and
     /// interface.
     #[unsafe_ignore_trace]
     pub xml_docs: RefCell<HashMap<u32, (String, &'static str)>>,
+    /// E232-M3: the documents `DOMParser` made, by `NodeId.index()`: their URL and mode.
+    #[unsafe_ignore_trace]
+    pub parsed_docs: RefCell<HashMap<u32, (String, starfish_dom::DocumentMode)>>,
     /// E198-M1: the document scripts made that a tree outside of one belongs to, by the top
     /// of the tree; else it is the page's. `None` until there is such a document.
     #[unsafe_ignore_trace]
@@ -673,7 +680,9 @@ pub(crate) fn install(
         resources: resource::Resources::default(),
         ifaces: boa_gc::GcRefCell::new(HashMap::new()), // E107-M4
         element_ns: RefCell::new(HashMap::new()),
+        unprefixed: Default::default(),
         xml_docs: RefCell::new(HashMap::new()),
+        parsed_docs: Default::default(),
         owners: RefCell::new(None),
         cdata: Default::default(),
         attr_ns: RefCell::new(HashMap::new()),

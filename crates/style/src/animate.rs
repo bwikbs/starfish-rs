@@ -1880,6 +1880,15 @@ impl StyleWatch {
         (found.anims, found.changed)
     }
 
+    /// E232-M2: `id` was moved and keeps its state: it is not new where it is now.
+    pub fn moved(&mut self, doc: &Document, id: NodeId) {
+        for i in 0..SIDES.len() {
+            if let Some(s) = self.seen.get_mut(&(id, i as u8)) {
+                s.parent = doc.parent(id);
+            }
+        }
+    }
+
     /// `key` is not rendered any more.
     fn forget(&mut self, key: (NodeId, u8), found: &mut Found) {
         if let Some(old) = self.seen.remove(&key) {
