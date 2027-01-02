@@ -1,0 +1,33 @@
+[
+  {
+    "kind": "testdriver",
+    "ms": 514,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Input with active pointer capture targets captured element while render-blocked",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/input-pointer-capture-while-render-blocked.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 397,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Releasing touch during render-blocking targets touched element",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "While render-blocked, new touch targets root",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/input-touch-while-render-blocked.html"
+  }
+]

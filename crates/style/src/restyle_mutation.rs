@@ -376,6 +376,7 @@ impl Reach {
                 | PseudoElement::FirstLine
                 | PseudoElement::Selection
                 | PseudoElement::Highlight(_)
+                | PseudoElement::Transition(_)
                 | PseudoElement::Unshown,
             )
             | None => {}
@@ -445,6 +446,8 @@ impl Reach {
                 PseudoClass::Root
                 | PseudoClass::Scope
                 | PseudoClass::Visited
+                // (E234-M2: with a transition all is styled.)
+                | PseudoClass::ActiveViewTransition(_)
                 | PseudoClass::NeverMatch => {}
                 PseudoClass::Empty => self.empty = self.empty.max(Some(level)),
                 // E154-M3: a form's follows the controls in it.
@@ -633,6 +636,11 @@ pub fn restyle_mutation(
     }
     let active = active_sheets(&ua, author_sheets, vp);
     // E155-M1: the shadow trees whose rules read what changed, or have changed.
+    // shortcut: a page with a view transition is styled in full at each change; mark its
+    // nodes when such a page is slow.
+    if doc.transition().is_some() || tree.transition_version != doc.transition_version() {
+        return None;
+    }
     let hosted = doc.has_shadow_trees();
     // shortcut: with `:host-context()` all is styled again; have the sheets of all trees here
     // when a page with one is slow.

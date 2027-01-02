@@ -44,6 +44,7 @@ mod svg_clip;
 mod svg_text; // E160-M3
 mod textsel; // E101-M3
 mod sane; // E152-M2
+mod transition; // E234-M4
 mod web_font; // E152-M3
 #[cfg(feature = "web-fonts")]
 mod woff; // E152-M1
@@ -192,6 +193,12 @@ fn collect_author_sheets(
             inherits: p.inherits,
             initial: p.initial,
         }));
+        sheets.push(sheet);
+    }
+    // E234-M4
+    if let Some(t) = doc.transition() {
+        let mut sheet = starfish_css::parse_stylesheet(&t.css);
+        sheet.user_agent = true;
         sheets.push(sheet);
     }
     doc.set_shadow_sheets(shadow_sheets(doc, base, loader, imports, csp));
@@ -1680,6 +1687,16 @@ impl<'a> Page<'a> {
         #[cfg(feature = "js")] // E156-M2: and what is over what
         starfish_js::set_painting(starfish_js::Painting {
             within: display::within_corners,
+            capture: |(root, styled, doc), measurer, (base, loader), vp, of| {
+                let Some(fonts) = fonts_of(measurer) else { return vec![None; of.len()] };
+                let guard = guarded(doc, base, loader, "img-src");
+                let mut images = ImageStore::new(base.clone(), &guard);
+                decode_images(doc, styled, vp, &mut images);
+                let window = (vp.width, vp.height);
+                let canvas = starfish_layout::page_extent(root, styled, doc, window);
+                let page = display::Painter { styled, fonts, images: &images, doc, window, page: root, canvas, picture: None, out: &mut Vec::new(), ends: Vec::new() };
+                of.iter().map(|n| transition::capture(&page, *n)).collect()
+            },
             order: order::of,
             shapes_at: |doc, styled, measurer, svg, content, at| match fonts_of(measurer) {
                 Some(fonts) => svg_hit::shapes_at(doc, styled, fonts, svg, content, at),
@@ -3779,14 +3796,17 @@ impl<'a> Page<'a> {
         let shown = self.prefs.height.unwrap_or(f32::INFINITY);
         let view = Rect { x: self.left.get(), y: self.scroll, width: viewport_width, height: shown };
         doc.window_scroll.set((self.left.get(), self.scroll));
+        doc.see_through.set(self.chain.len() > 1); // E234-M4
         let root = if let Some(paint) = &paint {
             if paint.images {
                 decode_images(doc, &styled, vp, &mut images);
             }
+            transition::decode(doc, &mut images);
             lap(&mut clock, "images (paint-only)");
             self.geometry.take().expect("checked above").into_root()
         } else {
         decode_images(doc, &styled, vp, &mut images);
+        transition::decode(doc, &mut images);
         lap(&mut clock, "images");
         // E103-M2: `restyle_mutation`'s damage, when it made `styled`.
         let damage = stale.as_mut().map(|s| {
@@ -3936,6 +3956,11 @@ impl<'a> Page<'a> {
         let mut walk =
             HitWalk { styled: &styled, doc, fonts, hit, svgs: Vec::new(), scrollers, range, focus, control: None, frames, sp: Space::default(), outer: Vec::new() };
         order::walk(&root, &styled, doc, &mut walk);
+        // E234-M6: as `elements_at`.
+        if doc.transition().is_some_and(|t| t.held.is_some()) {
+            walk.hit.truncate(1);
+        }
+        walk.hit.iter_mut().for_each(|h| h.1 = doc.originating(h.1));
         let control = focus.zip(walk.control).and_then(|(n, (cb, sp))| {
             Some((n, cb, sp, styled.get(n)?.clone()))
         });

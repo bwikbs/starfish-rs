@@ -290,10 +290,12 @@
     + '|backdrop|selection|file-selector-button|view-transition'
     + '|(part|highlight|view-transition-[a-z-]+)\\([^()]+\\)))$');
   // E139-M4: `null` or the name of a pseudo-element.
-  // shortcut: the render animates `::before`, `::after` and `::marker` only.
+  // shortcut: the render animates `::before`, `::after`, `::marker` and those of view
+  // transitions only.
   function pseudoValue(v) {
     if (v === null || v === undefined) return null;
-    const s = String(v).toLowerCase();
+    // E234-M6: the name in the parentheses is as it is written, without the spaces around it.
+    const s = String(v).replace(/^[^(]+/, (n) => n.toLowerCase()).replace(/\(\s*([^()]*[^()\s])\s*\)?$/, '($1)');
     if (!PSEUDO.test(s)) {
       throw new g.DOMException(`'${v}' is not a supported pseudo-element.`, 'SyntaxError');
     }

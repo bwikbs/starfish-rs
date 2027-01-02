@@ -35,7 +35,7 @@ http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-p
 http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-transform-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-transform-style-1.html
 http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-translate-1.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-view-transition-name-1.html
+http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-view-transition-name-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-z-index-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-z-index-2.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-z-index-3.html

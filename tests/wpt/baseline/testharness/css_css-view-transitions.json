@@ -1,0 +1,5919 @@
+[
+  {
+    "kind": "testharness",
+    "ms": 316,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Generated view-transition-names should be prefixed with -ua- in script",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/auto-name-get-animations.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 327,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Composite accumulate of script based animations across view transitions",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/composite-accumulate.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 306,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check default values of VT pseudo properties outside of an active view transition",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Values of VT pseudo properties with author stylesheet outside of an active view transition",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Value of inherited VT pseudo properties",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/computed-style-no-active-transition.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 306,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Ready and finished promises don't reject because of hidden content",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/content-visibility-hidden-name.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 321,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "document.activeViewTransition returns the active transition",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/document-active-view-transition.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 291,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Two different elements with the same name in the old DOM should skip the transition",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/duplicate-tag-rejects-capture.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Two different elements with the same name in the new DOM should skip the transition",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/duplicate-tag-rejects-start.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 296,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "The transform property with ease on ::view-transition-group()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The sizing properties with linear on ::view-transition-group()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Changing the timing function of ::view-transition-group() when animating",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/dynamic-stylesheet-animations-timing-function.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Both old and new snapshots",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Only old snapshot",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Only new snapshot",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/dynamic-stylesheet-animations.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 367,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "elementsFromPoint resolves pseudos to owning element",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/elements-at-point.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 361,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "verifies pseudo name includes a tag",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/event-pseudo-name.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "View transition cleanup is deferred until after the frame where `finished` promise resolves",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/finished-promise-defers-cleanup.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 295,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "incorrect UA animations for root transition",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/group-animation-for-root-transition.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 295,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Verify that view-transition-group preserves subpixel translation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/group-transform-preserves-subpixel.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 264,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Hit-testing view transition pseudo-elements should always return the document element",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/hit-test-pseudo-element-element-from-point.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "hit test should not hit unpainted element, but does hit pseudo and unrelated elements",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/hit-test-unpainted-element-from-point.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 311,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Blend modes are set up on paired transitions",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/mix-blend-mode-only-on-transition.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "An exception thrown during a transition shouldn't crash.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/no-crash-set-exception.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 5813,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "startViewTransition in massive iframe shouldn't crash.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/no-crash-view-transition-in-massive-iframe.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 295,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "rAF is blocked until prepare callback",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/no-raf-while-render-blocked.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 330,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ":only-child should match because ::view-transition-group is generated for root element only",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":only-child should not match because ::view-transition-group is generated for multiple elements",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":only-child should match because ::view-transition-group is generated for sub element only",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":only-child should not match because ::view-transition-group is generated for multiple sub elements",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/only-child-group.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ":only-child should always match for ::view-transition-image-pair",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/only-child-image-pair.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 326,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ":only-child should match because ::view-transition-old is not generated (none to root)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":only-child should not match because ::view-transition-old is generated (root to root)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":only-child should not match because ::view-transition-old is generated (element to root)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":only-child should match because ::view-transition-old is not generated (none to element)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":only-child should not match because ::view-transition-old is generated (root to element)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":only-child should not match because ::view-transition-old is generated (element to element)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/only-child-new.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ":only-child style queries without transition shouldn't crash",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/only-child-no-transition.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 427,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ":only-child should match because ::view-transition-new is not generated (root to none)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":only-child should not match because ::view-transition-new is generated (root to root)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":only-child should not match because ::view-transition-new is generated (root to element)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":only-child should match because ::view-transition-new is not generated (element to none)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":only-child should not match because ::view-transition-new is generated (element to root)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":only-child should not match because ::view-transition-new is generated (element to element)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/only-child-old.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 301,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ":only-child is not supported on view-transition",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/only-child-on-root-element-with-view-transition.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ":only-child is not supported on view-transition",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/only-child-view-transition.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 300,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "\"::view-transition-group(*.*)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(*. cls)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(*.cls. c)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(*.cls>cls)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(*.cls.foo.*)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(*.*)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(*. cls)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(*.cls. c)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(*.cls>cls)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(*.cls.foo.*)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(*.*)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(*. cls)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(*.cls. c)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(*.cls>cls)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(*.cls.foo.*)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(*.*)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(*. cls)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(*.cls. c)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(*.cls>cls)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(*.cls.foo.*)\" should be an invalid selector",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/parsing/pseudo-elements-invalid-with-classes.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 849,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "\"::view-transition.a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition:hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition:active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition:first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition:last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition:empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition:visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition:enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition:only-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition(*)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition(valid)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition(root)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(*).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(*) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(*):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(*):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(*):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(*):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(*):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(*):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(*):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-group(*))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-group(*))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(valid).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(valid) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(valid):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(valid):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(valid):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(valid):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(valid):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(valid):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(valid):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-group(valid))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-group(valid))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(root).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(root) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(root):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(root):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(root):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(root):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(root):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(root):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(root):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-group(root))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-group(root))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group.a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group:hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group:active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group:first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group:last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group:empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group:visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group:enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-group)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-group)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group()\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group().a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group() div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group():hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group():active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group():first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group():last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group():empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group():visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group():enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-group())\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-group())\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(default)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(default).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(default) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(default):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(default):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(default):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(default):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(default):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(default):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(default):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-group(default))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-group(default))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(unset)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(unset).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(unset) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(unset):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(unset):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(unset):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(unset):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(unset):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(unset):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(unset):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-group(unset))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-group(unset))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(initial)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(initial).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(initial) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(initial):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(initial):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(initial):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(initial):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(initial):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(initial):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(initial):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-group(initial))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-group(initial))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(inherit)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(inherit).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(inherit) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(inherit):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(inherit):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(inherit):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(inherit):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(inherit):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(inherit):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(inherit):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-group(inherit))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-group(inherit))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(revert)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(revert).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(revert) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(revert):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(revert):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(revert):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(revert):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(revert):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(revert):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(revert):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-group(revert))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-group(revert))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(revert-layer)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(revert-layer).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(revert-layer) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(revert-layer):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(revert-layer):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(revert-layer):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(revert-layer):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(revert-layer):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(revert-layer):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(revert-layer):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-group(revert-layer))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-group(revert-layer))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(foo, bar)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(foo, bar).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(foo, bar) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(foo, bar):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(foo, bar):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(foo, bar):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(foo, bar):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(foo, bar):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(foo, bar):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(foo, bar):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-group(foo, bar))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-group(foo, bar))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(foo bar)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(foo bar).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(foo bar) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(foo bar):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(foo bar):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(foo bar):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(foo bar):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(foo bar):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(foo bar):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(foo bar):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-group(foo bar))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-group(foo bar))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(#bar)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(#bar).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(#bar) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(#bar):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(#bar):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(#bar):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(#bar):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(#bar):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(#bar):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(#bar):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-group(#bar))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-group(#bar))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(*).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(*) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(*):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(*):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(*):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(*):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(*):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(*):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(*):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-image-pair(*))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-image-pair(*))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(valid).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(valid) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(valid):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(valid):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(valid):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(valid):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(valid):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(valid):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(valid):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-image-pair(valid))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-image-pair(valid))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(root).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(root) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(root):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(root):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(root):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(root):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(root):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(root):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(root):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-image-pair(root))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-image-pair(root))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair.a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair:hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair:active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair:first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair:last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair:empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair:visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair:enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-image-pair)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-image-pair)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair()\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair().a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair() div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair():hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair():active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair():first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair():last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair():empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair():visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair():enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-image-pair())\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-image-pair())\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(default)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(default).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(default) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(default):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(default):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(default):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(default):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(default):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(default):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(default):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-image-pair(default))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-image-pair(default))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(unset)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(unset).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(unset) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(unset):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(unset):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(unset):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(unset):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(unset):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(unset):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(unset):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-image-pair(unset))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-image-pair(unset))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(initial)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(initial).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(initial) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(initial):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(initial):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(initial):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(initial):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(initial):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(initial):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(initial):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-image-pair(initial))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-image-pair(initial))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(inherit)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(inherit).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(inherit) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(inherit):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(inherit):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(inherit):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(inherit):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(inherit):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(inherit):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(inherit):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-image-pair(inherit))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-image-pair(inherit))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(revert)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(revert).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(revert) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(revert):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(revert):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(revert):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(revert):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(revert):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(revert):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(revert):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-image-pair(revert))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-image-pair(revert))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(revert-layer)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(revert-layer).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(revert-layer) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(revert-layer):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(revert-layer):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(revert-layer):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(revert-layer):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(revert-layer):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(revert-layer):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(revert-layer):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-image-pair(revert-layer))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-image-pair(revert-layer))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(foo, bar)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(foo, bar).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(foo, bar) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(foo, bar):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(foo, bar):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(foo, bar):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(foo, bar):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(foo, bar):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(foo, bar):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(foo, bar):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-image-pair(foo, bar))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-image-pair(foo, bar))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(foo bar)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(foo bar).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(foo bar) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(foo bar):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(foo bar):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(foo bar):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(foo bar):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(foo bar):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(foo bar):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(foo bar):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-image-pair(foo bar))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-image-pair(foo bar))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(#bar)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(#bar).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(#bar) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(#bar):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(#bar):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(#bar):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(#bar):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(#bar):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(#bar):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(#bar):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-image-pair(#bar))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-image-pair(#bar))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(*).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(*) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(*):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(*):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(*):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(*):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(*):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(*):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(*):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-old(*))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-old(*))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(valid).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(valid) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(valid):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(valid):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(valid):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(valid):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(valid):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(valid):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(valid):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-old(valid))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-old(valid))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(root).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(root) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(root):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(root):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(root):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(root):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(root):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(root):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(root):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-old(root))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-old(root))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old.a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old:hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old:active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old:first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old:last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old:empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old:visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old:enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-old)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-old)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old()\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old().a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old() div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old():hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old():active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old():first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old():last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old():empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old():visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old():enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-old())\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-old())\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(default)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(default).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(default) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(default):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(default):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(default):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(default):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(default):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(default):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(default):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-old(default))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-old(default))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(unset)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(unset).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(unset) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(unset):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(unset):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(unset):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(unset):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(unset):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(unset):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(unset):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-old(unset))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-old(unset))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(initial)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(initial).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(initial) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(initial):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(initial):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(initial):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(initial):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(initial):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(initial):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(initial):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-old(initial))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-old(initial))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(inherit)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(inherit).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(inherit) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(inherit):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(inherit):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(inherit):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(inherit):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(inherit):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(inherit):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(inherit):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-old(inherit))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-old(inherit))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(revert)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(revert).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(revert) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(revert):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(revert):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(revert):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(revert):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(revert):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(revert):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(revert):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-old(revert))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-old(revert))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(revert-layer)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(revert-layer).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(revert-layer) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(revert-layer):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(revert-layer):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(revert-layer):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(revert-layer):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(revert-layer):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(revert-layer):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(revert-layer):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-old(revert-layer))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-old(revert-layer))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(foo, bar)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(foo, bar).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(foo, bar) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(foo, bar):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(foo, bar):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(foo, bar):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(foo, bar):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(foo, bar):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(foo, bar):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(foo, bar):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-old(foo, bar))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-old(foo, bar))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(foo bar)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(foo bar).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(foo bar) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(foo bar):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(foo bar):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(foo bar):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(foo bar):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(foo bar):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(foo bar):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(foo bar):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-old(foo bar))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-old(foo bar))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(#bar)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(#bar).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(#bar) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(#bar):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(#bar):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(#bar):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(#bar):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(#bar):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(#bar):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(#bar):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-old(#bar))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-old(#bar))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(*).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(*) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(*):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(*):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(*):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(*):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(*):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(*):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(*):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-new(*))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-new(*))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(valid).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(valid) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(valid):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(valid):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(valid):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(valid):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(valid):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(valid):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(valid):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-new(valid))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-new(valid))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(root).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(root) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(root):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(root):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(root):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(root):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(root):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(root):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(root):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-new(root))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-new(root))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new.a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new:hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new:active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new:first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new:last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new:empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new:visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new:enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-new)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-new)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new()\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new().a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new() div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new():hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new():active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new():first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new():last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new():empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new():visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new():enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-new())\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-new())\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(default)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(default).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(default) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(default):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(default):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(default):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(default):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(default):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(default):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(default):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-new(default))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-new(default))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(unset)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(unset).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(unset) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(unset):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(unset):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(unset):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(unset):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(unset):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(unset):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(unset):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-new(unset))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-new(unset))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(initial)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(initial).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(initial) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(initial):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(initial):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(initial):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(initial):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(initial):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(initial):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(initial):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-new(initial))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-new(initial))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(inherit)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(inherit).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(inherit) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(inherit):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(inherit):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(inherit):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(inherit):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(inherit):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(inherit):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(inherit):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-new(inherit))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-new(inherit))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(revert)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(revert).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(revert) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(revert):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(revert):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(revert):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(revert):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(revert):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(revert):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(revert):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-new(revert))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-new(revert))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(revert-layer)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(revert-layer).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(revert-layer) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(revert-layer):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(revert-layer):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(revert-layer):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(revert-layer):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(revert-layer):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(revert-layer):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(revert-layer):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-new(revert-layer))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-new(revert-layer))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(foo, bar)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(foo, bar).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(foo, bar) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(foo, bar):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(foo, bar):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(foo, bar):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(foo, bar):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(foo, bar):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(foo, bar):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(foo, bar):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-new(foo, bar))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-new(foo, bar))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(foo bar)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(foo bar).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(foo bar) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(foo bar):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(foo bar):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(foo bar):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(foo bar):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(foo bar):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(foo bar):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(foo bar):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-new(foo bar))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-new(foo bar))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(#bar)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(#bar).a\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(#bar) div\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(#bar):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(#bar):active\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(#bar):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(#bar):last-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(#bar):empty\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(#bar):visited\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(#bar):enabled\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":not(::view-transition-new(#bar))\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":has(::view-transition-new(#bar))\" should be an invalid selector",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/parsing/pseudo-elements-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 449,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "\"::view-transition\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(*.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-group(*.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-group(*.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-group(*.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(*.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-group(*.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-group(*.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-group(*.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(*.class.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-group(*.class.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-group(*.class.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-group(*.class.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(*.class.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-group(*.class.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-group(*.class.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-group(*.class.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(dashed-ident.someclass)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-group(dashed-ident.someclass)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-group(dashed-ident.someclass)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-group(dashed-ident.someclass)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(dashed-ident.someclass):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-group(dashed-ident.someclass):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-group(dashed-ident.someclass):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-group(dashed-ident.someclass):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(dash-id.dash-id)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-group(dash-id.dash-id)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-group(dash-id.dash-id)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-group(dash-id.dash-id)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(dash-id.dash-id):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-group(dash-id.dash-id):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-group(dash-id.dash-id):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-group(dash-id.dash-id):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(foo.bar.baz)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-group(foo.bar.baz)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-group(foo.bar.baz)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-group(foo.bar.baz)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(foo.bar.baz):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-group(foo.bar.baz):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-group(foo.bar.baz):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-group(foo.bar.baz):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(*.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-image-pair(*.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-image-pair(*.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-image-pair(*.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(*.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-image-pair(*.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-image-pair(*.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-image-pair(*.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(*.class.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-image-pair(*.class.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-image-pair(*.class.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-image-pair(*.class.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(*.class.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-image-pair(*.class.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-image-pair(*.class.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-image-pair(*.class.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(dashed-ident.someclass)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-image-pair(dashed-ident.someclass)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-image-pair(dashed-ident.someclass)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-image-pair(dashed-ident.someclass)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(dashed-ident.someclass):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-image-pair(dashed-ident.someclass):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-image-pair(dashed-ident.someclass):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-image-pair(dashed-ident.someclass):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(dash-id.dash-id)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-image-pair(dash-id.dash-id)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-image-pair(dash-id.dash-id)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-image-pair(dash-id.dash-id)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(dash-id.dash-id):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-image-pair(dash-id.dash-id):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-image-pair(dash-id.dash-id):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-image-pair(dash-id.dash-id):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(foo.bar.baz)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-image-pair(foo.bar.baz)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-image-pair(foo.bar.baz)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-image-pair(foo.bar.baz)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(foo.bar.baz):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-image-pair(foo.bar.baz):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-image-pair(foo.bar.baz):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-image-pair(foo.bar.baz):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(*.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-old(*.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-old(*.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-old(*.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(*.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-old(*.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-old(*.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-old(*.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(*.class.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-old(*.class.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-old(*.class.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-old(*.class.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(*.class.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-old(*.class.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-old(*.class.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-old(*.class.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(dashed-ident.someclass)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-old(dashed-ident.someclass)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-old(dashed-ident.someclass)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-old(dashed-ident.someclass)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(dashed-ident.someclass):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-old(dashed-ident.someclass):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-old(dashed-ident.someclass):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-old(dashed-ident.someclass):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(dash-id.dash-id)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-old(dash-id.dash-id)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-old(dash-id.dash-id)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-old(dash-id.dash-id)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(dash-id.dash-id):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-old(dash-id.dash-id):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-old(dash-id.dash-id):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-old(dash-id.dash-id):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(foo.bar.baz)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-old(foo.bar.baz)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-old(foo.bar.baz)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-old(foo.bar.baz)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(foo.bar.baz):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-old(foo.bar.baz):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-old(foo.bar.baz):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-old(foo.bar.baz):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(*.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-new(*.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-new(*.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-new(*.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(*.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-new(*.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-new(*.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-new(*.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(*.class.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-new(*.class.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-new(*.class.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-new(*.class.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(*.class.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-new(*.class.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-new(*.class.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-new(*.class.class):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(dashed-ident.someclass)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-new(dashed-ident.someclass)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-new(dashed-ident.someclass)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-new(dashed-ident.someclass)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(dashed-ident.someclass):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-new(dashed-ident.someclass):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-new(dashed-ident.someclass):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-new(dashed-ident.someclass):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(dash-id.dash-id)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-new(dash-id.dash-id)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-new(dash-id.dash-id)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-new(dash-id.dash-id)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(dash-id.dash-id):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-new(dash-id.dash-id):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-new(dash-id.dash-id):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-new(dash-id.dash-id):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(foo.bar.baz)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-new(foo.bar.baz)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-new(foo.bar.baz)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-new(foo.bar.baz)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(foo.bar.baz):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-new(foo.bar.baz):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-new(foo.bar.baz):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-new(foo.bar.baz):only-child\" should be a valid selector",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/parsing/pseudo-elements-valid-with-classes.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 366,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "\"::view-transition\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(*)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-group(*)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-group(*)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-group(*)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(*):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-group(*):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-group(*):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-group(*):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(root)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-group(root)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-group(root)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-group(root)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(root):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-group(root):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-group(root):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-group(root):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(dashed-ident)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-group(dashed-ident)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-group(dashed-ident)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-group(dashed-ident)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-group(dashed-ident):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-group(dashed-ident):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-group(dashed-ident):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-group(dashed-ident):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(*)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-image-pair(*)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-image-pair(*)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-image-pair(*)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(*):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-image-pair(*):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-image-pair(*):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-image-pair(*):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(root)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-image-pair(root)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-image-pair(root)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-image-pair(root)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(root):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-image-pair(root):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-image-pair(root):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-image-pair(root):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(dashed-ident)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-image-pair(dashed-ident)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-image-pair(dashed-ident)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-image-pair(dashed-ident)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-image-pair(dashed-ident):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-image-pair(dashed-ident):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-image-pair(dashed-ident):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-image-pair(dashed-ident):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(*)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-old(*)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-old(*)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-old(*)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(*):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-old(*):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-old(*):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-old(*):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(root)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-old(root)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-old(root)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-old(root)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(root):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-old(root):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-old(root):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-old(root):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(dashed-ident)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-old(dashed-ident)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-old(dashed-ident)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-old(dashed-ident)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-old(dashed-ident):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-old(dashed-ident):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-old(dashed-ident):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-old(dashed-ident):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(*)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-new(*)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-new(*)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-new(*)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(*):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-new(*):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-new(*):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-new(*):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(root)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-new(root)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-new(root)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-new(root)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(root):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-new(root):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-new(root):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-new(root):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(dashed-ident)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-new(dashed-ident)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-new(dashed-ident)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-new(dashed-ident)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::view-transition-new(dashed-ident):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":root::view-transition-new(dashed-ident):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a::view-transition-new(dashed-ident):only-child\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"div ::view-transition-new(dashed-ident):only-child\" should be a valid selector",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/parsing/pseudo-elements-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property view-transition-class value 'none'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property view-transition-class value 'foo'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property view-transition-class value 'bar'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property view-transition-class value 'baz'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property view-transition-class value 'foo bar'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property view-transition-class value 'foo bar baz'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property view-transition-class value 'unset'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property view-transition-class value 'initial'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property view-transition-class value 'inherit'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property view-transition-class value 'revert'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property view-transition-class value 'revert-layer'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/parsing/view-transition-class-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['view-transition-class'] = \"default\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['view-transition-class'] = \"foo none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['view-transition-class'] = \"#fff\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['view-transition-class'] = \"12px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['view-transition-class'] = \"foo 12px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['view-transition-class'] = \"12em\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['view-transition-class'] = \"12%\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/parsing/view-transition-class-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['view-transition-class'] = \"none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['view-transition-class'] = \"foo\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['view-transition-class'] = \"bar\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['view-transition-class'] = \"baz\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['view-transition-class'] = \"foo bar\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['view-transition-class'] = \"foo bar baz\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/parsing/view-transition-class-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property view-transition-name value 'none'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property view-transition-name value 'foo'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property view-transition-name value 'bar'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property view-transition-name value 'baz'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property view-transition-name value 'unset'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property view-transition-name value 'initial'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property view-transition-name value 'inherit'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property view-transition-name value 'revert'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property view-transition-name value 'revert-layer'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property view-transition-name value 'match-element'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property view-transition-name value 'maTch-element'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/parsing/view-transition-name-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['view-transition-name'] = \"default\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['view-transition-name'] = \"none none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['view-transition-name'] = \"\\\"none\\\"\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['view-transition-name'] = \"\\\"foo\\\"\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['view-transition-name'] = \"foo foo\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['view-transition-name'] = \"bar bar\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['view-transition-name'] = \"baz baz\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['view-transition-name'] = \"#fff\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['view-transition-name'] = \"12px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['view-transition-name'] = \"12em\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['view-transition-name'] = \"12%\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/parsing/view-transition-name-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 295,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['view-transition-name'] = \"none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['view-transition-name'] = \"match-element\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['view-transition-name'] = \"foo\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['view-transition-name'] = \"bar\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['view-transition-name'] = \"baz\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/parsing/view-transition-name-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 320,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "view transition is not over if animations are paused",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/paused-animation-at-end.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 300,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "computed style on pseudo-element stays in sync with the DOM element",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/pseudo-computed-style-stays-in-sync-with-new-element.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Animations on view transitions are canceled and restarted when the view transition starts and ends.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/pseudo-element-animations-rerun.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 295,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "The specified CSS Animations work on view transition pseudos.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The specified CSS Animations and script animations work on view transition pseudos",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The specified CSS Animations are removed if setting display:none.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/pseudo-element-animations.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 376,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "properties of pseudo elements in update callback",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/pseudo-get-computed-style-clean-style.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 316,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "properties of pseudo elements in update callback",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "properties of pseudo elements outside of transition",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/pseudo-get-computed-style.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 341,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "updateCallbackDone resolves, then ready resolves with no rAF in between",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/ready_resolves_after_dom_before_raf.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Synchronously starting a view transition blocks on DOM callback for previously skipped transitions",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/start-skip-start.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Synchronously starting a view transition skips the previously active transition.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/start-view-transtion-skips-active.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 279,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "finished promise should be resolved if skipTransition() is invoked before a synchronous updateCallbackDone callback is dispatched",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/synchronous-callback-skipped-before-run.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS View Transitions: Verify to keyframe values",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/to-keyframe-values.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 509,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "A view transition in a removed iframe should return a skipped transition object and not return null",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A view transition with types in a removed iframe should preserve those types",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/transition-in-removed-iframe.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "skipTransition() after animations have started running should resolve finished promise",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/transition-skipped-after-animation-started.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "transition skipped because callback has invalid syntax",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/transition-skipped-from-invalid-callback.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 341,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Reject ready promise due to skipping a view-transition with an AbortError",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Unhandled rejection of ready promise due to skipping a view-transition throws an DOMException",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "If the promise returned by updateCallback rejects, the transition is skipped.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Reference error in callback triggers rejection of view-transition promises",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/unhandled-rejection.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 311,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "validates that view-transition-name: unset or initial are ignored",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/unset-and-initial-view-transition-name.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "View transition should have an implementation-defined timeout on the update callback",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/update-callback-timeout.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 310,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "view-transition-name on an element removed by script should not be visited when discovering named elements",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/view-transition-name-on-removed-element.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 300,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "ViewTransitionTypeSet should not crash when documentElement is null",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/view-transition-types-mutable-no-document-element-crashtest.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 311,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "ViewTransition.types is a ViewTransitionTypeSet",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ViewTransitionTypeSet behaves like an ordinary Set of strings",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ViewTransitionTypeSet should reflect its members for a non-active transition",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/view-transition-types-mutable.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 295,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "View transition finished promise is delayed by waitUntil",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "View transition finished promise is delayed by multiple waitUntil calls",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "View transition finished promise is delayed by a rejecting waitUntil promise",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/view-transition-waituntil-finished-promise.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "animation created with incorrect name",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/web-animation-pseudo-incorrect-name.html"
+  }
+]

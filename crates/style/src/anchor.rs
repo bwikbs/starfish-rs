@@ -271,6 +271,9 @@ fn replace(out: &mut ComputedStyle, pending: Vec<(&'static str, String)>, ctx: E
 /// The declaration of `name` just applied to `style` is from the tree `context` of `element`
 /// (`MatchedDecl::context`).
 pub(crate) fn from_tree(style: &mut ComputedStyle, name: &str, context: i32, doc: &Document, element: NodeId) {
+    if let Some(i) = ["view-transition-name", "view-transition-class"].iter().position(|n| *n == name) {
+        style.view_transition_inside[i] = crate::cascade::tree_of(doc, element, context).is_some(); // E234-M3
+    }
     let Some(a) = style.anchor.as_mut() else { return };
     let of = match name {
         "anchor-name" => 0,

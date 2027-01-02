@@ -14,7 +14,7 @@ use crate::model::{
 };
 use crate::selector::{
     AttrOp, AttrSelector, Combinator, Nth, PseudoClass, PseudoElement, RelativeSelector,
-    Selector, SelectorBuilder, SelectorPart,
+    Selector, SelectorBuilder, SelectorPart, TransitionPseudo,
 };
 use crate::tokenizer::{Token, Tokenizer};
 use std::collections::HashMap;
@@ -44,6 +44,12 @@ struct Spanned {
     tok: Token,
     start: usize,
     end: usize,
+}
+
+/// Whether a name in the value of the property can be a colour: not in one that only has
+/// names (E234-M1).
+fn has_colors(property: &str) -> bool {
+    !property.starts_with("--") && !property.starts_with("view-transition-")
 }
 
 /// Tokenize `s` and classify it into a list of [`Component`]s, reusing the same
@@ -148,6 +154,7 @@ pub(crate) fn parse(css: &str, scopes: Vec<String>) -> Stylesheet {
         layer_blocks,
         layer_order: p.layers,
         owner: p.owner,
+        user_agent: false,
         scopes,
         property_rules,
         counter_style_rules,
@@ -807,7 +814,7 @@ impl<'a> Parser<'a> {
                 // Custom properties keep case; others lowercased (like decls).
                 let name = property_name(name);
                 // build_value strips a trailing `!important` into the flag.
-                let (value, important) = self.build_value(j + 1, ihi, !name.starts_with("--"));
+                let (value, important) = self.build_value(j + 1, ihi, has_colors(&name));
                 // E121-M2: a `;` ends a declaration: `(margin: 0;)` is not one
                 // (`[;]` is a block, which holds it).
                 let mut depth = 0usize;
@@ -1346,6 +1353,22 @@ impl<'a> Parser<'a> {
                             }
                             i = close.unwrap_or(end);
                         }
+                        // E234-M1: `::view-transition-group([* | <ident>][.<ident>]*)`.
+                        Some(Token::Function(name)) if transition_tag(name).is_some() => {
+                            let close = self.find_paren_close(i + 2, end);
+                            let inner = close.map_or(&[][..], |c| &self.toks[i + 3..c]);
+                            let inner: Vec<&Token> = inner.iter().map(|s| &s.tok).collect();
+                            match transition_args(&inner) {
+                                Some((name_, classes)) => b.set_pseudo_element(PseudoElement::Transition(Box::new(TransitionPseudo {
+                                    tag: transition_tag(name).expect("checked above"),
+                                    name: name_,
+                                    classes,
+                                    only_child: false,
+                                }))),
+                                None => b.invalidate(),
+                            }
+                            i = close.unwrap_or(end);
+                        }
                         // `::` then non-ident, or other functional `::foo()` → invalid.
                         _ => b.invalidate(),
                     }
@@ -1354,7 +1377,7 @@ impl<'a> Parser<'a> {
                     match self.toks.get(i + 1).map(|s| &s.tok) {
                         Some(Token::Ident(name)) => {
                             // Legacy single-colon pseudo-element `:before`/`:after`.
-                            match pseudo_element(name).filter(|pe| *pe != PseudoElement::Unshown) {
+                            match pseudo_element(name).filter(|pe| !matches!(pe, PseudoElement::Unshown | PseudoElement::Transition(_))) {
                                 Some(pe) => b.set_pseudo_element(pe),
                                 None if name.eq_ignore_ascii_case("host-context") => b.invalidate(),
                                 None => b.push_pseudo(bare_pseudo(name)),
@@ -1675,6 +1698,17 @@ impl<'a> Parser<'a> {
                 [Token::Ident(s)] => Some(PseudoClass::Dir(s.to_ascii_lowercase())),
                 _ => None,
             }
+        } else if name.eq_ignore_ascii_case("active-view-transition-type") {
+            // E234-M1: `<custom-ident>#`
+            let one = |(lo, hi): (usize, usize)| {
+                let mut words = self.toks[lo..hi].iter().map(|s| &s.tok).filter(|t| !matches!(t, Token::Whitespace));
+                match (words.next(), words.next()) {
+                    (Some(Token::Ident(s)), None) if !css_wide(s) => Some(s.clone()),
+                    _ => None,
+                }
+            };
+            let types = self.split_top_level_commas(lo, hi).into_iter().map(one).collect::<Option<Vec<_>>>();
+            types.filter(|t| !t.is_empty()).map(|t| PseudoClass::ActiveViewTransition(Some(t)))
         } else if name.eq_ignore_ascii_case("state") {
             // E154-M3
             match self.toks[lo..hi].iter().map(|s| &s.tok).filter(|t| !matches!(t, Token::Whitespace)).collect::<Vec<_>>().as_slice() {
@@ -2020,7 +2054,7 @@ impl<'a> Parser<'a> {
         }
         let val_end = self.pos;
 
-        let (mut value, important) = self.build_value(val_start, val_end, !name.starts_with("--"));
+        let (mut value, important) = self.build_value(val_start, val_end, has_colors(&name));
         if let ([Component::Number(v)], true) = (value.components.as_slice(), unitless) {
             value.components = vec![Component::Dimension { value: *v, unit: "px".into() }];
             value.raw += "px";
@@ -2358,6 +2392,30 @@ fn ident_start(s: &str) -> bool {
     }
 }
 
+fn transition_tag(name: &str) -> Option<&'static str> {
+    TransitionPseudo::NAMED.into_iter().find(|t| name.eq_ignore_ascii_case(t))
+}
+
+/// E234-M1: the name (`None` for `*` or only classes) and the classes in the parentheses.
+fn transition_args(toks: &[&Token]) -> Option<(Option<String>, Vec<String>)> {
+    let space = |t: &&Token| matches!(t, Token::Whitespace);
+    let from = toks.iter().position(|t| !space(t))?;
+    let to = toks.iter().rposition(|t| !space(t))? + 1;
+    let mut rest = &toks[from..to];
+    let mut name = None;
+    match rest {
+        [Token::Ident(n), tail @ ..] if !css_wide(n) => (name, rest) = (Some(n.clone()), tail),
+        [Token::Delim('*'), tail @ ..] => rest = tail,
+        [Token::Delim('.'), ..] => {}
+        _ => return None,
+    }
+    let class = |c: &[&Token]| match c {
+        [Token::Delim('.'), Token::Ident(c)] => Some(c.clone()),
+        _ => None,
+    };
+    Some((name, rest.chunks(2).map(class).collect::<Option<_>>()?))
+}
+
 fn pseudo_element(name: &str) -> Option<PseudoElement> {
     if name.eq_ignore_ascii_case("before") {
         Some(PseudoElement::Before)
@@ -2376,6 +2434,9 @@ fn pseudo_element(name: &str) -> Option<PseudoElement> {
         Some(PseudoElement::FirstLine) // E115-M3
     } else if name.eq_ignore_ascii_case("selection") {
         Some(PseudoElement::Selection) // E101-M2
+    } else if name.eq_ignore_ascii_case(TransitionPseudo::ROOT) {
+        let (name, classes) = (None, Vec::new());
+        Some(PseudoElement::Transition(Box::new(TransitionPseudo { tag: TransitionPseudo::ROOT, name, classes, only_child: false })))
     } else {
         // E151-M10
         const UNSHOWN: &[&str] = &[
@@ -2442,6 +2503,8 @@ fn bare_pseudo(name: &str) -> PseudoClass {
         PseudoClass::PopoverOpen
     } else if name.eq_ignore_ascii_case("modal") {
         PseudoClass::Modal // E108-M5
+    } else if name.eq_ignore_ascii_case("active-view-transition") {
+        PseudoClass::ActiveViewTransition(None) // E234-M1
     } else if name.eq_ignore_ascii_case("hover") {
         // E77-M2
         PseudoClass::Hover

@@ -639,6 +639,7 @@ fn collect_inline_box(c: &mut Collector, ib: &LayoutBox) {
         || (!style.outline.style.is_none() && style.outline.width > 0.0)
         // E108-M7: the boxes in it are placed against it; E108-M6: `pin` moves it.
         || matches!(style.position, Position::Relative | Position::Sticky)
+        || style.view_transition_named // E234-M5: its picture is of its boxes
         || style.anchor.as_ref().is_some_and(|a| !a.names.is_empty()); // E227-M2
     if !(visible || left != 0.0 || right != 0.0) {
         collect_items(c, ib);

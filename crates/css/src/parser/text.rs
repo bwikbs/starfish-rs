@@ -375,6 +375,28 @@ mod tests {
         assert_eq!(selector_text(".b, > a, p &", Vec::new(), false, true).unwrap(), "& .b, & > a, p &");
     }
 
+    /// E234-M1
+    #[test]
+    fn selectors_of_view_transitions() {
+        for (s, ok) in [
+            ("::view-transition", true),
+            ("html::view-transition-group(*.a.b)", true),
+            ("::view-transition-old(.a)", true),
+            ("::view-transition-new( x ):only-child", true),
+            (":root:active-view-transition-type(a, b)", true),
+            ("::view-transition(x)", false),
+            ("::view-transition:only-child", false),
+            ("::view-transition-group", false),
+            ("::view-transition-group()", false),
+            ("::view-transition-group(* .a)", false),
+            ("::view-transition-group(default)", false),
+            ("::view-transition-old(x):hover", false),
+            (":not(::view-transition)", false),
+        ] {
+            assert_eq!(crate::parser::parse_selectors(s).is_some(), ok, "{s}");
+        }
+    }
+
     #[test]
     fn media_queries_are_written_in_one_way() {
         for (from, to) in [

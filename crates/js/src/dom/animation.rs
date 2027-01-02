@@ -889,10 +889,11 @@ fn events(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> 
     }
     let mut rows = Vec::new();
     for s in sent {
+        let [el, pseudo] = target_row(&s.target, ctx)?;
         let row = [
             JsValue::from(s.id as f64),
-            wrap_node(s.target.0, ctx)?.into(),
-            pseudo_name(&s.target.1),
+            el,
+            pseudo,
             text(&s.prop),
             text(s.kind),
             JsValue::from(s.elapsed),
@@ -930,10 +931,11 @@ fn take_over(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVa
             Stage::Active => "active",
             Stage::After => "after",
         };
+        let [el, pseudo] = target_row(&t.target, ctx)?;
         let row = [
             JsValue::from(id as f64),
-            wrap_node(t.target.0, ctx)?.into(),
-            pseudo_name(&t.target.1),
+            el,
+            pseudo,
             text(&t.prop),
             text(&t.from),
             text(&t.to),
@@ -1096,6 +1098,20 @@ fn inline_animates(doc: &Document) -> bool {
     })
 }
 
+/// The element and the pseudo-element as animation.js has them.
+fn target_row((id, pseudo): &Target, ctx: &mut Context) -> JsResult<[JsValue; 2]> {
+    // E234-M6: the nodes of a view transition are pseudo-elements of the root element.
+    let shared = super::doc_state_shared(ctx)?;
+    let (own, root) = {
+        let doc = shared.borrow();
+        (super::view_transition::name_of_node(&doc, *id), doc.document_element())
+    };
+    match (own, root) {
+        (Some(name), Some(root)) => Ok([wrap_node(root, ctx)?.into(), text(&name)]),
+        _ => Ok([wrap_node(*id, ctx)?.into(), pseudo_name(pseudo)]),
+    }
+}
+
 fn pseudo_name(p: &Option<PseudoElement>) -> JsValue {
     match p {
         Some(PseudoElement::Before) => js_string!("::before").into(),
@@ -1119,7 +1135,11 @@ fn target_arg(args: &[JsValue], state: &DomState) -> Option<Target> {
             "::before" => PseudoElement::Before,
             "::after" => PseudoElement::After,
             "::marker" => PseudoElement::Marker,
-            _ => return None,
+            s => {
+                let p = super::view_transition::pseudo_of(s)?; // E234-M6
+                let node = super::view_transition::node_of(&state.doc.borrow(), h.id, &p);
+                return Some((node.filter(|_| Rc::ptr_eq(&h.shared, &state.doc))?, None));
+            }
         }),
     };
     Rc::ptr_eq(&h.shared, &state.doc).then_some((h.id, pseudo))
@@ -1160,13 +1180,17 @@ fn text(s: &str) -> JsValue {
 /// from, to, duration, delay, easing, startable]` where a transition may start,
 /// and `[element, pseudo]` where the style is another and one runs.
 fn style_change(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let (anims, changed, turned) = {
+    let (mut anims, changed, turned) = {
         let host = ctx.realm().host_defined();
         let found = host.get::<Registry>().map(|r| r.found.take());
         found.unwrap_or_default()
     };
+    // E234-M6: what was in a view transition goes before what has its name in the next.
+    let shared = super::doc_state_shared(ctx)?;
+    let gone = |t: &Target| super::view_transition::name_of_node(&shared.borrow(), t.0).is_some();
+    anims.sort_by_key(|(t, list)| !(list.is_empty() && gone(t)));
     let mut rows = Vec::new();
-    for ((id, pseudo), list) in anims {
+    for (target, list) in anims {
         let mut items: Vec<JsValue> = Vec::new();
         for a in list {
             let direction = match a.direction {
@@ -1196,15 +1220,17 @@ fn style_change(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsV
             items.push(JsArray::from_iter(item, ctx).into());
         }
         let list = JsArray::from_iter(items, ctx).into();
-        let row = [wrap_node(id, ctx)?.into(), pseudo_name(&pseudo), list];
+        let [el, pseudo] = target_row(&target, ctx)?;
+        let row = [el, pseudo, list];
         rows.push(JsArray::from_iter(row, ctx).into());
     }
     let anims: JsValue = JsArray::from_iter(rows, ctx).into();
     let mut rows = Vec::new();
     for c in changed {
+        let [el, pseudo] = target_row(&c.target, ctx)?;
         let row = [
-            wrap_node(c.target.0, ctx)?.into(),
-            pseudo_name(&c.target.1),
+            el,
+            pseudo,
             text(&c.property),
             text(&c.from),
             text(&c.to),
@@ -1217,8 +1243,8 @@ fn style_change(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsV
     }
     let changed: JsValue = JsArray::from_iter(rows, ctx).into();
     let mut rows = Vec::new();
-    for (id, pseudo) in turned {
-        let row = [wrap_node(id, ctx)?.into(), pseudo_name(&pseudo)];
+    for target in turned {
+        let row = target_row(&target, ctx)?;
         rows.push(JsArray::from_iter(row, ctx).into());
     }
     let turned: JsValue = JsArray::from_iter(rows, ctx).into();

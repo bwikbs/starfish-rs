@@ -55,6 +55,7 @@ pub use svg::{set_smil_timeline, set_svg_geometry, SmilTimeline, SvgGeometry}; /
 pub(crate) mod joint; // E233-M1
 pub(crate) mod navigation;
 pub(crate) mod node;
+pub(crate) mod view_transition; // E234-M5
 pub(crate) mod port; // E161-M1
 pub(crate) mod observer;
 pub(crate) mod parser; // E52-M3
@@ -148,9 +149,9 @@ pub(crate) struct DomState {
     /// `author_sheets` was made.
     #[unsafe_ignore_trace]
     sheets_of: std::cell::Cell<(u64, Option<u64>)>,
-    /// E139-M10: where `Document::written` was then, and the CSSOM.
+    /// E139-M10: where `Document::written` was then, the CSSOM, and `transition_version`.
     #[unsafe_ignore_trace]
-    sheets_seen: RefCell<(u64, usize, starfish_dom::Cssom)>,
+    sheets_seen: RefCell<(u64, usize, starfish_dom::Cssom, u64)>,
 
     // --- E8-M2: fetch / XMLHttpRequest networking ---
     /// E93-M6: the last document base URL as `(mutation version, document
@@ -400,14 +401,14 @@ impl DomState {
             // E139-M10
             let (list, written) = doc.written();
             let mut seen = self.sheets_seen.borrow_mut();
-            let (was, from, cssom) = &*seen;
-            let since = written.get(*from..).filter(|_| *was == list && cssom == doc.cssom());
+            let (was, from, cssom, transition) = &*seen;
+            let since = written.get(*from..).filter(|_| *was == list && cssom == doc.cssom() && *transition == doc.transition_version());
             if since.is_some_and(|w| !w.iter().any(|&n| may_hold_sheet(&doc, n))) {
                 seen.1 = written.len();
                 self.sheets_of.set((doc.mutation_version(), read));
                 return self.author_sheets.borrow().clone();
             }
-            *seen = (list, written.len(), doc.cssom().clone());
+            *seen = (list, written.len(), doc.cssom().clone(), doc.transition_version());
             let now = Some((c.sources)(&doc));
             // SAFETY: as `loader_and_base`: non-null only while the loader lives.
             if now != read && !loader.is_null() {
@@ -613,7 +614,7 @@ pub(crate) fn install(
         rejections: Default::default(),
         reporting: Default::default(),
         timers: boa_gc::GcRefCell::new(timer::TimerQueue::default()),
-        sheets_seen: RefCell::new((u64::MAX, 0, Default::default())),
+        sheets_seen: RefCell::new((u64::MAX, 0, Default::default(), 0)),
         sheets_of: std::cell::Cell::new(match &sheets {
             Some(_) => {
                 let doc = shared.borrow();

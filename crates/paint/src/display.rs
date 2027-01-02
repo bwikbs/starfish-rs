@@ -641,14 +641,37 @@ pub fn build_display_list(
     doc: &Document,
     canvas_size: (f32, f32),
 ) -> Vec<PaintCmd> {
-    let mut out = Vec::new();
-    let src = Sources { styled, fonts, images };
-    emit_canvas_background(root, doc, canvas_size, src, &mut out);
-    let canvas = out.len();
     let window = styled.viewport(canvas_size.0);
     let window = (window.width, window.height);
-    let mut painter = Painter { styled, fonts, images, doc, window, out: &mut out, ends: Vec::new() };
-    crate::order::walk(root, styled, doc, &mut painter);
+    // E234-M4
+    if let Some(held) = crate::transition::held(doc) {
+        return held;
+    }
+    let (mut out, ends) = (Vec::new(), Vec::new());
+    emit_all(&mut Painter { styled, fonts, images, doc, window, page: root, canvas: canvas_size, picture: None, out: &mut out, ends });
+    out
+}
+
+/// The page, and the view transition over it.
+pub(crate) fn emit_all(painter: &mut Painter) {
+    if !crate::transition::elsewhere(painter.page, painter.doc) {
+        emit_page(painter);
+    }
+    if let Some(b) = crate::transition::root_box(painter.page, painter.doc) {
+        let mut cmds = Vec::new();
+        crate::order::walk_one(b, painter.styled, painter.doc, &mut Painter { out: &mut cmds, ends: Vec::new(), ..*painter });
+        crate::transition::flatten(&mut cmds);
+        painter.out.append(&mut cmds);
+    }
+}
+
+/// The page, on an empty display list.
+pub(crate) fn emit_page(painter: &mut Painter) {
+    let Painter { styled, fonts, images, doc, page: root, .. } = *painter;
+    emit_canvas_background(root, doc, painter.canvas, Sources { styled, fonts, images }, painter.out);
+    let canvas = painter.out.len();
+    crate::order::walk_one(root, styled, doc, painter);
+    let out = &mut *painter.out;
     if needs_layer(root, styled) {
         // The root's filter and opacity apply to the canvas background too.
         let layer = |c: &PaintCmd| matches!(c, PaintCmd::PushLayer { .. });
@@ -666,7 +689,6 @@ pub fn build_display_list(
             out[..at + n].rotate_left(canvas);
         }
     }
-    out
 }
 
 /// The element whose background is the canvas's (CSS Backgrounds 3 §2.11.2):
@@ -721,15 +743,20 @@ fn emit_canvas_background(
 }
 
 /// `order::Visit` for the display list.
-struct Painter<'a> {
-    styled: &'a StyledTree,
-    fonts: &'a FontDb,
-    images: &'a ImageStore<'a>,
-    doc: &'a Document,
-    window: (f32, f32),
-    out: &'a mut Vec<PaintCmd>,
+pub(crate) struct Painter<'a, 'o> {
+    pub styled: &'a StyledTree,
+    pub fonts: &'a FontDb,
+    pub images: &'a ImageStore<'a>,
+    pub doc: &'a Document,
+    pub window: (f32, f32),
+    /// E234-M4: the root box, and how large the canvas is.
+    pub page: &'a LayoutBox,
+    pub canvas: (f32, f32),
+    /// The element whose picture is made: as it is before its own transform and blending.
+    pub picture: Option<NodeId>,
+    pub out: &'o mut Vec<PaintCmd>,
     /// What ends each open box and clip.
-    ends: Vec<Vec<PaintCmd>>,
+    pub ends: Vec<Vec<PaintCmd>>,
 }
 
 /// E148-M5: the whole pixels a clip ends on.
@@ -739,9 +766,11 @@ pub(crate) fn to_pixels(r: Rect) -> Rect {
     Rect { x, y, width: right - x, height: bottom - y }
 }
 
-impl<'a> crate::order::Visit<'a> for Painter<'_> {
+impl<'a> crate::order::Visit<'a> for Painter<'_, '_> {
     fn open(&mut self, b: &'a LayoutBox, m: Option<Map>) {
         let Painter { styled, fonts, images, doc, window, .. } = *self;
+        let pictured = self.picture.is_some_and(|n| b.style == BoxStyleRef::Node(n) && n != self.page.style.node());
+        let m = m.filter(|_| !pictured);
         let out = &mut *self.out;
         let mut ends = Vec::new();
         // The transform is outside of the opacity layer (E5-M3 §3.2).
@@ -767,7 +796,7 @@ impl<'a> crate::order::Visit<'a> for Painter<'_> {
         // E21-M3: filters what is under this box, so it comes before its layer.
         // E108-M6: not of the root, which has nothing under it.
         let root = matches!(b.style, BoxStyleRef::Node(n) if doc.parent(n) == Some(doc.root()));
-        if let Some((rect, filter)) = backdrop_of(b, styled).filter(|_| !root) {
+        if let Some((rect, filter)) = backdrop_of(b, styled).filter(|_| !root && !pictured) {
             // E138-M2: a `url()` to a missing `<filter>` drops the whole list.
             let graph = match has_url(&filter) {
                 // There may be a frame's or a link's pixels behind it: tainted.
@@ -787,6 +816,9 @@ impl<'a> crate::order::Visit<'a> for Painter<'_> {
         }
         // E100-M2: `url(#f)` filters add nested layers.
         if let Some(mut l) = layer_effect(b, Sources { styled, fonts, images }) {
+            if pictured {
+                l.2 = BlendMode::Normal;
+            }
             // E138-M3: the clips cut what the filter makes, too (Filter Effects 1 §3).
             let inside = if clips.is_empty() { Vec::new() } else { std::mem::take(&mut l.1) };
             let n = push_layer_effect(b, &l, styled, doc, images, out);
@@ -834,6 +866,7 @@ impl<'a> crate::order::Visit<'a> for Painter<'_> {
 
     fn paint(&mut self, b: &'a LayoutBox) {
         emit_self(b, self.styled, self.fonts, self.images, self.doc, self.out);
+        self.show_picture(b); // E234-M4
         // E214-M3: these move with what is in the box.
         let style = b.own_style(self.styled).filter(|s| s.visibility == Visibility::Visible);
         if let Some(style) = style.filter(|_| !b.gap_lines.is_empty()) {
@@ -2641,6 +2674,16 @@ fn fitted(
     out: &mut Vec<PaintCmd>,
     draw: impl FnOnce(Rect, &mut Vec<PaintCmd>),
 ) {
+    let at = fitted_at(dest, natural, s);
+    let clips = leaves(dest, at); // E149-M4
+    let rect = whole_pixels(dest);
+    out.extend(clips.then_some(PaintCmd::PushClip { rect, radius: [0.0; 4].into() }));
+    draw(at, out);
+    out.extend(clips.then_some(PaintCmd::PopClip));
+}
+
+/// Where `fitted` puts all of it.
+pub(crate) fn fitted_at(dest: Rect, natural: starfish_layout::NaturalSize, s: &ComputedStyle) -> Rect {
     let view = starfish_layout::view_box(s, natural);
     let seen = view.map_or(natural, |v| starfish_layout::NaturalSize::of(v.width, v.height));
     let size = |size| background::tile_size(size, seen, (dest.width, dest.height));
@@ -2662,11 +2705,7 @@ fn fitted(
         let (sx, sy) = (w / v.width, h / v.height);
         at = Rect { x: x - v.x * sx, y: y - v.y * sy, width: iw * sx, height: ih * sy };
     }
-    let clips = leaves(dest, at); // E149-M4
-    let rect = whole_pixels(dest);
-    out.extend(clips.then_some(PaintCmd::PushClip { rect, radius: [0.0; 4].into() }));
-    draw(at, out);
-    out.extend(clips.then_some(PaintCmd::PopClip));
+    at
 }
 
 /// Emit a `<video>`/`<audio>` (E15-M3): a `<video poster>` blits the poster like
@@ -2878,8 +2917,9 @@ fn emit_embed(
     // nothing for a frame without a document (a bare box tree: no page).
     if doc.tag_name(b.style.node()) == Some("iframe") {
         let src = crate::frames::frame_key(b.style.node());
-        if let Some(img) = images.peek(&src) {
-            let (width, height) = (img.width as f32, img.height as f32);
+        // (E234-M4: the picture of a page is made before there are pixels.)
+        let img = images.peek(&src).map(|img| (img.width as f32, img.height as f32));
+        if let Some((width, height)) = img.or(doc.transition().map(|_| (dest.width.round(), dest.height.round()))) {
             out.push(PaintCmd::ImageBlit {
                 dest: Rect { x: dest.x, y: dest.y, width, height },
                 src,

@@ -14,6 +14,8 @@ mod pointer; // E177-M1
 pub use pointer::{Fires, Pointer, PointerType, TouchPoint};
 mod sanitize; // E114-M1
 pub use sanitize::input_number;
+mod transition; // E234-M2
+pub use transition::ViewTransition;
 mod select; // E114-M1
 mod sheet_text; // E171-M1
 pub use sheet_text::SheetText;
@@ -535,12 +537,16 @@ pub struct Document {
     moving: bool,
     /// E232-M2: what had the focus was taken out (`take_focus_lost`).
     focus_lost: bool,
+    /// E234-M2: see [`Document::transition`], and how many there were.
+    transition: (u64, Option<std::rc::Rc<ViewTransition>>),
     /// E227-M6: see `implicit_anchor`.
     sources: std::collections::HashMap<NodeId, NodeId>,
     /// E227-M5: what layout keeps from one frame for the next ones, and how far the window is
     /// scrolled. (The document stays the same version.)
     pub layout_memory: std::cell::RefCell<Option<std::rc::Rc<dyn std::any::Any>>>,
     pub window_scroll: std::cell::Cell<(f32, f32)>,
+    /// E234-M4: what is under it shows through: a frame's.
+    pub see_through: std::cell::Cell<bool>,
     /// E108-M5: the modal dialogs in the top layer, the topmost last.
     top_layer: Vec<NodeId>,
     /// E37-M2: per-element scroll offset (x = scrollLeft, y = scrollTop), set via
@@ -719,9 +725,11 @@ impl Document {
             popover_open: std::collections::HashSet::new(),
             moving: false,
             focus_lost: false,
+            transition: (0, None),
             sources: std::collections::HashMap::new(),
             layout_memory: Default::default(),
             window_scroll: Default::default(),
+            see_through: Default::default(),
             top_layer: Vec::new(), // E108-M5
             scroll_offsets: std::collections::HashMap::new(),
             scroll_directions: std::collections::HashMap::new(),
@@ -1052,9 +1060,11 @@ impl Document {
             shadow_version,
             template_contents,
             popover_open,
+            transition,
             sources,
             layout_memory,
             window_scroll,
+            see_through,
             top_layer,
             scroll_offsets,
             scroll_directions,
@@ -1105,9 +1115,11 @@ impl Document {
         *shadow_version = src.shadow_version;
         set(template_contents, &src.template_contents);
         set(popover_open, &src.popover_open);
+        transition.clone_from(&src.transition);
         sources.clone_from(&src.sources);
         layout_memory.clone_from(&src.layout_memory);
         window_scroll.clone_from(&src.window_scroll);
+        see_through.clone_from(&src.see_through);
         set(top_layer, &src.top_layer);
         set(scroll_offsets, &src.scroll_offsets);
         set(scroll_directions, &src.scroll_directions);
@@ -2330,7 +2342,7 @@ impl Document {
     /// E155-M1: the parent in the tree that is shown, as `composed_children` has it.
     /// `None`, too, where `n` is not shown: no slot takes it, or a slot shows others.
     pub fn flat_parent(&self, n: NodeId) -> Option<NodeId> {
-        let parent = self.parent(n)?;
+        let parent = self.parent_shown(n)?;
         if !self.has_shadow_trees() || self.shadow_mode(n).is_some() {
             return Some(parent);
         }
@@ -2357,7 +2369,7 @@ impl Document {
     /// E154-M5: the parent in the tree that is shown: the host for what is in a shadow
     /// root, the slot for what is in one.
     pub fn composed_parent(&self, n: NodeId) -> Option<NodeId> {
-        let parent = self.parent(n)?;
+        let parent = self.parent_shown(n)?;
         if !self.has_shadow_trees() {
             return Some(parent);
         }
@@ -2617,6 +2629,16 @@ impl Document {
     /// children when nothing is assigned); a shadow host expands to its shadow
     /// tree; any other node returns plain `children(id)` (byte-identical default).
     pub fn composed_children(&self, id: NodeId) -> Vec<NodeId> {
+        // E234-M2
+        if let Some(root) = self.transition().and_then(|t| t.root).filter(|_| self.document_element() == Some(id)) {
+            let mut all = self.own_composed_children(id);
+            all.push(root);
+            return all;
+        }
+        self.own_composed_children(id)
+    }
+
+    fn own_composed_children(&self, id: NodeId) -> Vec<NodeId> {
         if self.tag_name(id) == Some("slot") {
             let assigned = self.slot_assigned_nodes(id);
             if !assigned.is_empty() {

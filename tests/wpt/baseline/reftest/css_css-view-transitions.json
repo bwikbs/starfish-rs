@@ -1,100 +1,1675 @@
 [
   {
     "kind": "reftest",
-    "ms": 500,
+    "ms": 382,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/3d-transform-incoming.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 417,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/3d-transform-outgoing.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 476,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/active-view-transition-on-non-root.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 352,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/active-view-transition-pseudo-class-match.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 382,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/active-view-transition-type-on-non-root.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 407,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/animating-new-content-subset.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 493,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/animating-new-content.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 387,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/auto-name-from-id-shadow.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 319,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/auto-name-from-id.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 310,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/auto-name.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 349,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/backdrop-filter-animated.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 340,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/backdrop-filter-captured.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 440,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-view-transitions/backdrop-filter-while-promise-pending.html"
   },
   {
     "kind": "reftest",
-    "ms": 329,
+    "ms": 328,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-view-transitions/iframe-and-main-frame-transition-old-main.html"
+    "url": "http://web-platform.test:8000/css/css-view-transitions/block-with-overflowing-text.html"
   },
   {
     "kind": "reftest",
-    "ms": 494,
-    "outcome": "fail",
+    "ms": 466,
+    "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-view-transitions/navigation/chromium-paint-holding-timeout.html"
+    "url": "http://web-platform.test:8000/css/css-view-transitions/break-inside-avoid-child.html"
   },
   {
     "kind": "reftest",
-    "ms": 729,
+    "ms": 366,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-view-transitions/reset-state-after-scrolled-view-transition.html"
+    "url": "http://web-platform.test:8000/css/css-view-transitions/capture-old-state-error-flag-cleanup.html"
   },
   {
     "kind": "reftest",
-    "ms": 478,
+    "ms": 297,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/ink-overflow-on-target.html"
+    "url": "http://web-platform.test:8000/css/css-view-transitions/capture-with-offscreen-child-translated.html"
   },
   {
     "kind": "reftest",
-    "ms": 512,
+    "ms": 337,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/scrolled-target-position-rtl.html"
+    "url": "http://web-platform.test:8000/css/css-view-transitions/capture-with-offscreen-child.html"
   },
   {
     "kind": "reftest",
-    "ms": 465,
+    "ms": 320,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/scrolled-target-position.html"
+    "url": "http://web-platform.test:8000/css/css-view-transitions/capture-with-opacity-zero-child.html"
   },
   {
     "kind": "reftest",
-    "ms": 696,
+    "ms": 297,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/target-in-scrolled-container.html"
+    "url": "http://web-platform.test:8000/css/css-view-transitions/capture-with-visibility-hidden-child.html"
   },
   {
     "kind": "reftest",
-    "ms": 307,
+    "ms": 457,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/to-scale-zero.html"
+    "url": "http://web-platform.test:8000/css/css-view-transitions/capture-with-visibility-mixed-descendants.html"
   },
   {
     "kind": "reftest",
-    "ms": 721,
+    "ms": 338,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-view-transitions/transformed-element-scroll-transform.html"
+    "url": "http://web-platform.test:8000/css/css-view-transitions/class-specificity.html"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 466,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-view-transitions/view-transition-name-is-backdrop-filter-root.html"
+    "url": "http://web-platform.test:8000/css/css-view-transitions/clip-path-larger-than-border-box-on-child-of-named-element.html"
   },
   {
     "kind": "reftest",
-    "ms": 111,
+    "ms": 323,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-view-transitions/view-transition-name-is-grouping.html"
+    "url": "http://web-platform.test:8000/css/css-view-transitions/column-span-during-transition-doesnt-skip.html"
   },
   {
     "kind": "reftest",
-    "ms": 482,
+    "ms": 381,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-view-transitions/view-transition-name-on-document-root.html"
+    "url": "http://web-platform.test:8000/css/css-view-transitions/content-smaller-than-box-size.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 439,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/content-with-child-with-transparent-background.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 349,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/content-with-clip-root.html"
   },
   {
     "kind": "reftest",
     "ms": 313,
     "outcome": "pass",
     "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/content-with-clip.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 418,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/content-with-inline-child.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 399,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/content-with-transform-new-image.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 377,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/content-with-transform-old-image.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 518,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/content-with-transparent-background.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 338,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/css-tags-paint-order-with-entry.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 341,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/css-tags-paint-order.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 327,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/css-tags-shared-element.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 698,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/dialog-in-rtl-iframe.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 401,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/element-stops-grouping-after-animation.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 353,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/element-with-overflow.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 307,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/empty-render-target-capture.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 384,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/escaped-name.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 466,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/exit-transition-with-anonymous-layout-object.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 338,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/fractional-box-new.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 345,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/fractional-box-old.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 363,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/fractional-box-with-overflow-children-new.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 388,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/fractional-box-with-overflow-children-old.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 479,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/fractional-box-with-shadow-new.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 334,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/fractional-box-with-shadow-old.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 373,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/fractional-translation-from-position.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 359,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/fragmented-at-start-ignored.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 374,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/fragmented-during-transition-skips.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 327,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/hit-test-unpainted-element.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 354,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/html-becomes-fixed.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 425,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/iframe-and-main-frame-transition-new-main-new-iframe.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 685,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/iframe-and-main-frame-transition-new-main-old-iframe.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 424,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/iframe-and-main-frame-transition-old-main-new-iframe.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 419,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/iframe-and-main-frame-transition-old-main-old-iframe.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 439,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/iframe-and-main-frame-transition-old-main.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 456,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/iframe-and-main-frame-transition-with-name-on-iframe.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 620,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/iframe-new-has-scrollbar.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 742,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/iframe-old-has-scrollbar.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 560,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/iframe-transition.sub.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 417,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/inline-child-with-composited-filter.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 403,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/inline-child-with-filter.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 308,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/inline-child-with-overflow-shadow.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 473,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/inline-element-size.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 366,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/inline-with-offset-from-containing-block.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 351,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/massive-element-below-and-on-top-of-viewport-partially-onscreen-new.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 357,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/massive-element-below-and-on-top-of-viewport-partially-onscreen-old.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 351,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/massive-element-below-viewport-offscreen-new.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 408,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/massive-element-below-viewport-offscreen-old.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1517,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/massive-element-below-viewport-partially-onscreen-new.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1106,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/massive-element-below-viewport-partially-onscreen-old.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 367,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/massive-element-left-of-viewport-offscreen-new.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 435,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/massive-element-left-of-viewport-offscreen-old.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 596,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/massive-element-left-of-viewport-partially-onscreen-new.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 596,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/massive-element-left-of-viewport-partially-onscreen-old.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 364,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/massive-element-on-top-of-viewport-offscreen-new.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 400,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/massive-element-on-top-of-viewport-offscreen-old.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1012,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/massive-element-on-top-of-viewport-partially-onscreen-new.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1037,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/massive-element-on-top-of-viewport-partially-onscreen-old.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 607,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/massive-element-right-and-left-of-viewport-partially-onscreen-new.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 396,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/massive-element-right-and-left-of-viewport-partially-onscreen-old.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 392,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/massive-element-right-of-viewport-offscreen-new.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 398,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/massive-element-right-of-viewport-offscreen-old.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 437,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/massive-element-right-of-viewport-partially-onscreen-new.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 380,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/massive-element-right-of-viewport-partially-onscreen-old.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 492,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/match-element-name.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 554,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/modify-style-via-cssom.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 337,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/multiline-span-with-overflowing-text-and-box-decorations.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 385,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/named-element-with-fix-pos-child-new.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 380,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/named-element-with-fix-pos-child-old.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 393,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/names-are-tree-scoped.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 404,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/navigation/chromium-paint-holding-timeout.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 531,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/nested/nested-parent-changes-transform-twice.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 439,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/nested/nested-parent-changes-transform.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 510,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/nested/nested-root-capture-with-clip.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 512,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/nested/rotated-container.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 453,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/nested/rounded-border-clipper.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 475,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/nested-elements-in-overflow.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 886,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-and-old-sizes-match.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 414,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-ancestor-clipped-2.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 479,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-ancestor-clipped.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 435,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-captures-clip-path.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 517,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-captures-different-size.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 496,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-captures-opacity.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 538,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-captures-positioned-spans.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 520,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-captures-root.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 543,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-captures-spans.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 558,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-changes-overflow-left.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 530,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-changes-overflow.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 575,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-escapes-clip-with-abspos-child.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 566,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-flat-transform-ancestor.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 730,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-from-root-display-none.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 742,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-has-scrollbars.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 622,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-inline-with-offset-from-containing-block-clipped.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 609,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-intrinsic-aspect-ratio.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 448,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-is-empty-div.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 886,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-is-inline.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 522,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-object-fit-fill.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 536,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-object-view-box-clip-path-reference.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 424,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-object-view-box-clip-path.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 446,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-object-view-box-overflow-clipped.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 555,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-object-view-box-overflow.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 499,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-preserve-3d-ancestor.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 768,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-root-scrollbar-with-fixed-background.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 398,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-scaling.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 495,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-transform-change-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 678,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-transform-position-fixed.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 470,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-content-with-overflow.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 477,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-element-on-start.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 395,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/new-root-vertical-writing-mode.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 397,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/no-named-elements.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 293,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/no-painting-while-render-blocked.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 453,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/no-root-capture.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 330,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/no-white-flash-before-activation.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 315,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/nothing-captured.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 498,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/object-view-box-new-image.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 376,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/object-view-box-old-image.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 437,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/offscreen-element-modified-before-coming-onscreen.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 351,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/old-content-captures-clip-path.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 421,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/old-content-captures-different-size.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 361,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/old-content-captures-opacity.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 329,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/old-content-captures-root.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 406,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/old-content-escapes-clip-with-abspos-child.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 383,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/old-content-has-scrollbars.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 330,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/old-content-inline-with-offset-from-containing-block-clipped.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 337,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/old-content-intrinsic-aspect-ratio.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 482,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/old-content-is-empty-div.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 664,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/old-content-is-inline.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 318,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/old-content-object-fit-fill.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 317,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/old-content-object-view-box-clip-path-reference.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 487,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/old-content-object-view-box-clip-path.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 351,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/old-content-object-view-box-overflow.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 722,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/old-content-root-scrollbar-with-fixed-background.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 314,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/old-content-with-overflow.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 322,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/old-root-vertical-writing-mode.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 445,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/outer-padding-inner-background.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 413,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/paint-holding-in-iframe.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 375,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/pseudo-element-overflow-clip-with-border-radius.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 333,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/pseudo-element-overflow-hidden.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 401,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/pseudo-element-preserve-3d.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 357,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/pseudo-rendering-invalidation.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 335,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/pseudo-with-classes-entry.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 441,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/pseudo-with-classes-exit.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 486,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/pseudo-with-classes-match-ident.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 326,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/pseudo-with-classes-match-multiple-wildcard.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 360,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/pseudo-with-classes-match-multiple.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 345,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/pseudo-with-classes-match-wildcard-no-star.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 325,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/pseudo-with-classes-match-wildcard.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 473,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/pseudo-with-classes-mismatch-ident.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 365,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/pseudo-with-classes-mismatch-partial.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 322,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/pseudo-with-classes-mismatch-wildcard.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 367,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/pseudo-with-classes-multiple-vt-classes.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 336,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/pseudo-with-classes-new-with-class-old-without.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 331,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/pseudo-with-classes-old-with-class-new-without.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 353,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/pseudo-with-classes-view-transition-group.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 385,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/pseudo-with-classes-view-transition-image-pair.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 716,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/reset-state-after-scrolled-view-transition.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 310,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/root-captured-as-different-tag.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 335,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/root-style-change-during-animation.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 308,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/root-to-shared-animation-end.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 340,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/root-to-shared-animation-incoming.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 311,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/root-to-shared-animation-start.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 352,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/rotated-cat-off-top-edge.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 391,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/rtl-with-scrollbar.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 419,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/ink-overflow-on-target.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 518,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/scrolled-target-position-rtl.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 681,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/scrolled-target-position.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 499,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/target-in-scrolled-container.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 452,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/to-scale-zero.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 754,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scroller-child-abspos.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 629,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scroller-child.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 673,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scroller.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 658,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/set-current-time-transform.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 304,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/set-current-time.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 480,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/set-universal-specificity.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 323,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/shadow-part-with-class-inside-shadow-important.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 292,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/shadow-part-with-class-inside-shadow.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 289,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/shadow-part-with-class.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 432,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/shadow-part-with-name-nested.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 406,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/shadow-part-with-name-overridden-by-important.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 387,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/shadow-part-with-name.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 465,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/sibling-frames-transition.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 326,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/small-scale.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 543,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/snapshot-containing-block-absolute.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 322,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/snapshot-containing-block-includes-scrollbar-gutter.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 866,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/snapshot-containing-block-static-iframe.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 569,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/snapshot-containing-block-static.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 346,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/span-with-overflowing-text-and-box-decorations.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 388,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/span-with-overflowing-text-hidden.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 325,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/span-with-overflowing-text.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 341,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/table-caption.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 346,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/transform-origin-view-transition-group.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 570,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/transformed-element-scroll-transform.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 802,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/transition-in-empty-iframe.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 376,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/update-callback-called-once.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 112,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/view-transition-name-is-backdrop-filter-root.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/view-transition-name-is-grouping.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 512,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/view-transition-name-on-document-root.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 432,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/view-transition-name-removed-mid-transition.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 316,
+    "outcome": "pass",
+    "subtests": [],
     "url": "http://web-platform.test:8000/css/css-view-transitions/view-transition-name-stacking-context-dynamic.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 436,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/view-transition-types-match-early-mutation.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 288,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/view-transition-types-match-early.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 307,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/view-transition-types-match-late-mutation.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 363,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/view-transition-types-matches-case-sensitive.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 446,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/view-transition-types-matches.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 327,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/view-transition-types-removed.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/view-transition-types-reserved-mutation.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 318,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/view-transition-types-reserved.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 409,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/view-transition-types-stay.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 306,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/view-transition-waituntil-animation-manipulation.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 430,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/web-animations-api-parse-pseudo-argument.html?first-pseudo=::view-transition-group(first"
+  },
+  {
+    "kind": "reftest",
+    "ms": 317,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/web-animations-api-parse-pseudo-argument.html?first-pseudo=::view-transition-group(first)"
+  },
+  {
+    "kind": "reftest",
+    "ms": 347,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/web-animations-api.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 439,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/writing-mode-container-resize.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 339,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/web-animations-api-parse-pseudo-argument.html?first-pseudo=::view-transition-group(      first )"
+  },
+  {
+    "kind": "reftest",
+    "ms": 326,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/web-animations-api-parse-pseudo-argument.html?first-pseudo=::view-transition-group( first"
+  },
+  {
+    "kind": "reftest",
+    "ms": 311,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/web-animations-api-parse-pseudo-argument.html?first-pseudo=::view-transition-group( first)"
+  },
+  {
+    "kind": "reftest",
+    "ms": 316,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/web-animations-api-parse-pseudo-argument.html?first-pseudo=::view-transition-group(first )"
   }
 ]

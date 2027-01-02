@@ -122,6 +122,9 @@ pub(crate) fn install(
     #[cfg(feature = "websocket")] // E104-M5
     crate::dom::websocket::install(ctx); // E102-M2
     crate::dom::animation::install(ctx); // E100-M4
+    if let Err(e) = crate::dom::view_transition::install(ctx) {
+        debug_assert!(false, "view transition shim failed: {e}"); // E234-M5
+    }
     #[cfg(feature = "workers")] // E104-M5
     crate::worker::install(ctx); // E102-M4
     #[cfg(feature = "wasm")]

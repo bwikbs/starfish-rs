@@ -174,6 +174,16 @@ impl Rects<'_> {
         out.into_iter().map(seen).collect()
     }
 
+    /// E234-M4: the first rectangle of `id`, and the matrix that all around it, and its own
+    /// transform, put it on the page with.
+    pub fn placed(&self, root: &LayoutBox, id: NodeId) -> Option<(Rect, Map)> {
+        let inline = self.styled.get(id).is_some_and(|s| s.display == Display::Inline);
+        let mut out = Vec::new();
+        let seek = if inline { Seek::Inline } else { Seek::Box };
+        self.walk(root, (id, &Line::of(self.doc, id)), seek, (&mut out, &mut Position::Static));
+        out.into_iter().next().map(|(r, m)| (r, m.map_or(Map::Flat(IDENTITY), |m| m.flattened())))
+    }
+
     /// Add the rectangles of `id` in `b`. True: there are no others. `position`:
     /// of the last box on the way up whose containing block is further up.
     fn walk(

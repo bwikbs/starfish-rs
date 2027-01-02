@@ -29,7 +29,7 @@ pub(crate) fn selectors_or_throw(sel: &str, ctx: &mut Context) -> JsResult<Vec<S
 
 /// Every standard pseudo-class name (Selectors 4 and the HTML spec), and the pseudo-elements
 /// that one colon is enough for.
-const CSS_PSEUDO_CLASSES: &str = "after before first-letter first-line active any-link autofill blank buffering checked closed \
+const CSS_PSEUDO_CLASSES: &str = "after before first-letter first-line active active-view-transition active-view-transition-type any-link autofill blank buffering checked closed \
     current default defined dir disabled empty enabled first-child first-of-type focus \
     focus-visible focus-within fullscreen future has has-slotted host host-context hover in-range \
     indeterminate invalid is lang last-child last-of-type link local-link modal muted not \

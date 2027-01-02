@@ -70,6 +70,10 @@ pub(crate) fn check(prop: &str, value: &str) -> Option<bool> {
         "object-position" => Some(position(&w)),
         // E204-M2
         "container-name" => Some(container_names(value)),
+        // E234-M3
+        "view-transition-name" => Some(matches!(w[..], [n] if name(n))),
+        "view-transition-group" => Some(matches!(w[..], [n] if name(n))),
+        "view-transition-class" => Some(w == ["none"] || !w.is_empty() && w.iter().all(|n| name(n) && *n != "none")),
         "container" => Some(match value.split_once('/') {
             Some((names, kind)) => container_names(names) && check("container-type", kind) == Some(true),
             None => container_names(value),
@@ -356,6 +360,11 @@ fn ident(t: &str) -> bool {
     (t.starts_with("--") || !bare.starts_with(|c: char| c.is_ascii_digit()) && !bare.is_empty())
         && t.chars().all(part)
         && !matches!(t, "inherit" | "initial" | "unset" | "revert" | "revert-layer" | "revert-rule" | "default")
+}
+
+/// The same, with escapes of any character in it (E234-M3).
+fn name(t: &str) -> bool {
+    ident(t) || starfish_css::container::container_name(t).is_some()
 }
 
 fn animation_name(t: &str) -> bool {

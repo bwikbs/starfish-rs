@@ -452,6 +452,7 @@ pub(crate) fn next_due_timer(ctx: &mut Context) -> Option<TimerStep> {
         .iter()
         .enumerate()
         .filter(|(_, t)| !(asleep && t.wake))
+        .filter(|(_, t)| !(t.is_raf && super::view_transition::suppressed(&t.realm))) // E234-M5
         // E79-M3: real-time mode runs only what is due by the clock limit.
         .filter(|(_, t)| match deadline {
             Some(d) => t.due_ms <= d && (!t.is_raf || t.id <= raf_cutoff),

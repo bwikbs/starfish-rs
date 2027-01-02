@@ -881,7 +881,9 @@ fn build_node(
             }
             // Replaced element: <canvas> → a leaf Canvas box (no children built;
             // paint replays the recorded 2D ops into a backing pixmap, E20-M1).
-            if doc.tag_name(id) == Some("canvas") {
+            // E234-M4: the pictures of a view transition, too.
+            let picture = matches!(doc.tag_name(id), Some("view-transition-old" | "view-transition-new")) && doc.in_transition(id);
+            if picture || doc.tag_name(id) == Some("canvas") {
                 let display = styled.get(id).map(|s| s.display).unwrap_or(Display::Inline);
                 if display == Display::None {
                     return None;

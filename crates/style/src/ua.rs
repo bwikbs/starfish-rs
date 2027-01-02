@@ -5,6 +5,18 @@ use std::rc::Rc;
 use starfish_css::{parse_stylesheet, Stylesheet};
 
 const UA_CSS: &str = r#"
+/* E234-M5: view transitions; what each one adds is made with it. (`:root` would make each
+   element match on its own.) */
+html { view-transition-name: root }
+html::view-transition { position: fixed !important; inset: 0 }
+html::view-transition-group(*) { position: absolute; top: 0; left: 0; animation-duration: .25s; animation-fill-mode: both }
+html::view-transition-image-pair(*) { position: absolute; inset: 0 }
+html::view-transition-old(*), html::view-transition-new(*) {
+  position: absolute; inset-block-start: 0; inline-size: 100%; block-size: auto }
+html::view-transition-image-pair(*), html::view-transition-old(*), html::view-transition-new(*) {
+  animation-duration: inherit; animation-fill-mode: inherit; animation-delay: inherit;
+  animation-timing-function: inherit; animation-iteration-count: inherit;
+  animation-direction: inherit; animation-play-state: inherit }
 html, body, div, p, section, article, header, footer, nav, main, aside,
 h1, h2, h3, h4, h5, h6, ul, ol, dl, dt, dd, blockquote, pre,
 figure, figcaption, address, hr, form, center, listing, xmp, plaintext { display: block }

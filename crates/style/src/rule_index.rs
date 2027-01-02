@@ -19,6 +19,7 @@ use std::rc::Rc;
 
 use starfish_css::{
     Combinator, Compound, PseudoElement, Rule, Selector, SelectorPart, Specificity,
+    TransitionPseudo,
 };
 use starfish_dom::{Document, NodeId};
 
@@ -257,6 +258,9 @@ impl RuleIndex {
         // E93-M3: the call's ancestor-feature memo.
         memo: &AncestorMemo,
     ) -> Vec<RuleMatch> {
+        if doc.in_transition(element) {
+            return if pe.is_none() { self.in_transition(doc, element, sheets) } else { Vec::new() };
+        }
         let buckets = match pe {
             None => &self.element,
             Some(pe) => match self.pseudo.iter().find(|(p, _)| p == pe) {
@@ -297,6 +301,38 @@ impl RuleIndex {
         });
         out
     }
+
+    /// E234-M2: the rules for a pseudo-element of the view transition.
+    fn in_transition(&self, doc: &Document, node: NodeId, sheets: &[(Origin, Vec<(&Rule, u32)>)]) -> Vec<RuleMatch> {
+        let root = doc.originating(node);
+        let mut out: Vec<RuleMatch> = Vec::new();
+        for (pe, buckets) in &self.pseudo {
+            let PseudoElement::Transition(t) = pe else { continue };
+            if !is_transition(doc, node, t) {
+                continue;
+            }
+            for &(si, ri, sj, _) in buckets.candidates(doc, root).into_iter().flatten() {
+                let rule = sheets[si as usize].1[ri as usize].0;
+                let sel = &rule.selectors[sj as usize];
+                if let Some(near) = in_scope(doc, root, None, rule, || matches_memo(doc, root, sel, None)) {
+                    out.push((si, ri, sel.specificity, near));
+                }
+            }
+        }
+        // (One rule once, as above.)
+        out.sort_unstable_by_key(|m| (m.0, m.1, std::cmp::Reverse((m.2, m.3))));
+        out.dedup_by_key(|m| (m.0, m.1));
+        out
+    }
+}
+
+/// E234-M2: whether `node` is such a pseudo-element.
+fn is_transition(doc: &Document, node: NodeId, t: &TransitionPseudo) -> bool {
+    let attr = |name| doc.get_attribute(node, name).unwrap_or("");
+    doc.tag_name(node) == Some(t.tag)
+        && t.name.as_ref().is_none_or(|n| n == attr("name"))
+        && t.classes.iter().all(|c| attr("class").split(' ').any(|own| own == c))
+        && (!t.only_child || doc.prev_sibling(node).is_none() && doc.next_sibling(node).is_none())
 }
 
 #[cfg(test)]

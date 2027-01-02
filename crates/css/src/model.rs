@@ -60,6 +60,8 @@ pub struct Stylesheet {
     pub layer_order: Vec<(String, Vec<Gate>)>,
     /// E205-M1: see [`Scope`].
     pub owner: Owner,
+    /// E234-M2: it is one of the user agent, whatever it is among.
+    pub user_agent: bool,
     /// The preludes of the `@scope`s it was imported into, the outermost first.
     pub scopes: Vec<String>,
     /// Captured `@property` registrations in source order (E30-M1). The last
