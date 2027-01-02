@@ -6,6 +6,7 @@
 //! `docs/design/M4-layout.md`.
 
 pub mod anchor; // E227
+mod autospace; // E237-M3
 mod block;
 mod breaks;
 mod boxtree;
@@ -45,6 +46,7 @@ pub use gaps::GapLine; // E214-M2
 pub use deco::DecoEnds;
 pub use table::{BorderLine, ColumnBox}; // E108-M7
 mod tracks;
+mod transform; // E237-M2
 
 use starfish_dom::{Document, NodeKind};
 use starfish_style::{BgGeometryBox, ContentVisibility, Display, Length, Overflow, Overflows, StyledTree};
@@ -1660,6 +1662,27 @@ mod tests {
 
     fn line_text(line: &[(String, f32, f32)]) -> String {
         line.iter().map(|f| f.0.as_str()).collect()
+    }
+
+    #[test]
+    fn spaces_that_a_line_gets() {
+        // E237: each fragment with where it starts, letters 10 wide, the font 16.
+        let m = FixedMeasurer { per: 10.0 };
+        let at = |text: &str, css: &str, w: f32| -> Vec<(String, f32)> {
+            let css = format!("body{{margin:0}} p{{margin:0;{css}}}");
+            cjk_lines(text, &css, w, &m).into_iter().flatten().map(|f| (f.0, f.1)).collect()
+        };
+        let s = |l: &[(&str, f32)]| l.iter().map(|f| (f.0.to_string(), f.1)).collect::<Vec<_>>();
+        assert_eq!(at("\u{56FD}ab", "text-autospace:normal", 99.0), s(&[("\u{56FD}", 0.0), ("ab", 12.0)]));
+        assert_eq!(at("\u{56FD}ab", "text-autospace:normal", 20.0), s(&[("\u{56FD}", 0.0), ("ab", 0.0)]));
+        assert_eq!(at("a<wbr>b<wbr>", "word-space-transform:space", 99.0)[..2], s(&[("a", 0.0), ("b", 20.0)]));
+        assert_eq!(at("(a", "hanging-punctuation:first", 99.0), s(&[("(a", -10.0)]));
+        assert_eq!(at("aa bb, cc", "hanging-punctuation:allow-end", 50.0), s(&[("aa", 0.0), ("bb,", 30.0), ("cc", 0.0)]));
+        let wide = "text-align-last:justify;text-justify:";
+        assert_eq!(at("abc", &format!("{wide}inter-character"), 50.0), s(&[("a", 0.0), ("b", 20.0), ("c", 40.0)]));
+        assert_eq!(at("\u{56FD}\u{56FD}", &format!("{wide}auto"), 50.0), s(&[("\u{56FD}", 0.0), ("\u{56FD}", 40.0)]));
+        assert_eq!(at("a b", &format!("{wide}none"), 50.0), s(&[("a", 0.0), ("b", 20.0)]));
+        assert_eq!(at("aaa<br>a", "text-group-align:end", 50.0), s(&[("aaa", 20.0), ("a", 20.0)]));
     }
 
     /// E118-M3: the ideographic space breaks after only; `line-break:

@@ -962,6 +962,21 @@ fn medium_borders(style: &mut ComputedStyle) {
     (0..4).for_each(|i| *border_width_mut(style, i) = 3.0);
 }
 
+/// E237-M1: a percentage of `letter-spacing` and `word-spacing` is of the element's own font
+/// size, inherited or not.
+fn finish_spacing(style: &mut ComputedStyle) {
+    let used = |s: &ComputedStyle, name| {
+        let comps = starfish_css::parse_component_values(s.kept(name)?);
+        crate::properties::spacing_of(&comps, s.font_size, s.font_size, crate::Viewport::default())
+    };
+    if let Some(px) = used(style, "letter-spacing") {
+        style.letter_spacing = px;
+    }
+    if let Some(px) = used(style, "word-spacing") {
+        style.word_spacing = px;
+    }
+}
+
 /// End of the cascade (E87-M2): a border color not set explicitly is
 /// currentColor (§1.3); a side whose style is `none` / `hidden` has a computed
 /// width of 0.
@@ -1457,6 +1472,7 @@ fn apply_rules(
     let wins = |m: &&MatchedDecl| m.declaration.important || matches!(m.origin, Origin::Animation | Origin::Transition);
     matched.iter().filter(wins).for_each(|m| crate::anchor::hold(style, &m.declaration.name));
     finish_borders(style, border_color_set);
+    finish_spacing(style);
     finish_webkit_box(style);
     finish_writing_mode(style, parent);
     match_parent(style, parent, doc.parent(element) == Some(doc.root()));
@@ -1915,6 +1931,7 @@ pub(crate) fn cascade_pseudo(
     }
     crate::anchor::settle(&mut style, pctx); // E227-M2
     finish_borders(&mut style, border_color_set);
+    finish_spacing(&mut style);
     finish_webkit_box(&mut style);
     finish_writing_mode(&mut style, element_style);
     match_parent(&mut style, element_style, false);

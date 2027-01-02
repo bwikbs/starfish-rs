@@ -312,7 +312,7 @@ fn spread(b: &mut LayoutBox, gap: f32, state: &mut (usize, Option<char>), styled
             continue;
         }
         let style = style_of(styled, &c).into_owned();
-        let feats = style.run_features(c.half);
+        let feats = style.run_features(c.form);
         let q = font_query(&style, &feats);
         let (mut from, mut said) = (0.0, String::new());
         for (i, p) in parts.into_iter().enumerate() {
@@ -502,7 +502,7 @@ pub(crate) fn overhang(
                     };
                     continue;
                 }
-                let CollectedItem::Word { text, style_ref, half, spaces_before, space_from, .. } = item else { break };
+                let CollectedItem::Word { text, style_ref, form, spaces_before, space_from, .. } = item else { break };
                 any = true;
                 let space = || f32::from(*spaces_before) * measure(" ", space_from.as_ref().unwrap_or(style_ref));
                 let letters = if before { text.trim_end() } else { text.trim_start() };
@@ -511,8 +511,8 @@ pub(crate) fn overhang(
                 if !letters.is_empty() {
                     let c = if before { letters.chars().next_back() } else { letters.chars().next() }.unwrap_or(' ');
                     let part = match Mark::of(c, style_ref, doc) {
-                        Some(Mark::Close) if before && !half => 0.5,
-                        Some(Mark::Open) if !before && !half => 0.5,
+                        Some(Mark::Close) if before && !form.half => 0.5,
+                        Some(Mark::Open) if !before && !form.half => 0.5,
                         Some(Mark::Middle) => 0.25,
                         _ => 0.0,
                     };

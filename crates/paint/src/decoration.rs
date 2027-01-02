@@ -56,7 +56,7 @@ impl Run<'_> {
             ascent: self.ascent,
             letter_spacing: style.letter_spacing,
             word_spacing: style.word_spacing,
-            features: style.run_features(self.b.half), // E46-M2
+            features: style.run_features(self.b.form), // E46-M2
             kerning: style.font_kerning,
             variations: style.font_variations().to_vec(), // E46-M3
         }
@@ -76,7 +76,7 @@ impl Run<'_> {
             ascent: self.ascent,
             letter_spacing: style.letter_spacing,
             word_spacing: style.word_spacing,
-            features: style.run_features(self.b.half), // E46-M2
+            features: style.run_features(self.b.form), // E46-M2
             kerning: style.font_kerning,
             variations: style.font_variations().to_vec(), // E46-M3
             blur,

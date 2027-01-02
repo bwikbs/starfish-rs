@@ -67,8 +67,15 @@ pub fn extra_spacing(text: &str, q: &FontQuery) -> f32 {
         return 0.0;
     }
     let mut extra = 0.0;
+    let mut links = false; // (an Indic letter that a virama joins to the one before)
     for c in text.chars() {
-        extra += q.letter_spacing;
+        // E237-M6: letters that join stay together, and what has no width has no space after it.
+        use unicode_properties::{GeneralCategory, GeneralCategoryGroup, UnicodeGeneralCategory};
+        let none = starfish_style::is_cursive(c)
+            || c.general_category_group() == GeneralCategoryGroup::Mark
+            || c != '\u{AD}' && c.general_category() == GeneralCategory::Format;
+        extra += if none || links { 0.0 } else { q.letter_spacing };
+        links = matches!(c, '\u{94D}' | '\u{9CD}' | '\u{ACD}' | '\u{B4D}' | '\u{C4D}' | '\u{D4D}') || links && c == '\u{200D}';
         if " \u{a0}\u{1361}\u{10100}\u{10101}\u{1039f}\u{1091f}".contains(c) {
             extra += q.word_spacing;
         }

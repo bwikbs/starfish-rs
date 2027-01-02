@@ -125,7 +125,7 @@ sub { vertical-align: sub }
 sup { vertical-align: super }
 thead, tbody, tfoot, tr { vertical-align: middle }
 td, th { vertical-align: inherit; padding: 1px }
-code, kbd, samp, tt, pre, listing, xmp, plaintext { font-family: monospace }
+code, kbd, samp, tt, pre, listing, xmp, plaintext { font-family: monospace; text-autospace: no-autospace }
 pre, listing, xmp, plaintext { white-space: pre; margin-block: 1em }
 video { object-fit: contain }
 blockquote, figure { margin-block: 1em; margin-inline: 40px }
@@ -164,11 +164,13 @@ option, optgroup { display: none }
 
 /* E64-M1: the HTML `dir` attribute is a presentational hint mapping to the CSS
    `direction` property. `<bdo>` additionally forces `unicode-bidi: bidi-override`
-   so its content is laid out in the explicit base direction. These are
-   exact-value selectors, so `dir=auto` (M3) does NOT match. <bdo>/<bdi> are
+   so its content is laid out in the explicit base direction. The
+   direction of `dir=auto` is not from here (M3). <bdo>/<bdi> are
    absent from the inline list above and default to inline display already. */
 [dir=ltr] { direction: ltr; unicode-bidi: isolate }
 [dir=rtl] { direction: rtl; unicode-bidi: isolate }
+[dir=auto i] { unicode-bidi: isolate }
+pre[dir=auto i], textarea[dir=auto i] { unicode-bidi: plaintext }
 bdo[dir] { unicode-bidi: isolate-override }
 /* E64-M2: `<bdi>` isolates its content from the surrounding bidi paragraph —
    the surrounding text treats the bdi as a single neutral object, and the bdi's

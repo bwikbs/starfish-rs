@@ -64,6 +64,7 @@ pub fn longhands(name: &str) -> Option<&'static [&'static str]> {
         "rule-inset-end" => names!["column-rule-inset-cap-end", "column-rule-inset-junction-end", "row-rule-inset-cap-end", "row-rule-inset-junction-end"],
         "line-clamp" | "-webkit-line-clamp" => &crate::clamp::LONGHANDS, // E218-M1
         "text-box" => &crate::text_box::LONGHANDS, // E219-M1
+        "text-spacing" => names!["text-autospace", "text-spacing-trim"], // E237-M1
         "columns" => names!["column-width", "column-count", "column-height", "column-wrap"],
         "flex" => names!["flex-grow", "flex-shrink", "flex-basis"],
         "flex-flow" => names!["flex-direction", "flex-wrap"],
@@ -148,7 +149,7 @@ pub(crate) fn columns(get: &dyn Fn(&str) -> String) -> String {
 const ALL: &[&str] = &[
     "margin", "padding", "inset", "scroll-margin", "scroll-padding", "border-width", "border-style", "border-color",
     "border-top", "border-right", "border-bottom", "border-left", "border", "border-image", "border-radius", "outline", "column-rule", "row-rule", "rule", "rule-width", "rule-style", "rule-color", "rule-break", "rule-visibility-items", "column-rule-inset", "row-rule-inset", "rule-inset", "column-rule-inset-cap", "row-rule-inset-cap", "rule-inset-cap", "column-rule-inset-junction", "row-rule-inset-junction", "rule-inset-junction", "column-rule-inset-start", "row-rule-inset-start", "rule-inset-start", "column-rule-inset-end", "row-rule-inset-end", "rule-inset-end",
-    "columns", "line-clamp", "text-box", "position-try", "flex", "flex-flow", "gap", "place-content", "place-items", "place-self", "overflow", "list-style",
+    "columns", "line-clamp", "text-box", "text-spacing", "position-try", "flex", "flex-flow", "gap", "place-content", "place-items", "place-self", "overflow", "list-style",
     "text-decoration", "background", "background-position", "transition", "animation", "grid", "grid-template", "grid-area", "grid-row",
     "grid-column", "font", "margin-block", "margin-inline", "padding-block", "padding-inline", "inset-block", "inset-inline",
     "scroll-margin-block", "scroll-margin-inline", "scroll-padding-block", "scroll-padding-inline",
@@ -376,6 +377,30 @@ fn split(name: &str, value: &str) -> Option<Vec<(&'static str, String)>> {
         }
         "line-clamp" | "-webkit-line-clamp" => all(crate::clamp::expand(name, v)?),
         "text-box" => all(crate::text_box::expand(v)?),
+        // E237-M1: `none | auto | <spacing-trim> || <autospace>`; `normal` is of either.
+        "text-spacing" => match lower.as_str() {
+            "none" => all(vec!["no-autospace".into(), "space-all".into()]),
+            "auto" => all(vec!["auto".into(), "auto".into()]),
+            _ => {
+                let (mut space, mut trim, mut normal) = (Vec::new(), None, 0);
+                for w in split_ws_top(&lower) {
+                    match w {
+                        "normal" => normal += 1,
+                        "space-all" | "space-first" | "trim-start" | "trim-both" | "trim-all" if trim.is_none() => trim = Some(w),
+                        "auto" => return None,
+                        _ => space.push(w),
+                    }
+                }
+                if normal + usize::from(trim.is_some()) + usize::from(!space.is_empty()) > 2 {
+                    return None;
+                }
+                let space = match space.is_empty() {
+                    true => "normal".into(),
+                    false => crate::text_lines::specified("text-autospace", &space.join(" "))??,
+                };
+                all(vec![space, trim.unwrap_or("normal").into()])
+            }
+        },
         "position-try" => all(crate::anchor::expand(v)?),
         "columns" => {
             let (v, height) = v.split_once('/').map_or((v, "auto"), |(v, h)| (v, h.trim()));
@@ -758,6 +783,7 @@ pub fn specified(name: &str, get: &dyn Fn(&str) -> String) -> Option<String> {
         }
         "line-clamp" | "-webkit-line-clamp" => crate::clamp::shorthand(name, get),
         "text-box" => crate::text_box::shorthand(get),
+        "text-spacing" => crate::serialize::shorthand(name, get)?,
         "position-try" => crate::anchor::shorthand(&get("position-try-order"), &get("position-try-fallbacks")),
         "columns" => columns(get),
         "border-radius" => {

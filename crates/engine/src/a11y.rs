@@ -504,6 +504,8 @@ impl<'a> Accessibility<'a> {
         let mut out = self.generated(n, PseudoElement::Before);
         for child in self.children(n) {
             match self.doc.kind(child) {
+                // (`full-size-kana` is for the eye: it makes other words.)
+                NodeKind::Text(text) if seen && self.styled.get(n).is_some_and(|s| s.text_forms[1]) => out.push_str(text),
                 NodeKind::Text(text) if seen => {
                     out.push_str(&transform_node_text(self.doc, self.styled, child, text))
                 }
@@ -535,7 +537,7 @@ impl<'a> Accessibility<'a> {
             };
             let apart = style.content_alt.is_some() || style.display != Display::Inline;
             let lang = starfish_style::language(self.doc, n);
-            push(&mut out, &transform_text(text, style.text_transform, lang), apart);
+            push(&mut out, &transform_text(text, style, lang), apart);
         }
         out
     }

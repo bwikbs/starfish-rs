@@ -292,7 +292,7 @@ impl Bidi<'_> {
                     width,
                     spaces_before,
                     space_w,
-                    half,
+                    form,
                     space_from,
                 }) if !text.is_empty() => {
                     let level = |i: usize| by_byte[at + i];
@@ -315,9 +315,10 @@ impl Bidi<'_> {
                     let (whole, mut from) = (cuts.len() == 1, 0);
                     for to in cuts {
                         let (piece, level) = (&text[from..to], level(from));
+                        let form = form.cut(&text, from, to);
                         from = to;
                         let style = lookup_style(&style_ref, self.styled, self.style);
-                        let feats = style.run_features(half);
+                        let feats = style.run_features(form);
                         // Shaping goes by the letters: without any from right to left, turn it here.
                         // (E208-M3: or with some, that `unicode-bidi` puts from left to right.)
                         let piece = match level.is_rtl() != piece.contains(strong) {
@@ -338,7 +339,7 @@ impl Bidi<'_> {
                             width,
                             spaces_before,
                             space_w,
-                            half,
+                            form,
                             space_from,
                         };
                         levels.push(level);
@@ -408,7 +409,7 @@ impl Bidi<'_> {
                 width: 0.0,
                 spaces_before: 0,
                 space_w: 0.0,
-                half: false,
+                form: Default::default(),
                 space_from: Some(n),
             });
         }

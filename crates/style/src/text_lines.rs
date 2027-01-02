@@ -84,6 +84,43 @@ pub fn specified(prop: &str, value: &str) -> Option<Option<String>> {
         "text-underline-position" => {
             one(&["auto"]).or_else(|| ordered(words, &[&["from-font", "under"], &["left", "right"]]))
         }
+        // E237-M1
+        "text-align-last" => one(&["auto", "start", "end", "left", "right", "center", "justify", "match-parent"]),
+        "text-justify" => one(&["auto", "none", "inter-word", "inter-character", "distribute"]),
+        "text-indent" => {
+            let (on, sizes): (Vec<_>, Vec<_>) = words.iter().partition(|w| ["hanging", "each-line"].contains(w));
+            let [one] = sizes[..] else { return Some(None) };
+            let on = if on.is_empty() { Some(String::new()) } else { ordered(&on, &[&["hanging"], &["each-line"]]) };
+            size(one, true).zip(on).map(|(s, on)| format!("{s} {on}").trim_end().to_string())
+        }
+        "text-transform" => one(&["none", "math-auto"]).or_else(|| {
+            ordered(words, &[&["capitalize", "uppercase", "lowercase"], &["full-width"], &["full-size-kana"]])
+        }),
+        "letter-spacing" | "word-spacing" => sized(&["normal"]),
+        "line-break" => one(&["auto", "loose", "normal", "strict", "anywhere"]),
+        // shortcut: no `auto-phrase`, which needs a dictionary of Japanese; add it with one.
+        "word-break" => one(&["normal", "break-all", "keep-all", "manual", "break-word"]),
+        "word-space-transform" => one(&["none", "space", "ideographic-space"]),
+        "white-space" => one(&["normal", "pre", "nowrap", "pre-wrap", "pre-line", "break-spaces"]).or_else(|| {
+            let collapse = ["collapse", "preserve", "preserve-breaks", "break-spaces"];
+            let v = ordered(words, &[&collapse, &["wrap", "nowrap"]])?;
+            let (c, wrap) = v.split_once(' ').unwrap_or(if v.ends_with("wrap") { ("collapse", &v) } else { (&v, "wrap") });
+            Some(white_space(c, wrap))
+        }),
+        "hyphens" => one(&["none", "manual", "auto"]),
+        "hyphenate-character" => one(&["auto"]).or_else(|| match &starfish_css::parse_component_values(value)[..] {
+            [starfish_css::Component::Str(s)] => Some(crate::serialize::quoted(s)),
+            _ => None,
+        }),
+        "hanging-punctuation" => one(&["none"]).or_else(|| {
+            ordered(words, &[&["first"], &["force-end", "allow-end"], &["last"]])?;
+            Some(words.join(" "))
+        }),
+        "text-autospace" => one(&["normal", "no-autospace", "auto"]).or_else(|| {
+            let v = ordered(words, &[&["ideograph-alpha"], &["ideograph-numeric"], &["punctuation"], &["insert", "replace"]])?;
+            (!matches!(&*v, "insert" | "replace")).then_some(v)
+        }),
+        "text-group-align" => one(&["none", "start", "end", "left", "right", "center"]),
         "text-emphasis-position" => one(&["auto"]).or_else(|| {
             let v = ordered(words, &[&["over", "under"], &["left", "right"]])?;
             let v = v.strip_suffix(" right").unwrap_or(&v);
@@ -100,8 +137,24 @@ pub(crate) fn known(prop: &str, value: &str) -> bool {
         "text-decoration-skip-ink" => value != "all",
         "text-decoration-inset" => value == "0px",
         "text-decoration-thickness" | "text-underline-offset" => value == "0%" || value != "from-font" && !value.contains('%'),
+        "letter-spacing" | "word-spacing" => !value.contains('%'),
+        "text-autospace" => value == "no-autospace",
+        "word-space-transform" | "text-group-align" => value == "none",
         "text-underline-position" => value != "from-font" && !value.contains(' '),
         _ => false,
+    }
+}
+
+/// E237-M1: `white-space` of its two longhands.
+pub(crate) fn white_space(collapse: &str, wrap: &str) -> String {
+    match (collapse, wrap) {
+        ("collapse", "wrap") => "normal".into(),
+        ("collapse", _) => "nowrap".into(),
+        ("preserve", "wrap") => "pre-wrap".into(),
+        ("preserve", _) => "pre".into(),
+        ("preserve-breaks", "wrap") => "pre-line".into(),
+        (c, "wrap") => c.into(),
+        (c, w) => format!("{c} {w}"),
     }
 }
 
@@ -116,6 +169,26 @@ impl ComputedStyle {
         let mut px = v.split(' ').map(|l| l.strip_suffix("px").and_then(|l| l.parse().ok()).unwrap_or(0.0));
         let start = px.next().unwrap_or(0.0);
         [start, px.next().unwrap_or(start)]
+    }
+
+    /// E237-M9: `text-group-align`, `None` for `none`.
+    pub fn text_group_align(&self) -> Option<&str> {
+        self.kept("text-group-align")
+    }
+
+    /// E237-M5: `word-space-transform`: for spaces, `Some(true)`: ideographic ones.
+    pub fn word_space(&self) -> Option<bool> {
+        self.kept("word-space-transform").map(|v| v == "ideographic-space" || self.text_forms[0])
+    }
+
+    /// E237-M3: `text-autospace`; `None`: `no-autospace`, which it is at first in browsers.
+    pub fn text_autospace(&self) -> Option<&str> {
+        self.kept("text-autospace")
+    }
+
+    /// `text-combine-upright: all`
+    pub fn text_combined(&self) -> bool {
+        self.kept("text-combine-upright") == Some("all")
     }
 
     /// `box-decoration-break: clone`

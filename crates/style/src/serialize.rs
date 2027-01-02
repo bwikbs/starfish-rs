@@ -652,7 +652,18 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
             None => "auto".into(),
         },
         "text-justify" => kw(&c.text_justify)?,
-        "text-transform" => kw(&c.text_transform)?,
+        "text-transform" => {
+            let case = Some(kw(&c.text_transform)?).filter(|v| v != "none" || c.text_forms == [false; 2]);
+            let forms = ["full-width", "full-size-kana"].iter().zip(c.text_forms).filter(|f| f.1).map(|f| f.0.to_string());
+            case.into_iter().chain(forms).collect::<Vec<_>>().join(" ")
+        }
+        "hanging-punctuation" => {
+            let h = &c.hanging_punctuation;
+            let end = h.end.map(|force| if force { "force-end" } else { "allow-end" });
+            let v = [h.first.then_some("first"), end, h.last.then_some("last")];
+            let v: Vec<_> = v.into_iter().flatten().collect();
+            if v.is_empty() { "none".into() } else { v.join(" ") }
+        }
         "text-indent" => {
             let (hanging, each_line) = c.text_indent_on;
             let on = |on, word| if on { word } else { "" };
@@ -1104,6 +1115,7 @@ const OTHER_NAMES: &[&str] = &[
     "rule-inset-start", "rule-style", "rule-visibility-items", "rule-width", "scroll-margin", "scroll-margin-block",
     "scroll-margin-inline", "scroll-padding", "scroll-padding-block", "scroll-padding-inline", "scroll-timeline",
     "size", "size-adjust", "speak-as", "src", "suffix", "symbols", "syntax", "system", "text-box", "text-emphasis",
+    "text-spacing",
     "text-wrap", "timeline-trigger", "timeline-trigger-activation-range", "timeline-trigger-active-range",
     "transition", "types", "unicode-range", "view-timeline", "white-space", "word-wrap",
 ];
@@ -1289,16 +1301,15 @@ pub fn shorthand(name: &str, get: &dyn Fn(&str) -> String) -> Option<String> {
             if v.is_empty() { "none".into() } else { v.join(" ") }
         }
         "text-emphasis" => format!("{} {}", get("text-emphasis-style"), get("text-emphasis-color")),
-        "white-space" => match (get("white-space-collapse").as_str(), get("text-wrap-mode").as_str()) {
-            ("collapse", "wrap") => "normal",
-            ("collapse", _) => "nowrap",
-            ("preserve", "wrap") => "pre-wrap",
-            ("preserve", _) => "pre",
-            ("preserve-breaks", "wrap") => "pre-line",
-            ("break-spaces", "wrap") => "break-spaces",
-            _ => "",
-        }
-        .into(),
+        "white-space" => crate::text_lines::white_space(&get("white-space-collapse"), &get("text-wrap-mode")),
+        // E237-M1
+        "text-spacing" => match (&*get("text-autospace"), &*get("text-spacing-trim")) {
+            ("no-autospace", "space-all") => "none".into(),
+            ("auto", "auto") => "auto".into(),
+            ("normal", trim) => trim.into(),
+            (space, "normal") => space.into(),
+            (space, trim) => format!("{trim} {space}"),
+        },
         "text-wrap" => match (get("text-wrap-mode"), get("text-wrap-style")) {
             (m, s) if s == "auto" => m,
             (m, s) if m == "wrap" => s,
@@ -1579,6 +1590,7 @@ pub const PROPERTIES: &[(&str, &str)] = &[
     ("grid-template-areas", "none"),
     ("grid-template-columns", "none"),
     ("grid-template-rows", "none"),
+    ("hanging-punctuation", "none"),
     ("height", "auto"),
     ("hyphenate-character", "auto"),
     ("hyphenate-limit-chars", "auto"),
@@ -1776,6 +1788,7 @@ pub const PROPERTIES: &[(&str, &str)] = &[
     ("text-emphasis-position", "auto"),
     ("text-emphasis-style", "none"),
     ("text-fit", "none"),
+    ("text-group-align", "none"),
     ("text-indent", "0px"),
     ("text-justify", "auto"),
     ("text-orientation", "mixed"),
@@ -1827,6 +1840,7 @@ pub const PROPERTIES: &[(&str, &str)] = &[
     ("will-change", "auto"),
     ("window-drag", "none"),
     ("word-break", "normal"),
+    ("word-space-transform", "none"),
     ("word-spacing", "0px"),
     ("writing-mode", "horizontal-tb"),
     ("x", "0px"),

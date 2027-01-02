@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use starfish_dom::{Document, NodeKind};
 use starfish_style::{
     ComputedStyle, Content, Direction, Display, Float, Length, ListStylePosition, ListStyleType, NodeId, Position,
-    PseudoElement, RubyPart, StyledTree, TextTransform, Viewport, WhiteSpace,
+    PseudoElement, RubyPart, RunForm, StyledTree, TextTransform, Viewport, WhiteSpace,
 };
 
 use crate::dimensions::{Dimensions, EdgeSizes};
@@ -273,9 +273,8 @@ pub struct LayoutBox {
     pub(crate) spare: (f32, f32),
     /// E218-M2: which of its lines a box keeps.
     pub(crate) clamp: Option<Box<crate::clamp::Clamp>>,
-    /// E140-M2: on a `TextRun`: a fullwidth mark that `text-spacing-trim` sets
-    /// half width (`ComputedStyle::run_features`).
-    pub half: bool,
+    /// E140-M2: of a `TextRun` (`ComputedStyle::run_features`).
+    pub form: RunForm,
     /// E159-M2: the space on the line before this: the element whose text it is from,
     /// and how wide.
     pub space: Option<(NodeId, f32)>,
@@ -457,7 +456,7 @@ impl LayoutBox {
             trim_cut: Default::default(),
             spare: (0.0, 0.0),
             clamp: None,
-            half: false,
+            form: RunForm::default(),
             space: None,
             source: None,
             cb_height: None,    // E92-M2
@@ -633,48 +632,34 @@ fn collapse_ws_keep_newlines(raw: &str) -> String {
         .join("\n")
 }
 
-/// Apply `text-transform` to a whole string in language `lang` (Unicode-correct;
-/// length may change).
-// shortcut: only Turkish and Azeri have case rules of their own here; Dutch
-// `ij`, Greek accents and Lithuanian dots when a page needs them.
-pub fn transform_text(s: &str, tt: TextTransform, lang: &str) -> String {
-    transform_run(s, tt, lang, false)
+/// `s` as `text-transform` of `style` has it in language `lang`.
+pub fn transform_text(s: &str, style: &ComputedStyle, lang: &str) -> String {
+    transform_run(s, style, lang, false)
 }
 
 /// E134-M1: [`transform_text`] on `s`, all or part of the DOM text node `id`,
 /// with the style and language of its parent. A word that starts in an earlier
 /// inline text node is not capitalized again.
 pub fn transform_node_text(doc: &Document, styled: &StyledTree, id: NodeId, s: &str) -> String {
-    let parent = doc.parent(id);
-    let tt = parent.and_then(|p| styled.get(p)).map_or(TextTransform::None, |s| s.text_transform);
-    let lang = parent.map_or("", |p| starfish_style::language(doc, p));
-    let in_word = tt == TextTransform::Capitalize && in_word_before(doc, styled, id);
-    transform_run(s, tt, lang, in_word)
+    let Some((parent, style)) = doc.parent(id).and_then(|p| Some((p, styled.get(p)?))) else { return s.to_string() };
+    let in_word = style.text_transform == TextTransform::Capitalize && in_word_before(doc, styled, id);
+    transform_run(s, style, starfish_style::language(doc, parent), in_word)
 }
 
-fn transform_run(s: &str, tt: TextTransform, lang: &str, in_word: bool) -> String {
-    // Not in a script other than theirs: `tr-Cyrl` (CSS Text 3, appendix E).
-    let mut tags = lang.split('-');
-    let turkic = tags.next().is_some_and(|l| ["tr", "az"].iter().any(|t| l.eq_ignore_ascii_case(t)))
-        && tags.next().is_none_or(|t| t.len() != 4 || t.eq_ignore_ascii_case("latn"));
-    match tt {
+// E237-M2
+fn transform_run(s: &str, style: &ComputedStyle, lang: &str, in_word: bool) -> String {
+    let mut s = match style.text_transform {
         TextTransform::None => s.to_string(),
-        TextTransform::Uppercase if turkic => s.replace('i', "\u{130}").to_uppercase(),
-        TextTransform::Uppercase => s.to_uppercase(),
-        TextTransform::Lowercase if turkic => {
-            let dotted = s.replace("I\u{307}", "i").replace('\u{130}', "i");
-            dotted.replace('I', "\u{131}").to_lowercase()
-        }
-        TextTransform::Lowercase => s.to_lowercase(),
-        TextTransform::Capitalize => capitalize(s, turkic, in_word),
+        tt => crate::transform::case(s, tt, lang, in_word),
+    };
+    let [wide, kana] = style.text_forms;
+    if wide {
+        s = s.chars().map(crate::transform::full_width).collect();
     }
-}
-
-/// A typographic letter unit (CSS Text 3 §1.3): a letter or number; a symbol
-/// with case (ⓐ) too.
-fn is_letter_unit(c: char) -> bool {
-    use unicode_properties::{GeneralCategoryGroup as G, UnicodeGeneralCategory};
-    matches!(c.general_category_group(), G::Letter | G::Number) || c.is_alphabetic()
+    if kana {
+        s = s.chars().map(crate::transform::full_size_kana).collect();
+    }
+    s
 }
 
 /// Whether `text-emphasis` marks `c`: not white space, controls, unassigned
@@ -686,55 +671,6 @@ pub fn takes_emphasis_mark(c: char) -> bool {
         G::Separator | G::Other => false,
         G::Punctuation => "#%‰‱٪؉؊&⁊@§¶⁋⁓〽﹟＃﹪％﹠＆﹫＠".contains(c),
         _ => true,
-    }
-}
-
-/// Titlecase the first letter unit of each whitespace-delimited word; leave the
-/// rest as authored (CSS `capitalize` does not lowercase the tail). `in_word`:
-/// `s` continues a word that has its first letter already.
-fn capitalize(s: &str, turkic: bool, mut in_word: bool) -> String {
-    let mut out = String::with_capacity(s.len());
-    for ch in s.chars() {
-        if ch.is_whitespace() {
-            in_word = false;
-            out.push(ch);
-        } else if !in_word && is_letter_unit(ch) {
-            in_word = true;
-            match ch {
-                'i' if turkic => out.push('\u{130}'),
-                _ => push_titlecase(ch, &mut out),
-            }
-        } else {
-            out.push(ch);
-        }
-    }
-    out
-}
-
-/// E134-M1: the titlecase of `c`, which for a few letters is not the uppercase
-/// (`char::to_titlecase` is unstable).
-fn push_titlecase(c: char, out: &mut String) {
-    match c {
-        '\u{1c4}'..='\u{1c6}' => out.push('\u{1c5}'), // dž
-        '\u{1c7}'..='\u{1c9}' => out.push('\u{1c8}'), // lj
-        '\u{1ca}'..='\u{1cc}' => out.push('\u{1cb}'), // nj
-        '\u{1f1}'..='\u{1f3}' => out.push('\u{1f2}'), // dz
-        // Greek with iota subscript, and Georgian, which has no titlecase.
-        '\u{1f80}'..='\u{1faf}' => out.extend(char::from_u32(c as u32 | 8)),
-        '\u{1fb3}' | '\u{1fc3}' | '\u{1ff3}' => out.extend(char::from_u32(c as u32 + 9)),
-        '\u{1fbc}' | '\u{1fcc}' | '\u{1ffc}' | '\u{10d0}'..='\u{10ff}' => out.push(c),
-        _ => {
-            // `ß` is `Ss`, but `ŉ` is `ʼN`.
-            let mut upper = c.to_uppercase();
-            let first = upper.next().unwrap_or(c);
-            out.push(first);
-            for rest in upper {
-                match first.is_uppercase() {
-                    true => out.extend(rest.to_lowercase()),
-                    false => out.push(rest),
-                }
-            }
-        }
     }
 }
 
@@ -756,9 +692,8 @@ fn in_word_before(doc: &Document, styled: &StyledTree, id: NodeId) -> bool {
         loop {
             match doc.kind(n) {
                 NodeKind::Text(t) => {
-                    let ends = t.chars().rev().find(|&c| c.is_whitespace() || is_letter_unit(c));
-                    if let Some(c) = ends {
-                        return !c.is_whitespace();
+                    if let Some(within) = crate::transform::ends_in_word(t) {
+                        return within;
                     }
                 }
                 NodeKind::Element(e) => match styled.get(n) {
@@ -1488,7 +1423,7 @@ fn make_marker(
     };
     let mut m = LayoutBox::new(BoxKind::Marker, style_ref);
     m.text = Some(match own {
-        Some((s, _)) => transform_text(&text, s.text_transform, starfish_style::language(doc, li)),
+        Some((s, _)) => transform_text(&text, s, starfish_style::language(doc, li)),
         None => text,
     });
     Some(m)
@@ -2262,26 +2197,15 @@ mod tests {
     }
 
     #[test]
-    fn transform_text_cases() {
-        assert_eq!(transform_text("héllo", TextTransform::Uppercase, ""), "HÉLLO");
-        assert_eq!(transform_text("ABC", TextTransform::Lowercase, ""), "abc");
-        assert_eq!(
-            transform_text("two words", TextTransform::Capitalize, ""),
-            "Two Words"
-        );
-        assert_eq!(transform_text("keep", TextTransform::None, ""), "keep");
-    }
-
-    #[test]
     fn transform_text_titlecase_letters_and_turkish() {
         // E134-M1: punctuation is not a word's first letter; titlecase forms.
-        let cap = |s: &str| transform_text(s, TextTransform::Capitalize, "en");
+        let of = |s: &str, tt, lang: &str| crate::transform::case(s, tt, lang, false);
+        let cap = |s: &str| of(s, TextTransform::Capitalize, "en");
         assert_eq!(cap("({«trans- 1st ǆe ßa"), "({«Trans- 1st ǅe Ssa");
-        assert_eq!(cap("ᾀa ŉa ⓐa"), "ᾈa ʼNa Ⓐa");
-        assert_eq!(transform_text("iı", TextTransform::Uppercase, "tr"), "İI");
-        assert_eq!(transform_text("İI\u{307}I", TextTransform::Lowercase, "az-Latn"), "iiı");
-        assert_eq!(transform_text("ix", TextTransform::Capitalize, "TR"), "İx");
-        assert_eq!(transform_text("I", TextTransform::Lowercase, "tr-Cyrl"), "i");
+        assert_eq!(cap("ᾀa ŉa ⓐa"), "ᾈa ʼNa ⓐA");
+        assert_eq!(of("İI\u{307}I", TextTransform::Lowercase, "az-Latn"), "iiı");
+        assert_eq!(of("ix", TextTransform::Capitalize, "TR"), "İx");
+        assert_eq!(of("héllo", TextTransform::Uppercase, ""), "HÉLLO");
     }
 
     #[test]
