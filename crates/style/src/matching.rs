@@ -631,6 +631,10 @@ fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass, hm: Option<&HasMe
         // E36-M3: open flag lives on the Document, set by show/togglePopover.
         PseudoClass::PopoverOpen => doc.is_popover_open(el),
         PseudoClass::Modal => doc.is_modal(el), // E108-M5
+        // E234-M2
+        PseudoClass::ActiveViewTransition(types) => doc.transition().is_some_and(|t| {
+            doc.document_element() == Some(el) && types.as_ref().is_none_or(|own| own.iter().any(|n| t.types.contains(n)))
+        }),
         // E77-M2: user-interaction state lives on the Document.
         PseudoClass::Hover => is_or_contains(doc, el, doc.interaction().hover),
         PseudoClass::Active => is_or_contains(doc, el, doc.interaction().active),

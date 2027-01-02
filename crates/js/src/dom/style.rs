@@ -130,7 +130,8 @@ pub(crate) const STYLE_PROPS: &[&str] = &[
     "text-wrap-mode", "text-wrap-style", "top", "touch-action", "transform", "transform-box",
     "transform-origin", "transform-style", "transition", "transition-behavior", "transition-delay",
     "transition-duration", "transition-property", "transition-timing-function", "translate",
-    "unicode-bidi", "user-select", "vector-effect", "vertical-align", "view-transition-name",
+    "unicode-bidi", "user-select", "vector-effect", "vertical-align", "view-transition-class",
+    "view-transition-group", "view-transition-name",
     "visibility", "white-space", "white-space-collapse", "widows", "width", "will-change",
     "word-break", "word-spacing", "word-wrap", "writing-mode", "z-index", "zoom",
 ];

@@ -330,6 +330,7 @@ fn pseudo_is_position_dependent(pc: &PseudoClass) -> bool {
         // open/closed `[popover]` elements never alias.
         PseudoClass::PopoverOpen => false,
         PseudoClass::Modal => false, // E108-M5: keyed like `:popover-open`
+        PseudoClass::ActiveViewTransition(_) => true, // E234-M2
         PseudoClass::Indeterminate => true, // E114-M3: a radio reads its group
         // `:has()` is ALWAYS position-dependent: its match reads the element's
         // subtree/siblings, which the own-feature cache key cannot capture.
@@ -1169,7 +1170,7 @@ fn match_rules(
     // Per-rule match set (one entry per rule, in the same fixed (sheet, rule)
     // order `compute_matches` walks). Shared across elements with equal keys
     // when caching is enabled.
-    if cache.facts.enabled {
+    if cache.facts.enabled && !doc.in_transition(element) {
         let key = cache.key_for(doc, element);
         if let Some(hit) = cache.map.get(&key) {
             hit.clone()

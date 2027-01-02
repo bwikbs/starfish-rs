@@ -379,6 +379,8 @@ pub struct StyledTree {
     viewport: Option<Viewport>,
     /// E154-M5: `Document::shadow_version` of the styles. Not part of `==`.
     shadow_version: u64,
+    /// E234-M2: `Document::transition_version`, in the same way.
+    transition_version: u64,
     /// E155-M1: the sheets of each shadow root. Not part of `==`.
     scopes: Rc<HashMap<NodeId, scoped::SheetList>>,
     /// E227-M4: the `@position-try` rules.
@@ -577,7 +579,7 @@ impl StyledTree {
             PseudoElement::FirstLine => self.first_line_of.get(&id),
             // E33-M3: `::slotted` is not a generated-content pseudo.
             // E101-M2: nor is `::selection`.
-            PseudoElement::Slotted(..) | PseudoElement::Part(..) | PseudoElement::Selection | PseudoElement::Highlight(_) | PseudoElement::Unshown => None,
+            PseudoElement::Slotted(..) | PseudoElement::Part(..) | PseudoElement::Selection | PseudoElement::Highlight(_) | PseudoElement::Transition(_) | PseudoElement::Unshown => None,
         };
         boxed.map(|b| &**b)
     }
@@ -839,7 +841,8 @@ pub fn style_tree_containers(
     let raised = doc.raised();
     let scopes: HashMap<_, _> = shadow_owned.iter().cloned().collect();
     let scopes = Rc::new(scopes);
-    let mut tree = StyledTree { viewport: Some(vp), shadow_version, raised, scopes, containers, ..StyledTree::default() };
+    let transition_version = doc.transition_version();
+    let mut tree = StyledTree { viewport: Some(vp), shadow_version, transition_version, raised, scopes, containers, ..StyledTree::default() };
     tree.styles.reserve(doc.node_count() as usize); // E94-M5: no rehash while styling
     let parent_initial = Rc::new(root_parent_style(doc, author_sheets, &tree.scopes, vp));
     let counter_styles = counter_style_map(author_sheets);
@@ -923,7 +926,7 @@ pub fn restyle_interaction(
     let now = doc.interaction();
     let nodes = [old.hover, old.active, old.focus, old.target, now.hover, now.active, now.focus, now.target];
     UNITS_USED.set(false);
-    if tree.shadow_version != doc.shadow_version() {
+    if tree.shadow_version != doc.shadow_version() || tree.transition_version != doc.transition_version() {
         return None;
     }
     let active = active_sheets(&ua, author_sheets, vp);
@@ -1546,7 +1549,9 @@ fn active_sheets<'a>(
     vp: Viewport,
 ) -> ActiveSheets<'a> {
     let layers = layer_names(sheets, vp);
-    let author = sheets.iter().map(|s| (Origin::Author, active_rules(s, vp, &layers)));
+    // E234-M2
+    let origin = |s: &Stylesheet| if s.user_agent { Origin::UserAgent } else { Origin::Author };
+    let author = sheets.iter().map(|s| (origin(s), active_rules(s, vp, &layers)));
     std::iter::once((Origin::UserAgent, active_rules(ua, vp, &[]))).chain(author).collect()
 }
 
@@ -1934,6 +1939,7 @@ fn style_node(
                 | PseudoElement::Part(..)
                 | PseudoElement::Selection
                 | PseudoElement::Highlight(_)
+                | PseudoElement::Transition(_)
                 | PseudoElement::Unshown => {
                     unreachable!("::after resolved after the subtree; only B/M/P/F iterated")
                 }

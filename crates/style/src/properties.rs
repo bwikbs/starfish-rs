@@ -647,9 +647,9 @@ pub(crate) fn apply_declaration(
                 "offset-path", "contain",
             ];
             // E138-M1: Filter Effects 2 §3, "Backdrop Root".
-            const ROOT: [&str; 8] = [
+            const ROOT: [&str; 9] = [
                 "opacity", "filter", "backdrop-filter", "clip-path", "mask", "mask-image",
-                "mask-border", "mix-blend-mode",
+                "mask-border", "mix-blend-mode", "view-transition-name",
             ];
             let names = |list: &[&str]| {
                 comps.iter().any(|c| match c {
@@ -660,8 +660,9 @@ pub(crate) fn apply_declaration(
             (style.will_change_cb, style.will_change_root) = (names(&CB), names(&ROOT));
         }
         "view-transition-name" => {
+            // (`root` is what each page has on its root element, which is a layer anyway.)
             style.view_transition_named =
-                !matches!(comps, [Component::Keyword(k)] if k.eq_ignore_ascii_case("none"));
+                !matches!(comps, [Component::Keyword(k)] if k.eq_ignore_ascii_case("none") || k == "root");
         }
         "vertical-align" => {
             if let Some(v) = vertical_align_of(comps, em_basis, rem, vp) {
@@ -2538,7 +2539,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "vertical-align" => c!(vertical_align),
         "aspect-ratio" => c!(aspect_ratio, aspect_ratio_auto),
         "will-change" => c!(will_change_cb, will_change_root),
-        "view-transition-name" => c!(view_transition_named),
+        "view-transition-name" => c!(view_transition_named, view_transition_inside),
         "min-width" => c!(min_width),
         "min-height" => c!(min_height),
         "max-width" => c!(max_width),

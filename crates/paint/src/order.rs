@@ -68,6 +68,8 @@ enum Class {
     Atomic,
     Block,
     Inline,
+    /// E234-M4: in a picture of the view transition.
+    Elsewhere,
 }
 
 /// A box painted on its own in a stacking context.
@@ -119,6 +121,22 @@ pub(crate) fn walk<'a, V: Visit<'a>>(
     doc: &'a Document,
     v: &mut V,
 ) {
+    // E234-M4: a view transition is over all of it.
+    if !crate::transition::elsewhere(root, doc) {
+        walk_one(root, styled, doc, v);
+    }
+    if let Some(b) = crate::transition::root_box(root, doc) {
+        walk_one(b, styled, doc, v);
+    }
+}
+
+/// The same for the stacking context of `root` alone.
+pub(crate) fn walk_one<'a, V: Visit<'a>>(
+    root: &'a LayoutBox,
+    styled: &'a StyledTree,
+    doc: &'a Document,
+    v: &mut V,
+) {
     let (clips, known, entered) = (Vec::new(), HashMap::new(), Vec::new());
     Walk { styled, doc, v, clips, known, entered }.context(root, None);
 }
@@ -157,6 +175,10 @@ fn turns(b: &LayoutBox, parent: &LayoutBox, styled: &StyledTree) -> bool {
 
 impl<'a, V: Visit<'a>> Walk<'a, '_, V> {
     fn class(&self, b: &LayoutBox, parent: &LayoutBox) -> Class {
+        let own = !matches!(b.kind(), BoxKind::LineBox | BoxKind::AnonymousBlock | BoxKind::TextRun);
+        if own && crate::transition::elsewhere(b, self.doc) && display::owns_effects(b, parent) {
+            return Class::Elsewhere;
+        }
         let item = |b: &LayoutBox| {
             let display = b.own_style(self.styled).map(|s| s.display);
             matches!(display, Some(Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid))
@@ -358,6 +380,9 @@ impl<'a, V: Visit<'a>> Walk<'a, '_, V> {
     ) {
         for c in b.children() {
             let class = self.class(c, b);
+            if let Class::Elsewhere = class {
+                continue;
+            }
             let clip = at.of(c, self.styled);
             if let Class::Context(z) = class {
                 out.push((z, clip, Entry::Context(c, inner)));
@@ -400,7 +425,7 @@ impl<'a, V: Visit<'a>> Walk<'a, '_, V> {
     ) {
         for c in b.children() {
             let now = match self.class(c, b) {
-                Class::Context(_) | Class::Positioned => continue,
+                Class::Context(_) | Class::Positioned | Class::Elsewhere => continue,
                 Class::Float => {
                     floats.push((c, at));
                     continue;

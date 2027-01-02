@@ -1480,12 +1480,19 @@ fn waiting_root(doc: &Document) -> Option<NodeId> {
 
 thread_local! {
     static TEST_RENDERED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static WAITED: std::cell::Cell<(bool, bool)> = const { std::cell::Cell::new((false, false)) };
+}
+
+/// E234-M5: whether the page waited with its picture, and does not any more.
+pub(crate) fn pictured() -> bool {
+    WAITED.get() == (true, true)
 }
 
 /// E129-M1: pages loaded from now on (per thread) get the WPT harness's
 /// `TestRendered` event when they settle with `reftest-wait` / `test-wait`.
 pub fn set_test_rendered(on: bool) {
     TEST_RENDERED.set(on);
+    WAITED.set((false, false));
 }
 
 /// The timer drain and observer rounds of [`run_to_quiescence`].
@@ -1658,10 +1665,15 @@ fn drain_timers(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
 fn animation_frame(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
     if dom::timer::quiet(ctx) {
         if TEST_RENDERED.get() {
-            dom::animation::note_wait(ctx, |doc| waiting_root(doc).is_some());
+            dom::animation::note_wait(ctx, |doc| {
+                let (waits, waited) = (waiting_root(doc).is_some(), WAITED.get().0);
+                WAITED.set((waits || waited, waited && !waits));
+                waits
+            });
         }
         in_realms(ctx, |ctx| {
             dom::animation::frame(ctx);
+            dom::view_transition::frame(ctx); // E234-M5
             dom::view::snap_again(ctx);
             remember_anchors(ctx);
             run_microtasks(ctx, errors);

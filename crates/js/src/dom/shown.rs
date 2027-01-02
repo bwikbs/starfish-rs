@@ -56,7 +56,11 @@ impl Shown {
         let key = (self.version, node, pe);
         let mut kept = self.boxless.borrow_mut();
         if kept.as_ref().is_none_or(|k| k.0 != key) {
-            let style = starfish_style::boxless_pseudo(&self.doc, &self.sheets, state.viewport.get(), &self.styled, node, &key.2);
+            let vp = state.viewport.get();
+            let style = match &key.2 {
+                PseudoElement::Transition(p) => super::view_transition::boxless(&self.doc, &self.sheets, vp, node, p), // E234-M6
+                pe => starfish_style::boxless_pseudo(&self.doc, &self.sheets, vp, &self.styled, node, pe),
+            };
             *kept = Some((key, style));
         }
         kept.as_ref().expect("filled above").1.clone()

@@ -2272,6 +2272,8 @@ pub struct ComputedStyle {
     pub(crate) normal_dark: bool,
     /// It has a `view-transition-name`, which makes it one too.
     pub view_transition_named: bool,
+    /// E234-M3: its `view-transition-name`, and `-class`, are from a style sheet in a shadow tree.
+    pub view_transition_inside: [bool; 2],
 
     // box-sizing + min/max constraints (E13-M1). NOT inherited. `min_*` Auto ⇒ 0
     // (no lower bound); `max_*` Auto ⇒ no upper bound (+∞).
@@ -3495,6 +3497,7 @@ impl ComputedStyle {
             dark: false,
             normal_dark: false,
             view_transition_named: false,
+            view_transition_inside: [false; 2],
             box_sizing: BoxSizing::ContentBox,
             vertical_align: VerticalAlign::Baseline,
             min_width: Length::Auto,

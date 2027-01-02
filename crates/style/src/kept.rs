@@ -138,6 +138,7 @@ const PROPS: &[(&str, bool, Kind)] = &[
     ("view-timeline-inset", false, Any),
     ("view-timeline-name", false, Names),
     ("view-transition-class", false, Names),
+    ("view-transition-group", false, Names),
     ("view-transition-name", false, Names),
     ("will-change", false, Any),
     ("zoom", false, Number),
@@ -159,6 +160,16 @@ pub(crate) fn is_own(name: &str) -> bool {
 impl ComputedStyle {
     pub(crate) fn kept(&self, name: &str) -> Option<&str> {
         self.kept.as_ref()?.iter().find(|p| p.0 == name).map(|p| &*p.1)
+    }
+
+    /// E234-M3: the words of `view-transition-name`, `-class` or `-group`; none of them for
+    /// `none` and `normal`.
+    pub fn view_transition(&self, name: &str) -> Vec<String> {
+        use starfish_css::tokenizer::{Token, Tokenizer};
+        let text = self.kept(name).filter(|v| !["none", "normal"].contains(v)).unwrap_or("");
+        let mut from = Tokenizer::new(text);
+        let words = std::iter::from_fn(|| Some(from.next_token()).filter(|t| *t != Token::Eof));
+        words.filter_map(|t| if let Token::Ident(w) = t { Some(w) } else { None }).collect()
     }
 
     /// E217-M3
@@ -391,11 +402,20 @@ fn value(
             _ => None,
         },
         Names | Any => {
-            let v = text(comps, matches!(kind, Names), length);
+            let escaped = |c: &Component| match c {
+                Component::Keyword(k) => Component::Keyword(starfish_css::escape_ident(k)),
+                c => c.clone(),
+            };
+            let v = match name.starts_with("view-transition-") {
+                true => text(&comps.iter().map(escaped).collect::<Vec<_>>(), true, length), // E234-M3
+                false => text(comps, matches!(kind, Names), length),
+            };
             // The words that go without saying.
             let v = match name {
                 // (`filled` and `open` alone: the shape goes with the writing mode.)
                 "text-emphasis-style" if v != "filled" => v.replace("filled", "").trim().into(),
+                // E234-M3
+                "view-transition-name" if ["match-element", "auto", "none"].iter().any(|w| v.eq_ignore_ascii_case(w)) => v.to_ascii_lowercase(),
                 _ => v,
             };
             (crate::grammar::check(name, &v) != Some(false)).then_some(v)

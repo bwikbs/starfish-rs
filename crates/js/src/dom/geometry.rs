@@ -48,6 +48,16 @@ pub struct Painting {
     /// E207-M4: whether a point is in a border box with the corners of this style; with
     /// these borders, in the padding box.
     pub within: fn(&ComputedStyle, Rect, Option<starfish_layout::EdgeSizes>, (f32, f32)) -> bool,
+    /// E234-M5: pictures of a page with its boxes and styles (for a view transition): of the
+    /// whole page, or of an element of it.
+    #[allow(clippy::type_complexity)]
+    pub capture: fn(
+        (&LayoutBox, &StyledTree, &Document),
+        &dyn TextMeasurer,
+        (&starfish_net::Url, &dyn starfish_net::ResourceLoader),
+        starfish_style::Viewport,
+        &[Option<NodeId>],
+    ) -> Vec<Option<Rc<dyn std::any::Any>>>,
     /// The box around the text of a `<text>`, or an element in one, in its user space.
     pub text_box: fn(&Document, &StyledTree, &dyn TextMeasurer, NodeId) -> Option<Rect>,
 }
@@ -59,6 +69,10 @@ thread_local! {
 /// E156-M2: as [`set_text_measurer`]. Without it what is later in the document is on top.
 pub fn set_painting(p: Painting) {
     PAINTING.set(Some(p));
+}
+
+pub(super) fn painting() -> Option<Painting> {
+    PAINTING.get()
 }
 
 /// E156-M3: the box around the text of an SVG element.
@@ -687,6 +701,7 @@ fn hits(
     struct Page<'a> {
         at: (f32, f32),
         rects: Rects<'a>,
+        root: NodeId,
         target: Option<(NodeId, bool)>,
         in_target: Option<(f32, f32)>,
     }
@@ -734,6 +749,10 @@ fn hits(
         let inside = |r: Rect| at.0 >= r.x && at.0 < r.x + r.width && at.1 >= r.y && at.1 < r.y + r.height;
         let id = b.style.node();
         let element = matches!(b.style, BoxStyleRef::Node(_)) && doc.tag_name(id).is_some();
+        // E234-M6: what is painted in a pseudo-element is not where it is.
+        if element && page.target.is_none() && doc.transition().is_some_and(|t| t.takes(id)) && id != page.root {
+            return;
+        }
         if let Some((_, padding)) = page.target.filter(|t| t.0 == id && element && node && page.in_target.is_none()) {
             let from = if padding { b.dimensions().padding_box() } else { b.dimensions().border_box() };
             page.in_target = Some((at.0 - from.x, at.1 - from.y));
@@ -807,7 +826,7 @@ fn hits(
         let doc = shared.borrow();
         let area = Dimensions::border_box;
         let rects = Rects { doc: &doc, styled, measurer: &*measurer, area, seen: false };
-        let mut page = Page { at, rects, target, in_target: None };
+        let mut page = Page { at, rects, root: root.style.node(), target, in_target: None };
         walk(root, [hit; 3], &mut page, &mut out);
         // What is in another thing is painted after it, but with a negative `z-index`: only
         // for the rest is the order asked for, which goes over the whole page.
@@ -821,6 +840,14 @@ fn hits(
         (out.into_iter().map(|p| p.0).collect::<Vec<_>>(), page.in_target)
     })?;
     out.reverse();
+    // E234-M6: a pseudo-element of a view transition is hit as the root element is, which all
+    // hits are while the page shows what was there before.
+    {
+        let doc = shared.borrow();
+        let held = doc.transition().is_some_and(|t| t.held.is_some());
+        out.iter_mut().for_each(|n| *n = doc.originating(*n));
+        out.retain(|n| !held || Some(*n) == doc.document_element());
+    }
     let mut seen = std::collections::HashSet::new();
     // (Without a root element, that is the document.)
     out.retain(|n| shared.borrow().tag_name(*n).is_some() && seen.insert(*n));

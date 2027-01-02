@@ -79,6 +79,9 @@ fn pseudo_of(arg: &str) -> Result<Option<PseudoElement>, ()> {
         return Ok(None);
     }
     let arg = &*plain_pseudo(arg);
+    if let Some(p) = super::view_transition::pseudo_of(arg) {
+        return Ok(Some(PseudoElement::Transition(Box::new(p)))); // E234-M6
+    }
     // E222-M2
     if arg.get(..12).is_some_and(|a| a.eq_ignore_ascii_case("::highlight(")) {
         let sheet = starfish_css::parse_stylesheet(&format!("{arg}{{}}"));
@@ -126,12 +129,25 @@ fn custom(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue
     let pseudo = args.get(1).map(|a| a.to_string(ctx)).transpose()?.unwrap_or_default();
     let pseudo = pseudo_of(&pseudo.to_std_string_escaped()).unwrap_or(None);
     let Some(realm) = page_of(&el, ctx) else { return Ok(JsArray::new(ctx)?.into()) };
+    let (el, pseudo) = in_transition(el, pseudo);
     let old = ctx.enter_realm(realm);
     super::animation::flush(ctx);
     let style = style_of(&el, pseudo, ctx);
     ctx.enter_realm(old);
     let names: Vec<JsValue> = style.iter().flat_map(|s| serialize::custom_names(&s.0)).map(|n| JsString::from(n).into()).collect();
     Ok(JsArray::from_iter(names, ctx).into())
+}
+
+/// E234-M6: the node that a pseudo-element of a view transition is, if it is there.
+fn in_transition(el: NodeHandle, pseudo: Option<PseudoElement>) -> (NodeHandle, Option<PseudoElement>) {
+    let node = match &pseudo {
+        Some(PseudoElement::Transition(p)) => super::view_transition::node_of(&el.shared.borrow(), el.id, p),
+        _ => None,
+    };
+    match node {
+        Some(id) => (NodeHandle { id, shared: el.shared.clone() }, None),
+        None => (el, pseudo),
+    }
 }
 
 /// E182: the realm whose page shows `el`: this one's, or a frame's. `None` when `el` is
@@ -156,6 +172,13 @@ fn value(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
         let known = serialize::value(&ComputedStyle::initial(), None, &name).is_some();
         return Ok(if known { js_string!().into() } else { JsValue::undefined() });
     };
+    // (It is laid out as a fixed box: its containing block is the window.)
+    let fixed = matches!(&pseudo, Some(PseudoElement::Transition(p)) if p.name.is_none()) && name == "position";
+    let root = el.shared.borrow().document_element() == Some(el.id);
+    let (el, pseudo) = in_transition(el, pseudo);
+    if fixed && root {
+        return Ok(js_string!("absolute").into());
+    }
     let old = ctx.enter_realm(realm);
     let found = value_in_page(&el, pseudo, &name, ctx);
     ctx.enter_realm(old);

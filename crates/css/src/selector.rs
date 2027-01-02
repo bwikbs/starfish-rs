@@ -65,9 +65,31 @@ pub enum PseudoElement {
     Selection,
     /// E222-M2: `::highlight(name)`, as `::selection`.
     Highlight(String),
+    /// E234-M1: one of a view transition.
+    Transition(Box<TransitionPseudo>),
     /// E151-M10: `::backdrop` and others that are valid but have no box here: a
     /// selector with one matches nothing, those beside it in the list do.
     Unshown,
+}
+
+/// E234-M1: `::view-transition`, `::view-transition-group(name.class)`, … (CSS View
+/// Transitions 2 §5).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TransitionPseudo {
+    /// The name without what is in the parentheses, as the nodes of the document have it.
+    pub tag: &'static str,
+    /// `None`: `*`.
+    pub name: Option<String>,
+    pub classes: Vec<String>,
+    /// `:only-child` follows.
+    pub only_child: bool,
+}
+
+impl TransitionPseudo {
+    /// Those with a name.
+    pub const NAMED: [&str; 4] =
+        ["view-transition-group", "view-transition-image-pair", "view-transition-old", "view-transition-new"];
+    pub const ROOT: &str = "view-transition";
 }
 
 /// A compound selector: all simple selectors applying to the same element,
@@ -209,6 +231,8 @@ pub enum PseudoClass {
     /// `:popover-open` — a `[popover]` element with its internal open flag set
     /// (E36-M3). State lives on the `Document`, not as an attribute.
     PopoverOpen,
+    /// E234-M1: `:active-view-transition`, or of one of these types.
+    ActiveViewTransition(Option<Vec<String>>),
     /// E108-M5: `:modal` — a dialog opened with `showModal()`.
     Modal,
     // E77-M2: user-interaction pseudos, matched against `Document::interaction()`.
@@ -448,6 +472,12 @@ fn add_compound_specificity(spec: &mut Specificity, c: &Compound) {
             spec.c += 1;
             add_compound_specificity(spec, rest);
         }
+        // E234-M1: `*` alone counts for nothing.
+        Some(PseudoElement::Transition(t)) => {
+            let any = t.tag != TransitionPseudo::ROOT && t.name.is_none() && t.classes.is_empty();
+            spec.c += !any as u32;
+            spec.b += t.only_child as u32;
+        }
         Some(_) => spec.c += 1,
         None => {}
     }
@@ -541,6 +571,13 @@ mod builder {
                 Some(PseudoElement::Slotted(list, None)) if self.pending.is_none() => {
                     self.invalid |= !matches!(pseudo, PseudoClass::Is(_) | PseudoClass::Where(_));
                     return list.clear();
+                }
+                // E234-M1
+                Some(PseudoElement::Transition(t)) if self.pending.is_none() => {
+                    let fits = pseudo == PseudoClass::OnlyChild && t.tag != super::TransitionPseudo::ROOT;
+                    self.invalid |= !fits || t.only_child;
+                    t.only_child = true;
+                    return;
                 }
                 _ => {}
             }

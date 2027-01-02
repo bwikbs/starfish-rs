@@ -73,6 +73,10 @@ pub(crate) fn sheet_sources(doc: &Document) -> SheetSources {
     if let Some(adopted) = doc.cssom().adopted.get(&doc.root()) {
         out.push((doc.root(), Vec::new(), adopted.join("\0")));
     }
+    // E234-M4
+    if let Some(t) = doc.transition() {
+        out.push((doc.root(), Vec::new(), t.css.clone()));
+    }
     // E228-M2
     if !doc.cssom().registered.is_empty() {
         out.push((doc.root(), Vec::new(), format!("{:?}", doc.cssom().registered)));

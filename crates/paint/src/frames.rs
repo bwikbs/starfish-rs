@@ -104,9 +104,11 @@ fn identity(snap: &starfish_js::FrameSnapshot) -> usize {
     live.map_or(0, |d| std::rc::Rc::as_ptr(d) as *const () as usize)
 }
 
+pub(crate) const FRAME_SCHEME: &str = "starfish-frame:";
+
 /// The name a child frame's pixels have in its parent's image store.
 pub(crate) fn frame_key(element: NodeId) -> String {
-    format!("starfish-frame:{}", element.index())
+    format!("{FRAME_SCHEME}{}", element.index())
 }
 
 /// E99-M2: make sure every iframe box in `boxes` (of `page`'s document as
@@ -307,13 +309,13 @@ impl<'a> ChildFrame<'a> {
 }
 
 /// The part of a child's render its box shows, as an image the size of the
-/// box (the document is at least that high).
+/// box (the document is at least that large, but for what no pixmap can be).
 fn crop(
     pixmap: &Pixmap,
     scroll: (f32, f32),
     viewport: (f32, f32),
 ) -> DecodedImage {
-    let (width, height) = (viewport.0.round() as u32, viewport.1.round() as u32);
+    let (width, height) = ((viewport.0.round() as u32).min(pixmap.width()), (viewport.1.round() as u32).min(pixmap.height()));
     let x = (scroll.0.max(0.0) as u32).min(pixmap.width());
     let y = (scroll.1.max(0.0) as u32).min(pixmap.height());
     let (w, h) = (

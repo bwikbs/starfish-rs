@@ -37,7 +37,7 @@ pub use model::{
     SupportsBlock, SupportsCondition, Value,
 };
 pub use selector::{
-    AttrOp, AttrSelector, Combinator, Compound, Nth, PseudoClass, PseudoElement, RelativeSelector,
+    AttrOp, AttrSelector, Combinator, Compound, Nth, PseudoClass, PseudoElement, RelativeSelector, TransitionPseudo,
     Selector, SelectorPart, Specificity,
 };
 

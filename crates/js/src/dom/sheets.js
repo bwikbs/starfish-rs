@@ -69,8 +69,8 @@
   const probe = () => probeEl || (probeEl = g.document.createElement('div'));
   // Chrome's pseudo-elements: the ones matches() does not take are left out
   // of the check (a rule with one is kept, even when nothing draws it).
-  const PSEUDO_ELEMENTS = /::(before|after|marker|placeholder|selection|first-line|first-letter|backdrop|file-selector-button|cue|grammar-error|spelling-error|target-text|details-content|scroll-marker|scroll-marker-group|scroll-button|column|checkmark|picker-icon|search-text|-webkit-[\w-]+|view-transition[\w-]*|highlight|part|slotted|picker)(\([^)]*\))?/gi;
-  const UNKNOWN = /::(scroll-marker|scroll-marker-group|scroll-button|column|view-transition[\w-]*|picker)(?![\w-])(\([^)]*\))?/gi;
+  const PSEUDO_ELEMENTS = /::(before|after|marker|placeholder|selection|first-line|first-letter|backdrop|file-selector-button|cue|grammar-error|spelling-error|target-text|details-content|scroll-marker|scroll-marker-group|scroll-button|column|checkmark|picker-icon|search-text|-webkit-[\w-]+|highlight|part|slotted|picker)(\([^)]*\))?/gi;
+  const UNKNOWN = /::(scroll-marker|scroll-marker-group|scroll-button|column|picker)(?![\w-])(\([^)]*\))?/gi;
   // E222-M2: the pseudo-elements of highlights are at the end, and only `::highlight()` has a name.
   const HIGHLIGHTS = /::(selection|target-text|spelling-error|grammar-error|highlight)(?![\w-])(\([^)]*\))?/gi;
   const NAMED = /^\(\s*(--|-?([a-z_]|[^\0-\x7f]|\\.))([\w-]|[^\0-\x7f]|\\.)*\s*\)$/i;
@@ -85,6 +85,8 @@
   }
   function validSelector(text) {
     if (!text || !highlightsRight(text)) return false;
+    // E234-M1: these are as the engine reads them.
+    if (/::view-transition/i.test(text)) return text.split(/,(?![^(]*\))/).every((s) => g.CSS.supports('selector(' + s + ')'));
     // E229-M1: what may follow these the engine knows.
     const bare = text.replace(/::(part|slotted)(?![\w-])/i.test(text) ? UNKNOWN : PSEUDO_ELEMENTS, '');
     const plain = bare === text ? text : bare.replace(/(^|[\s,>+~(])(?=$|[\s,>+~)])/g, '$1*');
