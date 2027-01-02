@@ -15,6 +15,7 @@
     defineProperty(C.prototype, Symbol.toStringTag, { value: C.name, configurable: true });
     hide(g, C.name, C);
   };
+  const view = g[Symbol.for('sf.view')] || ((w) => w);
   const illegal = () => { throw new TypeError('Illegal constructor'); };
   const refuse = (name, message) => Promise.reject(new DOMException(message, name));
 
@@ -38,14 +39,16 @@
     prompt(message) { say('prompt: ' + (message === undefined ? '' : String(message))); return null; },
     print() {},
     // shortcut: there is one window; what would open another is blocked.
-    open(url, target) {
-      const t = target === undefined ? '' : String(target).toLowerCase();
-      const w = t === '_self' ? g : t === '_parent' ? g.parent : t === '_top' ? g.top : null;
-      if (w && url !== undefined && String(url) !== '') w.location.href = new URL(String(url), document.baseURI).href;
-      return w;
+    open(url = '', target = '_blank', features = '') {
+      url = String(url);
+      if (url !== '') {
+        try { url = new URL(url, document.baseURI).href; } catch (e) { throw new DOMException("Unable to open a window with invalid URL '" + url + "'.", 'SyntaxError'); }
+      }
+      const w = native.open(url, String(target) || '_blank');
+      return w === null || /(^|[\s,])no(opener|referrer)\s*($|[\s,]|=\s*(1|yes|true))/i.test(String(features)) ? null : view(w);
     },
     close() {},
-    stop() {},
+    stop: native.stop,
     focus() {},
     blur() {},
     find() { return false; },
@@ -345,14 +348,12 @@
     expose(C);
     Object.setPrototypeOf(o, C.prototype);
   }
-  // shortcut: what this document set last, not what its other history entries have; ask the
-  // shell when a page is seen to read it after going back.
-  let restoration = 'auto';
-  getter(history, 'scrollRestoration', () => restoration, (v) => {
+  // E233-M4: nothing changes what it is as a string.
+  defineProperty(g.location, 'valueOf', { value: Object.prototype.valueOf });
+  defineProperty(g.location, Symbol.toPrimitive, { value: undefined });
+  getter(history, 'scrollRestoration', () => (native.manualScroll() ? 'manual' : 'auto'), (v) => {
     v = String(v);
-    if (v !== 'auto' && v !== 'manual') return;
-    restoration = v;
-    native.manualScroll(v === 'manual'); // E180-M1
+    if (v === 'auto' || v === 'manual') native.manualScroll(v === 'manual'); // E180-M1
   });
 
   // --- console ---

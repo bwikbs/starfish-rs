@@ -261,7 +261,9 @@ impl HttpLoader {
         let kind = watch::kind().unwrap_or(if page { "Document" } else { "Other" });
         let (mut res, hops) = self.send(&req, kind, may)?;
         res.headers.extend(hops.iter().map(|u| (HOP.to_string(), u.to_string())));
-        if !(200..300).contains(&res.status) && (!page || res.body.is_empty()) {
+        // E233-M4: nor is a document what says there is none.
+        let none = page && matches!(res.status, 204 | 205);
+        if none || !(200..300).contains(&res.status) && (!page || res.body.is_empty()) {
             return Err(LoadError::Http {
                 status: res.status,
                 url: res.url,

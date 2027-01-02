@@ -412,7 +412,7 @@
   eventIface('PromiseRejectionEvent', Event, [['promise', null], ['reason', undefined]]);
   eventIface('ProgressEvent', Event, [['lengthComputable', false], ['loaded', 0], ['total', 0]]);
   eventIface('HashChangeEvent', Event, [['oldURL', ''], ['newURL', '']]);
-  eventIface('PopStateEvent', Event, [['state', null]]);
+  eventIface('PopStateEvent', Event, [['state', null], ['hasUAVisualTransition', false]]);
   eventIface('PageTransitionEvent', Event, [['persisted', false]]);
   eventIface('MessageEvent', Event, [['data', null], ['origin', ''], ['lastEventId', ''], ['source', null], ['ports', []]]);
   eventIface('CloseEvent', Event, [['wasClean', false], ['code', 0], ['reason', '']]); // E102-M2
@@ -425,7 +425,14 @@
   eventIface('SubmitEvent', Event, [['submitter', null]]);
   eventIface('ToggleEvent', Event, [['oldState', ''], ['newState', ''], ['source', null]]); // E108-M5: source
   eventIface('CommandEvent', Event, [['command', ''], ['source', null]]); // E154-M4
-  eventIface('BeforeUnloadEvent', Event, []);
+  // E233-M3: `returnValue` is a string here; a handler's return value gets into it.
+  const BeforeUnload = eventIface('BeforeUnloadEvent', Event, []);
+  defineProperty(BeforeUnload.prototype, '__sf_answer', { value: '', writable: true });
+  defineProperty(BeforeUnload.prototype, 'returnValue', {
+    get() { return this.__sf_answer; },
+    set(v) { defineProperty(this, '__sf_answer', { value: str(v), writable: true, configurable: true }); },
+    enumerable: true, configurable: true,
+  });
   eventIface('ClipboardEvent', Event, [['clipboardData', null]]);
 
   // `document.createEvent(interface)` (DOM §4.5 legacy names); `initEvent` arms it.

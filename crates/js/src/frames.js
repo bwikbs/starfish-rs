@@ -44,7 +44,7 @@
     };
     const location = new Proxy(Object.create(null), {
       // E143-M9: the native knows which window asks.
-      get(_, k) { return k === 'replace' ? (url) => native.navigate(t, url) : deny(); },
+      get(_, k) { return k === 'replace' ? (url) => native.navigate(t, url, true) : deny(); },
       set(_, k, v) {
         if (k !== 'href') deny();
         native.navigate(t, v);
@@ -119,7 +119,13 @@
   data(g, 'parent', parent === null ? g : view(parent));
   data(g, 'top', view(top));
   data(g, 'frameElement', parent === null || native.cross(parent) ? null : clean(native.element));
-  data(g, 'name', native.name());
+  const nameOf = native.name;
+  define(g, 'name', {
+    get() { return nameOf(); },
+    set(v) { nameOf(String(v)); }, // E233-M4
+    enumerable: true,
+    configurable: true,
+  });
   data(g, 'closed', false);
   data(g, 'origin', native.origin()); // E99-M5: "null" for an opaque one
   define(g, 'length', {

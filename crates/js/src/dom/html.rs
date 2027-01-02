@@ -37,6 +37,7 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<JsValu
         .function(NativeFunction::from_fn_ptr(on_element), js_string!("onElement"), 1) // E108-M5
         .function(NativeFunction::from_fn_ptr(on_user), js_string!("onUser"), 1) // E153-M9
         .function(super::on_arg(open_in), js_string!("openIn"), 2) // E143-M3
+        .function(NativeFunction::from_fn_ptr(follow), js_string!("follow"), 1) // E233-M4
         .function(super::on_arg(top_layer), js_string!("topLayer"), 2)
         .function(NativeFunction::from_fn_ptr(super::script::is_async), js_string!("isAsync"), 2)
         .function(super::on_arg(popover), js_string!("popover"), 2) // E154-M4
@@ -395,8 +396,16 @@ fn open_in(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsV
     let target = super::node::arg_str(args, 0, ctx)?;
     let url = super::node::arg_str(args, 1, ctx)?;
     let found = starfish_net::Url::parse(&url)
-        .is_ok_and(|url| crate::frames::open_in(ctx, &target, url, None));
+        .is_ok_and(|url| crate::frames::open_in(ctx, &target, url, None, false));
     Ok(found.into())
+}
+
+/// E233-M4: `follow(url)`: go there, from a link.
+fn follow(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    if let Ok(url) = starfish_net::Url::parse(&super::node::arg_str(args, 0, ctx)?) {
+        super::navigation::follow(ctx, url);
+    }
+    Ok(JsValue::undefined())
 }
 
 /// `submit(form or submitter)`: the embedder navigates.

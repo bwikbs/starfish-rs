@@ -41,7 +41,7 @@ pub struct ScriptError {
 /// a window shell still matches on it.
 #[derive(Debug, Clone, PartialEq)]
 pub enum HostRequest {
-    Navigate(Url, Option<starfish_net::csp::Asker>),
+    Navigate(Url, Option<starfish_net::csp::Asker>, bool),
     Reload,
     HistoryGo(i32),
     Submit(NodeId),
@@ -255,6 +255,10 @@ impl ScriptSession {
     }
 
     pub fn advance(&mut self, _ms: f64) -> EventOutcome {
+        match *self {}
+    }
+
+    pub fn leave(&mut self) -> EventOutcome {
         match *self {}
     }
 

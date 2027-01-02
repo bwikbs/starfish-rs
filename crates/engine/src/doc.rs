@@ -228,6 +228,9 @@ impl Doc for PageDoc {
     fn caret_place(&self, over: NodeId, at: Option<starfish_paint::Position>) -> Option<starfish_paint::Position> {
         self.page.caret_place(over, at)
     }
+    fn leave(&mut self) {
+        self.page.leave();
+    }
     fn traverse(&mut self, url: &Url, id: Option<u32>, new: bool) -> (bool, bool) {
         self.page.traverse(url, id, new)
     }

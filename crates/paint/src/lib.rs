@@ -3073,6 +3073,11 @@ impl<'a> Page<'a> {
         self.dispatch(|s| s.traverse(url, id, new))
     }
 
+    /// E233-M3: the page is left for another: its `beforeunload`, `pagehide` and `unload`.
+    pub fn leave(&mut self) {
+        self.dispatch(|s| s.leave());
+    }
+
     /// The URL a form submission triggered at `node` loads: `node` is a submit
     /// button (click) or a single-line text control (Enter) inside a `<form>`
     /// with `method=get`. `None` when nothing would be submitted (E81).

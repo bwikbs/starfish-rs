@@ -25,6 +25,8 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         .function(NativeFunction::from_fn_ptr(super::report::report_error), js_string!("report"), 1)
         .function(NativeFunction::from_fn_ptr(event), js_string!("event"), 0)
         .function(NativeFunction::from_fn_ptr(manual_scroll), js_string!("manualScroll"), 1)
+        .function(NativeFunction::from_fn_ptr(crate::frames::open), js_string!("open"), 2) // E233-M4
+        .function(NativeFunction::from_fn_ptr(crate::frames::stop), js_string!("stop"), 0)
         .function(NativeFunction::from_fn_ptr(crate::frames::activation), js_string!("activation"), 1) // E195
         .function(NativeFunction::from_fn_ptr(crate::frames::like_top), js_string!("likeTop"), 0)
         .function(NativeFunction::from_fn_ptr(picker), js_string!("picker"), 1)
@@ -34,11 +36,21 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
     shim.call(&JsValue::undefined(), &[native.into()], ctx).map(drop)
 }
 
-/// E180-M1: `manualScroll(manual)`: `history.scrollRestoration` was set.
+/// E180-M1: `manualScroll(manual)`: `history.scrollRestoration` was set; `manualScroll()`:
+/// whether the entry that is shown has it (E233-M2).
 fn manual_scroll(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let manual = args.first().is_some_and(JsValue::to_boolean);
-    super::navigation::request(ctx, crate::HostRequest::ManualScroll(manual));
-    Ok(JsValue::undefined())
+    super::navigation::active(ctx)?;
+    let new = args.first().map(JsValue::to_boolean);
+    let nav = crate::frames::spot(ctx.realm()).0;
+    let manual = crate::frames::joint(ctx.realm(), |j| {
+        let entry = j.shown_mut(nav)?;
+        entry.manual = new.unwrap_or(entry.manual);
+        Some(entry.manual)
+    });
+    if let Some(new) = new {
+        super::navigation::request(ctx, crate::HostRequest::ManualScroll(new));
+    }
+    Ok(manual.flatten().unwrap_or(false).into())
 }
 
 /// E195-M2: `picker(select)`: show its options.

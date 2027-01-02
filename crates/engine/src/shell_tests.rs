@@ -1253,6 +1253,8 @@ mod e99_tests {
     #[test]
     fn a_link_in_a_frame_navigates_the_frame_only() {
         let child = format!("<body style='margin:0'><a href='two.html' style='{BOX}'>go</a>");
+        // E233-M1: a step of the history of the window, which a page with scripts keeps.
+        let mut steps = [1, if cfg!(feature = "js") { 2 } else { 1 }].into_iter();
         each("", "", &child, |mut shell, site| {
             let over = Some((50.0, 15.0));
             let hover = Input {
@@ -1267,7 +1269,13 @@ mod e99_tests {
             assert_ne!(px(&frame, 300, 200), RED);
             assert!(current(&shell).ends_with("top.html"));
             assert!(fetched(&site, "two.html"));
-            assert_eq!(shell.history.len(), 1);
+            let steps = steps.next().unwrap();
+            assert_eq!(shell.history.len(), steps);
+            if steps == 2 {
+                alt_key(&mut shell, Key::Left);
+                assert_ne!(px(&idle(&mut shell), 150, 80), RED);
+                assert!(current(&shell).ends_with("top.html"));
+            }
         });
         // `target=_top` navigates the window, `_blank` nothing.
         let top = child.replace("<a ", "<a target='_top' ");
@@ -2361,7 +2369,7 @@ mod e143_m9_tests {
             }
         }
         let (mut shell, _) = open(&[("top.html", "<p>x"), (file, "<p>two")], "top.html");
-        shell.navigate(Url::parse(file).unwrap(), None, false, None, None, &mut false);
+        shell.navigate(Url::parse(file).unwrap(), None, (false, false), None, None, &mut false);
         assert_eq!(current(&shell), file);
     }
 

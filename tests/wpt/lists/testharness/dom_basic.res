@@ -380,3 +380,4 @@ http://web-platform.test:8000/dom/nodes/query-target-in-load-event.html
 http://web-platform.test:8000/dom/nodes/querySelector-mixed-case.html
 http://web-platform.test:8000/dom/window-extends-event-target.html
 http://web-platform.test:8000/dom/xpath-result-single-node-value-nullable.html
+http://web-platform.test:8000/dom/events/event-global-is-still-set-when-coercing-beforeunload-result.html

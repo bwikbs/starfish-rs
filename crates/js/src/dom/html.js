@@ -1572,7 +1572,7 @@
       default: {
         if (hasAttribute.call(t, 'download')) return;
         const to = attr(t, 'target');
-        if (!to || to.toLowerCase() === '_self') g.location.assign(hrefOf(t));
+        if (!to || to.toLowerCase() === '_self') native.follow(hrefOf(t));
         else native.openIn(to, hrefOf(t)); // E143-M3
       }
     }

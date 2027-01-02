@@ -389,10 +389,7 @@ fn frame_location_navigates_the_frame_only() {
         ScriptSession::start(doc, &base(), Rc::new(files), Rc::new(Vec::new()), 800.0);
     assert_eq!(
         lines(&out),
-        [
-            "1 /d/child.html http://h/d/child.html",
-            "2 /d/two.html http://h/d/child.html"
-        ]
+        ["1 /d/two.html http://h/d/child.html"] // (E233-M1: none for a document that is left as it loads)
     );
     assert!(session.take_requests().is_empty());
     assert_eq!(text(&session.frames()[0].doc), "two");

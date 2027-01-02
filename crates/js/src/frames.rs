@@ -39,6 +39,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::hash_map::{DefaultHasher, HashMap};
+use std::collections::VecDeque;
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
@@ -51,6 +52,7 @@ use starfish_dom::{Document, NodeId};
 use starfish_net::csp::{sandbox_policies, Asker, Csp};
 use starfish_net::{LoadError, Ticket, Url};
 
+use crate::dom::joint::{Entry, How, Joint, Nav};
 use crate::dom::{self, DomState, NodeHandle};
 use crate::tasks::{self, Task};
 use crate::{FrameSnapshot, HostRequest, ScriptError};
@@ -72,13 +74,15 @@ const MAX_AGAIN: u32 = 20;
 
 /// What a queued load fetches.
 #[derive(Clone)]
-enum Load {
+pub(crate) enum Load {
     /// What the element's `srcdoc` / `src` attributes say.
     Attrs,
     /// `location.href = …` / `location.reload()` in the frame; E99-M5: or
     /// the user followed a link / submitted a form there (with the POST
     /// body, as (content type, bytes)). E143-M9: and the document that asked.
     Url(Url, Option<(String, Vec<u8>)>, Option<Box<Asker>>),
+    /// E233-M1: back to a document of a `srcdoc`.
+    Srcdoc(String),
 }
 
 /// E143-M9: a browsing context of the page: a frame, by its embedding realm and
@@ -93,9 +97,15 @@ struct Child {
     /// The `src` and `srcdoc` attributes the queued / last load is for.
     #[unsafe_ignore_trace]
     key: (Option<String>, Option<String>),
-    /// The `name` attribute (`window[name]`).
+    /// `window.name` in it: the `name` attribute the frame was made with, or what a script
+    /// there `renamed` it to.
     #[unsafe_ignore_trace]
     name: String,
+    #[unsafe_ignore_trace]
+    renamed: bool,
+    /// The `name` attribute.
+    #[unsafe_ignore_trace]
+    named: Option<String>,
     /// `None` until the frame is loaded or first read.
     realm: Option<Realm>,
     /// `realm` is the initial `about:blank` document.
@@ -103,6 +113,17 @@ struct Child {
     initial: bool,
     #[unsafe_ignore_trace]
     pending: Option<Load>,
+    /// E233-M1: what `pending` does to the history, which window of it this is, and
+    /// whether no other document than the initial one was in it yet.
+    #[unsafe_ignore_trace]
+    how: How,
+    /// E233-M3: the document there had its `beforeunload` for `pending`.
+    #[unsafe_ignore_trace]
+    asked: bool,
+    #[unsafe_ignore_trace]
+    nav: Nav,
+    #[unsafe_ignore_trace]
+    blank: bool,
     /// E162-M3: what `pending` waits for.
     #[unsafe_ignore_trace]
     ticket: Option<Ticket>,
@@ -112,6 +133,13 @@ struct Child {
     loading: Option<(u64, bool)>,
     /// E167-M1: what scripts have of the frame's window, whatever document it shows.
     window: Option<JsObject>,
+}
+
+impl Child {
+    /// What `window[name]` and `target` find it by.
+    fn called(&self) -> &str {
+        if self.renamed { &self.name } else { self.named.as_deref().unwrap_or("") }
+    }
 }
 
 /// Realm host-defined state next to [`DomState`]: where the realm sits in
@@ -165,6 +193,29 @@ pub(crate) struct FrameState {
     /// they did nothing here yet.
     #[unsafe_ignore_trace]
     active: Cell<Option<u64>>,
+    /// E233-M4: in the top realm: `window.name`.
+    #[unsafe_ignore_trace]
+    name: RefCell<String>,
+    /// E233-M1: in the top realm: the history of the page.
+    #[unsafe_ignore_trace]
+    joint: RefCell<Option<Joint>>,
+    /// The document's window and document in it.
+    #[unsafe_ignore_trace]
+    spot: Cell<(Nav, u32)>,
+    /// The frames the document had when it was left, for the ones it makes now.
+    #[unsafe_ignore_trace]
+    nested: RefCell<VecDeque<Nav>>,
+    /// Whether it is completely loaded, its `load` event over.
+    #[unsafe_ignore_trace]
+    done: Cell<bool>,
+    /// E233-M3: `pageshow` came and `pagehide` did not yet; its `beforeunload` runs.
+    #[unsafe_ignore_trace]
+    showing: Cell<bool>,
+    #[unsafe_ignore_trace]
+    asking: Cell<bool>,
+    /// In the top realm: `beforeunload` came, for where a script sends the page.
+    #[unsafe_ignore_trace]
+    asked: Cell<bool>,
 }
 
 /// E145-M9: what a global object is made with (`dom::csp::Hooks`): its realm, for as
@@ -607,28 +658,77 @@ fn sync(realm: &Realm) {
             let key = (attr("src"), attr("srcdoc"));
             let mut child = match old.iter().position(|c| c.element == id) {
                 Some(i) => old.swap_remove(i),
-                None => Child {
-                    element: id,
-                    key: key.clone(),
-                    name: String::new(),
-                    realm: None,
-                    initial: false,
-                    pending: Some(Load::Attrs),
-                    ticket: None,
-                    loading: None,
-                    window: None,
-                },
+                None => {
+                    let (nav, back) = born(realm, fs);
+                    Child {
+                        element: id,
+                        key: key.clone(),
+                        name: String::new(),
+                        renamed: false,
+                        named: None,
+                        realm: None,
+                        initial: false,
+                        how: back.as_ref().map_or(How::Auto, |b| How::Step(b.1)),
+                        pending: Some(back.map_or(Load::Attrs, |b| b.0)),
+                        nav,
+                        asked: false,
+                        blank: true,
+                        ticket: None,
+                        loading: None,
+                        window: None,
+                    }
+                }
             };
             if child.key != key {
                 child.key = key;
                 child.pending = Some(Load::Attrs);
+                let done = child.realm.as_ref().is_none_or(|r| r != realm && is_done(r));
+                child.how = if done { How::Auto } else { How::Replace };
                 child.ticket = None;
             }
-            child.name = attr("name").unwrap_or_default();
+            let name = attr("name");
+            if child.named != name {
+                if child.realm.is_none() {
+                    child.name = name.clone().unwrap_or_default();
+                }
+                child.renamed = false;
+                child.named = name;
+            }
             children.push(child);
         }
         *fs.children.borrow_mut() = children;
+        for gone in old {
+            joint(realm, |j| j.remove(gone.nav));
+        }
     });
+}
+
+/// E233-M1: `f` with the joint session history of the page of `realm`.
+pub(crate) fn joint<R>(realm: &Realm, f: impl FnOnce(&mut Joint) -> R) -> Option<R> {
+    host(&top_of(realm), |fs, _| fs.joint.borrow_mut().as_mut().map(f)).flatten()
+}
+
+/// The window of the document `realm`, and which document of it that is.
+pub(crate) fn spot(realm: &Realm) -> (Nav, u32) {
+    host(realm, |fs, _| fs.spot.get()).unwrap_or_default()
+}
+
+/// A new frame of the document `realm`: its window, and what it shows when it is one the
+/// document had before.
+fn born(realm: &Realm, fs: &FrameState) -> (Nav, Option<(Load, u32)>) {
+    let before = fs.nested.borrow_mut().pop_front();
+    let (parent, doc) = fs.spot.get();
+    joint(realm, |j| match before {
+        Some(nav) => {
+            let entry = j.target(nav, j.at).map(|e| (e.load.clone(), e.step));
+            if let Some((_, step)) = entry {
+                j.show(nav, step);
+            }
+            (nav, entry.filter(|(load, _)| !matches!(load, Load::Attrs)))
+        }
+        None => (j.child(parent, doc, blank_url()), None),
+    })
+    .unwrap_or_default()
 }
 
 /// E143-M6: `added` came into the current realm's document: an `<iframe>` in
@@ -646,6 +746,9 @@ pub(crate) fn inserted(ctx: &Context, added: &[NodeId]) {
                 (child.realm, child.initial) = (None, false);
                 child.pending = Some(Load::Attrs);
                 child.ticket = None;
+                joint(ctx.realm(), |j| j.remove(child.nav)); // E233-M1
+                (child.nav, _) = born(ctx.realm(), fs);
+                (child.how, child.blank) = (How::Auto, true);
             }
         }
     });
@@ -789,6 +892,8 @@ fn create(
     let loader = loader?;
     let window = with_child(parent, element, |c| c.window.clone()).flatten();
     let window = window.unwrap_or_else(|| JsObject::stand_in(seen));
+    let nav = with_child(parent, element, |c| c.nav).unwrap_or_default();
+    let doc_id = joint(parent, |j| j.shown(nav).map(|e| e.doc)).flatten().unwrap_or_default();
     WINDOW.set(Some(window.clone()));
     let realm = ctx.create_realm();
     WINDOW.take();
@@ -813,6 +918,14 @@ fn create(
         views: Default::default(),
         code: RefCell::new(None),
         active: Default::default(),
+        name: Default::default(),
+        joint: Default::default(),
+        spot: Cell::new((nav, doc_id)),
+        nested: Default::default(),
+        done: Cell::new(false),
+        showing: Cell::new(false),
+        asking: Cell::new(false),
+        asked: Cell::new(false),
     });
     window.stand_for(ctx.global_object());
     with_child(parent, element, |c| c.window = Some(window));
@@ -865,6 +978,9 @@ fn child_window(
                 c.realm = Some(realm.clone());
                 c.initial = true;
             });
+            let old = enter(ctx, realm.clone());
+            dom::script::set_ready(ctx, "complete"); // E233-M4
+            leave(ctx, old);
             realm
         }
     };
@@ -932,9 +1048,12 @@ fn named(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
     let count = host(&realm, |fs, _| fs.children.borrow().len()).unwrap_or(0);
     let index = key.parse::<usize>().ok();
     let index = index.filter(|i| *i < count && i.to_string() == key);
+    let origin = |r: &Realm| host(r, |fs, _| fs.origin.clone());
+    let own = origin(&realm);
     Ok(child_window(ctx, &realm, |i, c| match index {
         Some(index) => i == index,
-        None => !key.is_empty() && c.name == key,
+        // (Under a name of its own only for who may look into it.)
+        None => !key.is_empty() && c.called() == key && !(c.renamed && c.realm.as_ref().is_some_and(|r| origin(r) != own)),
     }))
 }
 
@@ -1033,7 +1152,8 @@ fn navigate_as_own(args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let bad = |ctx: &mut Context| dom::interfaces::dom_err(ctx, "SyntaxError", "Invalid URL");
     let Some(url) = url else { return Err(bad(ctx)) };
     if let Some(realm) = realm_of(ctx, args.first()).filter(attached) {
-        go(ctx, place_of(&realm), url, None);
+        let replace = args.get(2).is_some_and(JsValue::to_boolean) || !is_done(&realm);
+        go(ctx, place_of(&realm), url, None, replace);
     }
     Ok(JsValue::undefined())
 }
@@ -1072,14 +1192,43 @@ fn element(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
 }
 
 /// `name()`: the initial `window.name` — the `<iframe>`'s `name` attribute.
-fn name(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let name = embedder(ctx).and_then(|(parent, element)| {
-        host(&parent, |_, ds| {
-            let doc = ds.doc.borrow();
-            doc.get_attribute(element, "name").map(JsString::from)
-        })?
-    });
-    Ok(name.unwrap_or_default().into())
+/// E233-M4: `name(new)` sets it: a frame keeps it, whatever document it shows.
+// shortcut: that of the page goes with its document; the shell has to keep it when a page
+// passes something on that way.
+fn name(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let new = args.first().map(|v| v.to_string(ctx)).transpose()?.map(|s| s.to_std_string_lossy());
+    let name = match embedder(ctx) {
+        Some(_) if !attached(ctx.realm()) => None,
+        Some((parent, element)) => with_child(&parent, element, |c| {
+            if let Some(new) = new {
+                (c.name, c.renamed) = (new, true);
+            }
+            c.name.clone()
+        }),
+        None => host(ctx.realm(), |fs, _| {
+            if let Some(new) = new.filter(|_| fs.parent.is_none()) {
+                fs.name.replace(new);
+            }
+            fs.name.borrow().clone()
+        }),
+    };
+    Ok(JsString::from(name.unwrap_or_default()).into())
+}
+
+/// E233-M4: `open(url, target)`: load `url` ("": nothing) in the window `target` names:
+/// that window, or `null`.
+pub(crate) fn open(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let text = |i: usize| args.get(i).and_then(JsValue::as_string).map(|s| s.to_std_string_lossy());
+    let (url, target) = (text(0).unwrap_or_default(), text(1).unwrap_or_default());
+    let Some(found) = window_named(ctx, &target) else { return Ok(JsValue::null()) };
+    let window = match &found {
+        Some((parent, element)) => child_window(ctx, parent, |_, c| c.element == *element),
+        None => window_of(&top_of(ctx.realm())),
+    };
+    if let Ok(url) = Url::parse(&url) {
+        go(ctx, found, url, None, false);
+    }
+    Ok(window)
 }
 
 /// `referrer()`: `document.referrer` — the embedding document's URL.
@@ -1175,6 +1324,7 @@ pub(crate) fn install(ctx: &mut Context) {
         let origin = KNOWN_ORIGIN.take(); // E143-M9
         let origin = origin.or_else(|| host_doc(ctx, |doc| window_origin(&url, doc)));
         let origin = origin.unwrap_or_else(|| origin_of(&url));
+        let page = Joint::new(url);
         place(ctx, FrameState {
             global: ctx.global_object(),
             parent: None,
@@ -1192,6 +1342,14 @@ pub(crate) fn install(ctx: &mut Context) {
             views: Default::default(),
             code: RefCell::new(None),
             active: Default::default(),
+            name: Default::default(),
+            joint: RefCell::new(Some(page)),
+            spot: Default::default(),
+            nested: Default::default(),
+            done: Cell::new(false),
+            showing: Cell::new(false),
+            asking: Cell::new(false),
+            asked: Cell::new(false),
         });
     }
     // A shim failure must not take the page's other globals down.
@@ -1210,7 +1368,7 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         ("top", top, 0),
         ("cross", cross, 1),
         ("element", element, 0),
-        ("name", name, 0),
+        ("name", name, 1),
         ("referrer", referrer, 0),
         ("origin", origin, 0),
         ("srcSet", src_set, 1), // E124-M2
@@ -1496,7 +1654,10 @@ fn next_loaded(root: &Realm) -> Option<(Realm, NodeId)> {
         let found = host(&realm, |fs, _| {
             let children = fs.children.borrow();
             realms.extend(children.iter().filter_map(|c| c.realm.clone()));
-            let over = |c: &&Child| c.loading.is_some() && !c.realm.as_ref().is_some_and(loading);
+            // E233-M1: one that goes elsewhere before its `load` has none.
+            let over = |c: &&Child| {
+                c.loading.is_some() && c.pending.is_none() && !c.realm.as_ref().is_some_and(loading)
+            };
             children.iter().find(over).map(|c| c.element)
         });
         if let Some(element) = found.flatten() {
@@ -1520,6 +1681,9 @@ fn complete(
         c.loading = Some(loading);
         c.realm.clone()
     });
+    if with_child(parent, element, |c| c.pending.is_some()) == Some(true) {
+        return again(parent, element, loading.0); // E233-M1
+    }
     if !realm.flatten().is_some_and(|r| self::loading(&r)) {
         finish(ctx, parent, element, errors);
     }
@@ -1568,6 +1732,9 @@ pub(crate) fn reset_budget(ctx: &Context) {
 /// parent's).
 type Loaded = (Document, Url, Option<String>);
 
+/// E233-M4: for a response without a document (204, 205) the frame stays as it is.
+type Fetched = Result<Option<Loaded>, Ticket>;
+
 /// An empty document for a frame that may not show what it fetched (a
 /// failed load, a response that forbids framing): its origin is opaque, so
 /// `contentDocument` is null.
@@ -1586,7 +1753,7 @@ fn fetch(
     (post, first): (Option<(String, Vec<u8>)>, bool),
     parse: fn(&str) -> Document,
     errors: &mut Vec<ScriptError>,
-) -> Result<Loaded, Ticket> {
+) -> Fetched {
     // The embedding documents, nearest first.
     let mut ancestors = Vec::new();
     let mut up = Some(parent.clone());
@@ -1602,10 +1769,10 @@ fn fetch(
     let same_document = |a: &Url| bare(a) == bare(&url);
     // Too deep, or a document inside itself: not navigated (`about:blank`).
     if ancestors.len() as u32 > MAX_DEPTH || ancestors.iter().any(same_document) {
-        return Ok((starfish_html::parse(""), blank_url(), None));
+        return Ok(Some((starfish_html::parse(""), blank_url(), None)));
     }
     let Some((loader, _)) = dom::loader_and_base(ctx) else {
-        return Ok(refused());
+        return Ok(Some(refused()));
     };
     // E145-M2: `frame-src`, also of a redirect; the `<iframe>` loads all the same.
     let (me, csp) = (client(ctx), dom::csp::policies(ctx));
@@ -1629,27 +1796,34 @@ fn fetch(
     }
     let res = match res {
         Ok(res) => res,
+        Err(LoadError::Http { status: 204 | 205, .. }) => return Ok(None),
         Err(e) => {
             let message = format!("failed to load frame {url}: {e}");
             errors.push(ScriptError { message, src: None });
-            return Ok(refused());
+            return Ok(Some(refused()));
         }
     };
     let url = res.final_url.clone().unwrap_or(url);
     if starfish_net::framing::refuses_framing(&res.headers, &url, &ancestors) {
-        return Ok(refused());
+        return Ok(Some(refused()));
     }
     // E143-M6: an image is a document with the image in it.
-    let image = res.content_type.as_deref().is_some_and(|t| t.starts_with("image/"));
-    if image && !res.content_type.as_deref().is_some_and(|t| t.starts_with("image/svg")) {
-        let mut doc = starfish_html::parse("<body><img>");
+    // E233-M4: so is a video or a sound.
+    let ty = res.content_type.as_deref().unwrap_or("");
+    let media = match ty.split('/').next() {
+        Some("image") if !ty.starts_with("image/svg") => Some("<!DOCTYPE html><body><img>"),
+        Some("video" | "audio") => Some("<!DOCTYPE html><body><video controls autoplay></video>"),
+        _ => None,
+    };
+    if let Some(media) = media {
+        let mut doc = starfish_html::parse(media);
         let img = doc.children(doc.root()).pop().and_then(|html| doc.last_child(html));
         if let Some(img) = img.and_then(|body| doc.first_child(body)) {
             doc.set_attribute(img, "src", url.as_str());
         }
         doc.set_content_type(starfish_net::document_type(res.content_type.as_deref(), &url));
         let origin = origin_of(&url);
-        return Ok((doc, url, Some(origin)));
+        return Ok(Some((doc, url, Some(origin))));
     }
     let (text, encoding) = starfish_net::decode_html(&res.bytes, res.content_type.as_deref());
     // E198-M2: as `Page::load_with` chooses.
@@ -1663,13 +1837,13 @@ fn fetch(
     }
     // E145-M7: a blob is of the document that made it, `data:` of nobody.
     if url.scheme() == "blob" && me.same_origin(&url) {
-        return Ok((doc, url, None));
+        return Ok(Some((doc, url, None)));
     }
     if url.scheme() == "data" {
         doc.set_own_url(url.to_string());
     }
     let origin = origin_of(&url);
-    Ok((doc, url, Some(origin)))
+    Ok(Some((doc, url, Some(origin))))
 }
 
 /// Load the frame of `element` (the current realm is `parent`'s): choose
@@ -1686,17 +1860,26 @@ fn load_frame(
     first: bool,
     errors: &mut Vec<ScriptError>,
 ) {
-    let Some(((src, srcdoc), initial)) =
-        with_child(parent, element, |c| (c.key.clone(), c.initial))
+    let Some(((src, mut srcdoc), blank, shown, mut how)) =
+        with_child(parent, element, |c| (c.key.clone(), c.blank, c.realm.clone(), c.how))
     else {
         return;
     };
+    // E233-M1: it is about to go back or forward, which is what counts.
+    let nav = with_child(parent, element, |c| c.nav).unwrap_or(0);
+    if !matches!(how, How::Step(_)) && joint(parent, |j| j.leaves(nav)) == Some(true) {
+        return;
+    }
     let base = host(parent, |_, ds| ds.document_base());
     let what = what(&load, &(src.clone(), srcdoc.clone()));
     let later = load.clone();
     let (url, post, asker) = match load {
         Load::Url(url, post, asker) => (Some(url), post, asker.map(|a| *a)),
         Load::Attrs => (None, None, asker(parent)),
+        Load::Srcdoc(text) => {
+            srcdoc = Some(text);
+            (None, None, asker(parent))
+        }
     };
     let url = match url {
         Some(url) => Some(url),
@@ -1710,6 +1893,38 @@ fn load_frame(
     if let Some(url) = url.as_ref().filter(|u| u.scheme() == "javascript") {
         return run_url(ctx, parent, element, url, asker, errors); // E143-M6
     }
+    // E233-M1: to a fragment of the document that is shown nothing is loaded.
+    let at = shown.as_ref().and_then(|r| host(r, |fs, ds| (ds.current_url.borrow().clone(), fs.origin.clone())));
+    if let (How::Auto | How::Replace, Some(realm), Some(url), Some((old, _)), None) = (how, &shown, &url, &at, &post) {
+        if url.fragment().is_some() && !(blank && first) && dom::navigation::same_page(url, old) {
+            let old = enter(ctx, realm.clone());
+            dom::navigation::to_fragment(ctx, url.clone(), blank || how == How::Replace);
+            leave(ctx, old);
+            // One of another origin has a `load`, which does not tell what was there.
+            if host(parent, |fs, _| fs.origin.clone()).as_ref() != at.as_ref().map(|a| &a.1) {
+                dom::script::fire(ctx, element, "load");
+            }
+            return again(parent, element, what);
+        }
+    }
+    if how == How::Auto {
+        let same = at.is_some_and(|(at, origin)| {
+            let to = url.as_ref().map_or(if srcdoc.is_some() { "about:srcdoc" } else { "about:blank" }, Url::as_str);
+            to == at.as_str() && asker.as_ref().is_some_and(|a| a.origin == origin)
+        });
+        if blank || same {
+            how = How::Replace;
+        }
+    }
+    // E233-M3
+    let asked = with_child(parent, element, |c| std::mem::take(&mut c.asked)) == Some(true);
+    if let (Some(realm), false, true) = (&shown, asked, first) {
+        let old = enter(ctx, realm.clone());
+        before_unload(ctx);
+        leave(ctx, old);
+        with_child(parent, element, |c| c.asked = false);
+    }
+    let empty = url.clone().filter(|u| u.scheme() == "about" && u.path() == "blank").unwrap_or_else(blank_url);
     let url = url.filter(|u| u.scheme() != "about");
     // E151-M13: where a sandbox lets no script run, `<noscript>` holds elements.
     let sandboxed = host(parent, |_, ds| {
@@ -1721,9 +1936,18 @@ fn load_frame(
         Some(true) => starfish_html::parse_without_scripts,
         _ => starfish_html::parse,
     };
+    let source = match (&url, &srcdoc) {
+        (Some(url), _) => Load::Url(url.clone(), post.clone(), asker.clone().map(Box::new)),
+        (None, Some(text)) => Load::Srcdoc(text.clone()),
+        (None, None) => Load::Url(empty.clone(), None, None),
+    };
     let loaded = match (url, srcdoc) {
         (Some(url), _) => match fetch(ctx, parent, url, (post, first), parse, errors) {
-            Ok(loaded) => Some(loaded),
+            Ok(Some(loaded)) => Some(loaded),
+            Ok(None) => {
+                child_window(ctx, parent, |_, c| c.element == element); // makes the first one
+                return again(parent, element, what);
+            }
             Err(ticket) => {
                 with_child(parent, element, |c| {
                     (c.pending, c.ticket) = (Some(later), Some(ticket));
@@ -1736,12 +1960,22 @@ fn load_frame(
             Some((parse(&srcdoc), url, None))
         }
         // No navigation: the initial `about:blank` document stays.
-        (None, None) if initial => None,
-        (None, None) => Some((starfish_html::parse(""), blank_url(), None)),
+        (None, None) if blank && matches!(later, Load::Attrs) => {
+            child_window(ctx, parent, |_, c| c.element == element); // makes it
+            let realm = with_child(parent, element, |c| {
+                c.initial = false; // (its `load` comes now)
+                c.realm.clone()
+            });
+            if let Some(realm) = realm.flatten() {
+                host(&realm, |_, ds| *ds.current_url.borrow_mut() = empty);
+            }
+            None
+        }
+        (None, None) => Some((starfish_html::parse(""), empty, None)),
     };
     let new = loaded.is_some();
     if let Some(loaded) = loaded {
-        if !show(ctx, parent, element, loaded, errors) {
+        if !show(ctx, parent, element, loaded, (how, source), errors) {
             return;
         }
     }
@@ -1759,6 +1993,7 @@ fn what(load: &Load, attrs: &(Option<String>, Option<String>)) -> u64 {
         Load::Url(url, post, _) => (url, post).hash(&mut hasher),
         Load::Attrs if attrs.1.is_some() => return NO_ADDRESS,
         Load::Attrs => attrs.0.hash(&mut hasher),
+        Load::Srcdoc(_) => return NO_ADDRESS,
     }
     hasher.finish()
 }
@@ -1832,8 +2067,9 @@ fn run_url(
         let mut doc = starfish_html::parse(html);
         inherit_csp(&mut doc, &realm); // E143-M9
         let origin = host(&realm, |fs, _| fs.origin.clone());
+        let source = Load::Url(url.clone(), None, None);
         let loaded = (doc, url, origin);
-        if !show(ctx, parent, element, loaded, errors) {
+        if !show(ctx, parent, element, loaded, (How::Replace, source), errors) {
             return;
         }
     }
@@ -1851,19 +2087,33 @@ fn show(
     parent: &Realm,
     element: NodeId,
     (mut doc, url, origin): Loaded,
+    (how, source): (How, Load),
     errors: &mut Vec<ScriptError>,
 ) -> bool {
     {
         // E130-M1: the `<iframe>`'s margins, for the body's.
         host(parent, |_, ds| doc.set_frame_margins(&ds.doc.borrow(), element));
+        // E233-M3: what was there is left.
+        let before = with_child(parent, element, |c| c.realm.clone()).flatten();
+        if let Some(before) = before {
+            leave_entry(&before);
+            let old = enter(ctx, before);
+            unload(ctx, errors);
+            leave(ctx, old);
+            sync(parent);
+            if with_child(parent, element, |_| ()).is_none() {
+                return false; // its scripts took the frame out
+            }
+        }
         let Some(realm) = create(ctx, parent, element, doc, &url, origin) else {
             return false;
         };
         let before = with_child(parent, element, |c| {
-            c.initial = false;
+            (c.initial, c.blank) = (false, false);
             c.loading = None;
             c.realm.replace(realm.clone())
         });
+        commit(ctx, &realm, how, &url, source); // E233-M1
         // E195-M1: that the user was here once stays with the origin.
         // shortcut: in frames only; the shell has to say it for the page when it matters.
         if let Some(before) = before.flatten().filter(|b| origin_in(b.clone()) == origin_in(realm.clone())) {
@@ -1889,40 +2139,255 @@ fn show(
     true
 }
 
+/// E233-M1: the document `realm` is the one its frame shows now: that in the history, and
+/// what the history has for it.
+fn commit(ctx: &mut Context, realm: &Realm, how: How, url: &Url, source: Load) {
+    let (nav, _) = spot(realm);
+    let Some((doc, state, nested, pushed)) = joint(realm, |j| {
+        let again = match how {
+            How::Step(step) => j.target(nav, step).filter(|e| e.step == step).cloned(),
+            _ => None,
+        };
+        let mut nested = Vec::new();
+        let (mut doc, mut state, mut load) = (None, None, source);
+        if let Some(entry) = again {
+            if j.shown(nav).is_some_and(|e| e.step == entry.step) {
+                j.forget(entry.doc); // a reload
+            } else {
+                nested = j.nested(entry.doc);
+            }
+            // (A redirect may lead to another site than the one whose state it is.)
+            let own = entry.url == *url || entry.url.origin() == url.origin();
+            (doc, state, load) = (Some(entry.doc), entry.state.filter(|_| own), entry.load);
+        }
+        let pushed = j.commit(nav, how, url.clone(), state.clone(), doc, load).then_some(j.at);
+        (j.shown(nav).map_or(0, |e| e.doc), state, nested, pushed)
+    }) else {
+        return;
+    };
+    let old = ctx.enter_realm(realm.clone());
+    let state = state.and_then(|s| crate::worker::clone::read(&s, ctx).ok());
+    ctx.enter_realm(old);
+    host(realm, |fs, ds| {
+        fs.spot.set((nav, doc));
+        *fs.nested.borrow_mut() = nested.into();
+        *ds.history_state.borrow_mut() = state.unwrap_or(JsValue::null());
+    });
+    tell(realm, pushed);
+}
+
+/// E233-M1: a frame of the page made the step `pushed`: the embedder has it, too.
+pub(crate) fn tell(realm: &Realm, pushed: Option<u32>) {
+    let Some(id) = pushed else { return };
+    host(&top_of(realm), |_, ds| {
+        let url = ds.current_url.borrow().clone();
+        ds.requests.borrow_mut().push(HostRequest::PushState { url, replace: false, id, jump: false });
+    });
+}
+
+/// Whether the document `realm` is completely loaded.
+pub(crate) fn is_done(realm: &Realm) -> bool {
+    host(realm, |fs, _| fs.done.get()) == Some(true)
+}
+
+/// E233-M2: how far the window of `realm` is scrolled is kept with the entry it shows.
+pub(crate) fn leave_entry(realm: &Realm) {
+    let (nav, _) = spot(realm);
+    let at = host(realm, |_, ds| ds.view.scroll.get());
+    joint(realm, |j| {
+        if let Some(entry) = j.shown_mut(nav) {
+            entry.scroll = at;
+        }
+    });
+}
+
+/// E233-M3: the document of the current realm is shown from now on.
+pub(crate) fn set_showing(ctx: &Context) {
+    host(ctx.realm(), |fs, _| fs.showing.set(true));
+}
+
+/// E233-M3: `beforeunload` in the current document and those below it: whether all let it
+/// go. (Nobody is asked: it goes all the same.) `false` while that runs already.
+pub(crate) fn before_unload(ctx: &mut Context) -> bool {
+    let root = ctx.realm().clone();
+    if host(&root, |fs, _| fs.asking.replace(true)) != Some(false) {
+        return false;
+    }
+    for realm in subtree(&root) {
+        let old = enter(ctx, realm);
+        dom::event::fire_at_window("beforeunload", &[], ctx);
+        checkpoint(ctx);
+        leave(ctx, old);
+    }
+    host(&root, |fs, _| {
+        fs.asking.set(false);
+        fs.asked.set(fs.parent.is_none());
+    });
+    if let Some((parent, element)) = place_of(&root) {
+        with_child(&parent, element, |c| c.asked = true);
+    }
+    true
+}
+
+/// E233-M3: whether that came already for the page, which is left now.
+pub(crate) fn take_asked(ctx: &Context) -> bool {
+    host(ctx.realm(), |fs, _| fs.asked.take()) == Some(true)
+}
+
+/// E233-M3: the current document and those below it, these first, are left: `pagehide` and
+/// `unload`.
+pub(crate) fn unload(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
+    let root = ctx.realm().clone();
+    for realm in subtree(&root).into_iter().rev() {
+        host(&realm, |fs, _| fs.asking.set(true)); // (from now on it goes nowhere else)
+        let old = enter(ctx, realm);
+        if host(ctx.realm(), |fs, _| fs.showing.replace(false)) == Some(true) {
+            dom::event::fire_at_window("pagehide", &[("persisted", false.into())], ctx);
+            crate::run_microtasks(ctx, errors);
+        }
+        dom::event::fire_at_window("unload", &[], ctx);
+        crate::run_microtasks(ctx, errors);
+        leave(ctx, old);
+    }
+}
+
+/// E233-M4: `stop()`: what the window of the current realm and its frames go to is not
+/// loaded, but where a traversal brings them.
+pub(crate) fn stop(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let here = ctx.realm().clone();
+    let stop = |c: &mut Child| {
+        if !matches!(c.how, How::Step(_)) {
+            (c.pending, c.ticket) = (None, None);
+        }
+    };
+    if let Some((parent, element)) = place_of(&here) {
+        with_child(&parent, element, stop);
+    }
+    for realm in subtree(&here) {
+        host(&realm, |fs, _| fs.children.borrow_mut().iter_mut().for_each(stop));
+    }
+    Ok(JsValue::undefined())
+}
+
+/// That it is.
+pub(crate) fn set_done(ctx: &Context) {
+    host(ctx.realm(), |fs, _| fs.done.set(true));
+}
+
+/// E233-M1: whether what a script of the current document does goes in the place of the
+/// entry that is shown: as it loads, unless the user did something, and in the first
+/// document of a frame.
+pub(crate) fn replaces(ctx: &Context) -> bool {
+    let active = host(ctx.realm(), |fs, _| fs.active.get()).flatten();
+    let active = active.is_some_and(|until| until > dom::timer::clock(ctx));
+    is_first(ctx) || !is_done(ctx.realm()) && !active
+}
+
+/// Whether the current document is the one its frame was made with.
+pub(crate) fn is_first(ctx: &Context) -> bool {
+    embedder(ctx).is_some_and(|(p, e)| with_child(&p, e, |c| c.blank) == Some(true))
+}
+
+/// E233-M1: may the script that runs bring the page to `step`? One in a sandbox only when
+/// it may navigate all that changes (`None`: what the page was before).
+pub(crate) fn may_step(ctx: &Context, step: Option<u32>) -> bool {
+    let source = entered(ctx);
+    if host(&source, |_, ds| Csp::of(ds.doc.borrow().csp()).sandboxed("")) != Some(true) {
+        return true;
+    }
+    let Some(step) = step else { return false };
+    subtree(&top_of(&source)).iter().all(|realm| {
+        let nav = spot(realm).0;
+        let stays = joint(realm, |j| j.target(nav, step).map(|e| e.step) == j.shown(nav).map(|e| e.step));
+        stays == Some(true) || may_navigate(&source, &place_of(realm))
+    })
+}
+
+/// E233-M1: may the script that runs navigate the current window?
+pub(crate) fn may_go(ctx: &Context) -> bool {
+    may_navigate(&entered(ctx), &place_of(ctx.realm()))
+}
+
+/// E233-M1: bring every window of the page to the entry it has at `step`: in its document
+/// (`in_document`, in its realm), or by a load.
+pub(crate) fn go_to(ctx: &mut Context, step: u32, in_document: impl Fn(&mut Context, &Entry)) {
+    let top = top_of(ctx.realm());
+    joint(&top, |j| j.at = step);
+    let mut leaves: Vec<Realm> = Vec::new();
+    for realm in subtree(&top) {
+        let up = |r: &Realm| host(r, |fs, _| fs.parent.clone()).flatten();
+        let mut above = std::iter::successors(up(&realm), up);
+        if above.any(|r| leaves.contains(&r)) || !attached(&realm) {
+            continue;
+        }
+        let nav = spot(&realm).0;
+        let both = joint(&top, |j| j.target(nav, step).cloned().zip(j.shown(nav).cloned())).flatten();
+        let Some((to, from)) = both else { continue };
+        let place = place_of(&realm);
+        let stop = |always: bool| {
+            let (parent, element) = place.as_ref()?;
+            with_child(parent, *element, |c| {
+                if always || matches!(c.how, How::Step(_)) {
+                    (c.pending, c.ticket) = (None, None);
+                }
+            })
+        };
+        if to.step == from.step {
+            stop(false); // it was on its way elsewhere
+        } else if to.doc == from.doc {
+            stop(true);
+            leave_entry(&realm);
+            joint(&top, |j| j.show(nav, to.step));
+            let old = enter(ctx, realm);
+            in_document(ctx, &to);
+            checkpoint(ctx);
+            leave(ctx, old);
+        } else if let Some((parent, element)) = &place {
+            with_child(parent, *element, |c| {
+                (c.pending, c.how, c.ticket) = (Some(to.load.clone()), How::Step(to.step), None);
+            });
+            leaves.push(realm);
+        }
+    }
+}
+
 /// `location.href = …` / `reload()` and the other embedder requests, made
 /// in the current realm: the top window's go to the embedder (returned); a
 /// frame navigates itself.
-// shortcut: a frame has no session history (`history.back()` and
-// `pushState` entries are dropped) and `focus()` inside it is not passed
-// on; E99-M5 routes focus, add history when a framed page relies on it.
+// shortcut: `focus()` inside a frame is not passed on; E99-M5 routes focus.
 pub(crate) fn navigate(ctx: &Context, request: HostRequest) -> Option<HostRequest> {
     if let HostRequest::Submit(node) = request {
         return submit(ctx, node); // E143-M3
     }
     // E143-M9: a script of another frame of this origin asks, too.
-    use HostRequest::{HistoryGo, Navigate, Reload};
-    if matches!(request, Navigate(..) | Reload | HistoryGo(_))
-        && !may_navigate(&entered(ctx), &place_of(ctx.realm()))
-    {
+    use HostRequest::{Navigate, Reload};
+    let asking = host(ctx.realm(), |fs, _| fs.asking.get()) == Some(true); // E233-M3
+    if matches!(request, Navigate(..) | Reload) && (asking || is_leaving(ctx.realm()) || !may_go(ctx)) {
         return None;
     }
     let Some((parent, element)) = embedder(ctx) else {
         return Some(request);
     };
-    let load = match request {
-        HostRequest::Navigate(url, asker) => Load::Url(url, None, asker.map(Box::new)),
+    let (load, how) = match request {
+        HostRequest::Navigate(url, asker, replace) => {
+            (Load::Url(url, None, asker.map(Box::new)), if replace { How::Replace } else { How::Auto })
+        }
         HostRequest::Reload => {
             let url = host(ctx.realm(), |_, ds| ds.current_url.borrow().clone())?;
-            match url.scheme() {
-                "about" => Load::Attrs,
+            let (step, load) = joint(ctx.realm(), |j| {
+                j.shown(spot(ctx.realm()).0).map(|e| (e.step, e.load.clone()))
+            })
+            .flatten()?;
+            let load = match url.scheme() {
+                "about" => load,
                 _ => Load::Url(url, None, asker(ctx.realm()).map(Box::new)),
-            }
+            };
+            (load, How::Step(step))
         }
         _ => return None,
     };
     with_child(&parent, element, |c| {
-        c.initial = false;
-        c.pending = Some(load);
+        (c.pending, c.how) = (Some(load), how);
         c.ticket = None;
     });
     None
@@ -1949,12 +2414,13 @@ fn submit(ctx: &Context, node: NodeId) -> Option<HostRequest> {
         return Some(HostRequest::Submit(node));
     }
     let own = embedder(ctx).is_none();
-    (!open_in(ctx, &asked.target, url, post) && own).then_some(HostRequest::Submit(node))
+    let replace = !is_done(ctx.realm()); // E233-M1
+    (!open_in(ctx, &asked.target, url, post, replace) && own).then_some(HostRequest::Submit(node))
 }
 
 /// E143-M9: the document of the current realm navigates `target` to `url`, if
-/// it may.
-fn go(ctx: &Context, target: Target, url: Url, post: Option<(String, Vec<u8>)>) {
+/// it may. `replace`: in the place of its entry.
+fn go(ctx: &Context, target: Target, url: Url, post: Option<(String, Vec<u8>)>, replace: bool) {
     if !may_navigate(ctx.realm(), &target) {
         return;
     }
@@ -1962,16 +2428,27 @@ fn go(ctx: &Context, target: Target, url: Url, post: Option<(String, Vec<u8>)>) 
     match target {
         Some((parent, element)) => {
             with_child(&parent, element, |c| {
-                c.initial = false;
                 c.pending = Some(Load::Url(url, post, asker.map(Box::new)));
+                c.how = if replace { How::Replace } else { How::Auto };
                 c.ticket = None;
             });
         }
         None => {
-            let ask = HostRequest::Navigate(url, asker);
+            let ask = HostRequest::Navigate(url, asker, replace);
             host(&top_of(ctx.realm()), |_, ds| ds.requests.borrow_mut().push(ask));
         }
     }
+}
+
+/// E233-M1: whether the window of `realm` goes back or forward to another document, or is
+/// about to: that is not stopped by where a script sends it.
+fn is_leaving(realm: &Realm) -> bool {
+    let goes = place_of(realm).and_then(|(parent, element)| {
+        with_child(&parent, element, |c| (c.pending.is_some(), c.how))
+    });
+    let shown = joint(realm, |j| (j.leaves(spot(realm).0), j.shown(spot(realm).0).map(|e| e.step)));
+    let Some((soon, shown)) = shown else { return false };
+    soon || matches!(goes, Some((true, How::Step(to))) if Some(to) != shown)
 }
 
 /// E143-M3: load `url` in the browsing context `target` names as seen from the
@@ -1983,29 +2460,36 @@ pub(crate) fn open_in(
     target: &str,
     url: Url,
     post: Option<(String, Vec<u8>)>,
+    replace: bool,
 ) -> bool {
-    let found = match target.to_ascii_lowercase().as_str() {
+    let Some(found) = window_named(ctx, target) else { return false };
+    let replace = replace && found == place_of(ctx.realm());
+    go(ctx, found, url, post, replace);
+    true
+}
+
+/// The window `target` names as seen from the current realm.
+fn window_named(ctx: &Context, target: &str) -> Option<Target> {
+    Some(match target.to_ascii_lowercase().as_str() {
         "" | "_self" => embedder(ctx),
         "_parent" => embedder(ctx).and_then(|(parent, _)| place_of(&parent)),
         "_top" => None,
-        "_blank" => return false,
+        "_blank" => return None,
         _ => {
             let named = |parent: Realm| {
                 sync(&parent);
                 let element = host(&parent, |fs, _| {
                     let children = fs.children.borrow();
-                    children.iter().find(|c| c.name == target).map(|c| c.element)
+                    children.iter().find(|c| c.called() == target).map(|c| c.element)
                 })??;
                 Some((parent, element))
             };
             match subtree(&top_of(ctx.realm())).into_iter().find_map(named) {
                 Some(found) => Some(found),
-                None => return false,
+                None => return None,
             }
         }
-    };
-    go(ctx, found, url, post);
-    true
+    })
 }
 
 /// E143-M9: the microtasks at the end of a task of the entered frame: its
@@ -2088,7 +2572,7 @@ pub(crate) fn navigate_to(
     };
     sync(&parent);
     with_child(&parent, *element, |c| {
-        c.initial = false;
+        c.how = How::Auto;
         c.pending = Some(Load::Url(url, post, asker.map(Box::new)));
         c.ticket = None;
     });

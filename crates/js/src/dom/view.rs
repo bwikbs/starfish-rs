@@ -251,7 +251,7 @@ pub(crate) fn settle(ctx: &mut Context, id: u32, lose: bool) -> Option<NodeId> {
     pending
 }
 
-fn hook(ctx: &mut Context, name: &str, args: &[JsValue]) {
+pub(crate) fn hook(ctx: &mut Context, name: &str, args: &[JsValue]) {
     let hooks = with(ctx, |s| s.view.hooks.borrow().clone()).flatten();
     let call = hooks.and_then(|h| h.get(JsString::from(name), ctx).ok());
     if let Some(f) = call.as_ref().and_then(JsValue::as_callable) {
