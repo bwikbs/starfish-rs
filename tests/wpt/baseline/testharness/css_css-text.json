@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 641,
+    "ms": 520,
     "outcome": "pass",
     "subtests": [
       {
@@ -489,7 +489,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 534,
+    "ms": 885,
     "outcome": "pass",
     "subtests": [
       {
@@ -1127,7 +1127,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 336,
+    "ms": 372,
     "outcome": "pass",
     "subtests": [
       {
@@ -1285,7 +1285,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 625,
+    "ms": 757,
     "outcome": "pass",
     "subtests": [
       {
@@ -2013,7 +2013,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 387,
+    "ms": 630,
     "outcome": "pass",
     "subtests": [
       {
@@ -2231,7 +2231,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 834,
+    "ms": 788,
     "outcome": "pass",
     "subtests": [
       {
@@ -3289,7 +3289,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 464,
+    "ms": 453,
     "outcome": "pass",
     "subtests": [
       {
@@ -3607,7 +3607,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 759,
+    "ms": 1332,
     "outcome": "pass",
     "subtests": [
       {
@@ -4875,7 +4875,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 469,
+    "ms": 402,
     "outcome": "pass",
     "subtests": [
       {
@@ -5033,7 +5033,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 531,
+    "ms": 860,
     "outcome": "pass",
     "subtests": [
       {
@@ -5761,7 +5761,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 388,
+    "ms": 376,
     "outcome": "pass",
     "subtests": [
       {
@@ -5789,7 +5789,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 281,
+    "ms": 437,
     "outcome": "pass",
     "subtests": [
       {
@@ -5817,7 +5817,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 284,
     "outcome": "pass",
     "subtests": [
       {
@@ -5845,7 +5845,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 276,
+    "ms": 411,
     "outcome": "pass",
     "subtests": [
       {
@@ -5873,7 +5873,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 326,
+    "ms": 325,
     "outcome": "pass",
     "subtests": [
       {
@@ -5901,7 +5901,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 289,
     "outcome": "pass",
     "subtests": [
       {
@@ -5929,7 +5929,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 341,
+    "ms": 299,
     "outcome": "pass",
     "subtests": [
       {
@@ -5957,7 +5957,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -5985,7 +5985,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 350,
     "outcome": "pass",
     "subtests": [
       {
@@ -6013,7 +6013,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 366,
     "outcome": "pass",
     "subtests": [
       {
@@ -6041,7 +6041,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 286,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -6069,7 +6069,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 447,
     "outcome": "pass",
     "subtests": [
       {
@@ -6097,7 +6097,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 346,
+    "ms": 381,
     "outcome": "pass",
     "subtests": [
       {
@@ -6125,7 +6125,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 473,
     "outcome": "pass",
     "subtests": [
       {
@@ -6153,7 +6153,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 462,
     "outcome": "pass",
     "subtests": [
       {
@@ -6181,7 +6181,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 274,
     "outcome": "pass",
     "subtests": [
       {
@@ -6209,7 +6209,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 325,
     "outcome": "pass",
     "subtests": [
       {
@@ -6237,7 +6237,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 366,
     "outcome": "pass",
     "subtests": [
       {
@@ -6265,7 +6265,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 346,
     "outcome": "pass",
     "subtests": [
       {
@@ -6293,7 +6293,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -6321,7 +6321,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 342,
+    "ms": 320,
     "outcome": "pass",
     "subtests": [
       {
@@ -6349,7 +6349,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 457,
     "outcome": "pass",
     "subtests": [
       {
@@ -6377,7 +6377,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 427,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [
       {
@@ -6405,7 +6405,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 286,
+    "ms": 473,
     "outcome": "pass",
     "subtests": [
       {
@@ -6433,7 +6433,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 483,
     "outcome": "pass",
     "subtests": [
       {
@@ -6461,7 +6461,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 320,
     "outcome": "pass",
     "subtests": [
       {
@@ -6489,7 +6489,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -6517,7 +6517,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 306,
+    "ms": 447,
     "outcome": "pass",
     "subtests": [
       {
@@ -6545,7 +6545,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 326,
+    "ms": 274,
     "outcome": "pass",
     "subtests": [
       {
@@ -6573,7 +6573,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 266,
+    "ms": 294,
     "outcome": "pass",
     "subtests": [
       {
@@ -6601,7 +6601,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -6629,7 +6629,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 276,
+    "ms": 284,
     "outcome": "pass",
     "subtests": [
       {
@@ -6657,7 +6657,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 452,
     "outcome": "pass",
     "subtests": [
       {
@@ -6685,7 +6685,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 330,
+    "ms": 398,
     "outcome": "pass",
     "subtests": [
       {
@@ -6713,7 +6713,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 468,
     "outcome": "pass",
     "subtests": [
       {
@@ -6741,7 +6741,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -6769,7 +6769,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 301,
+    "ms": 331,
     "outcome": "pass",
     "subtests": [
       {
@@ -6797,7 +6797,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 294,
     "outcome": "pass",
     "subtests": [
       {
@@ -6825,7 +6825,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 274,
+    "ms": 466,
     "outcome": "pass",
     "subtests": [
       {
@@ -6853,7 +6853,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [
       {
@@ -6881,7 +6881,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 351,
+    "ms": 479,
     "outcome": "pass",
     "subtests": [
       {
@@ -6909,7 +6909,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 315,
+    "ms": 361,
     "outcome": "pass",
     "subtests": [
       {
@@ -6937,7 +6937,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 411,
     "outcome": "pass",
     "subtests": [
       {
@@ -6965,7 +6965,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 271,
+    "ms": 365,
     "outcome": "pass",
     "subtests": [
       {
@@ -6993,7 +6993,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 301,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -7049,7 +7049,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 301,
+    "ms": 447,
     "outcome": "pass",
     "subtests": [
       {
@@ -7077,7 +7077,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 371,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [
       {
@@ -7105,7 +7105,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [
       {
@@ -7133,7 +7133,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 269,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -7161,7 +7161,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 301,
+    "ms": 462,
     "outcome": "pass",
     "subtests": [
       {
@@ -7189,7 +7189,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 367,
+    "ms": 452,
     "outcome": "pass",
     "subtests": [
       {
@@ -7217,7 +7217,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 331,
     "outcome": "pass",
     "subtests": [
       {
@@ -7245,7 +7245,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 366,
     "outcome": "pass",
     "subtests": [
       {
@@ -7273,7 +7273,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 467,
     "outcome": "pass",
     "subtests": [
       {
@@ -7301,7 +7301,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 276,
+    "ms": 463,
     "outcome": "pass",
     "subtests": [
       {
@@ -7329,7 +7329,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 289,
     "outcome": "pass",
     "subtests": [
       {
@@ -7357,7 +7357,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 296,
+    "ms": 279,
     "outcome": "pass",
     "subtests": [
       {
@@ -7385,7 +7385,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 315,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -7413,7 +7413,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 478,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -7441,7 +7441,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 301,
+    "ms": 473,
     "outcome": "pass",
     "subtests": [
       {
@@ -7469,7 +7469,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 491,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [
       {
@@ -7497,7 +7497,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 483,
+    "ms": 315,
     "outcome": "pass",
     "subtests": [
       {
@@ -7525,7 +7525,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 367,
+    "ms": 437,
     "outcome": "pass",
     "subtests": [
       {
@@ -7553,7 +7553,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 313,
+    "ms": 480,
     "outcome": "pass",
     "subtests": [
       {
@@ -7581,7 +7581,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 331,
+    "ms": 474,
     "outcome": "pass",
     "subtests": [
       {
@@ -7609,7 +7609,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 484,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -7637,7 +7637,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 286,
+    "ms": 315,
     "outcome": "pass",
     "subtests": [
       {
@@ -7665,7 +7665,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 362,
+    "ms": 458,
     "outcome": "pass",
     "subtests": [
       {
@@ -7693,7 +7693,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 274,
     "outcome": "pass",
     "subtests": [
       {
@@ -7721,7 +7721,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 472,
+    "ms": 346,
     "outcome": "pass",
     "subtests": [
       {
@@ -7749,7 +7749,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 476,
+    "ms": 357,
     "outcome": "pass",
     "subtests": [
       {
@@ -7777,7 +7777,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 342,
+    "ms": 279,
     "outcome": "pass",
     "subtests": [
       {
@@ -7805,7 +7805,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 352,
+    "ms": 453,
     "outcome": "pass",
     "subtests": [
       {
@@ -7833,7 +7833,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 463,
+    "ms": 274,
     "outcome": "pass",
     "subtests": [
       {
@@ -7861,7 +7861,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 346,
+    "ms": 291,
     "outcome": "pass",
     "subtests": [
       {
@@ -7889,7 +7889,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 452,
     "outcome": "pass",
     "subtests": [
       {
@@ -7917,7 +7917,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 422,
+    "ms": 412,
     "outcome": "pass",
     "subtests": [
       {
@@ -7945,7 +7945,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 286,
+    "ms": 463,
     "outcome": "pass",
     "subtests": [
       {
@@ -7973,7 +7973,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 366,
+    "ms": 289,
     "outcome": "pass",
     "subtests": [
       {
@@ -8001,7 +8001,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 391,
+    "ms": 326,
     "outcome": "pass",
     "subtests": [
       {
@@ -8029,7 +8029,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 458,
+    "ms": 279,
     "outcome": "pass",
     "subtests": [
       {
@@ -8057,7 +8057,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 297,
+    "ms": 432,
     "outcome": "pass",
     "subtests": [
       {
@@ -8085,7 +8085,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 284,
     "outcome": "pass",
     "subtests": [
       {
@@ -8113,7 +8113,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 457,
+    "ms": 387,
     "outcome": "pass",
     "subtests": [
       {
@@ -8141,7 +8141,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 432,
     "outcome": "pass",
     "subtests": [
       {
@@ -8169,7 +8169,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 306,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [
       {
@@ -8197,7 +8197,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 281,
+    "ms": 426,
     "outcome": "pass",
     "subtests": [
       {
@@ -8225,7 +8225,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 326,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -8253,7 +8253,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 438,
+    "ms": 482,
     "outcome": "pass",
     "subtests": [
       {
@@ -8281,7 +8281,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 284,
     "outcome": "pass",
     "subtests": [
       {
@@ -8309,7 +8309,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 484,
     "outcome": "pass",
     "subtests": [
       {
@@ -8337,7 +8337,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 356,
+    "ms": 294,
     "outcome": "pass",
     "subtests": [
       {
@@ -8365,7 +8365,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 326,
+    "ms": 436,
     "outcome": "pass",
     "subtests": [
       {
@@ -8393,7 +8393,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 474,
+    "ms": 318,
     "outcome": "pass",
     "subtests": [
       {
@@ -8421,7 +8421,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 352,
+    "ms": 344,
     "outcome": "pass",
     "subtests": [
       {
@@ -8449,7 +8449,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 412,
+    "ms": 394,
     "outcome": "pass",
     "subtests": [
       {
@@ -8477,7 +8477,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 362,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [
       {
@@ -8505,7 +8505,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 472,
     "outcome": "pass",
     "subtests": [
       {
@@ -8533,7 +8533,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 284,
     "outcome": "pass",
     "subtests": [
       {
@@ -8561,7 +8561,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 450,
     "outcome": "pass",
     "subtests": [
       {
@@ -8589,7 +8589,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 320,
+    "ms": 457,
     "outcome": "pass",
     "subtests": [
       {
@@ -8617,7 +8617,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 422,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -8645,7 +8645,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 401,
     "outcome": "pass",
     "subtests": [
       {
@@ -8673,7 +8673,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 279,
     "outcome": "pass",
     "subtests": [
       {
@@ -8701,7 +8701,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 269,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -8729,7 +8729,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -8757,7 +8757,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -8785,7 +8785,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 325,
     "outcome": "pass",
     "subtests": [
       {
@@ -8813,7 +8813,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 477,
     "outcome": "pass",
     "subtests": [
       {
@@ -8841,7 +8841,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 341,
+    "ms": 315,
     "outcome": "pass",
     "subtests": [
       {
@@ -8869,7 +8869,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 470,
     "outcome": "pass",
     "subtests": [
       {
@@ -8897,7 +8897,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 407,
+    "ms": 794,
     "outcome": "pass",
     "subtests": [
       {
@@ -9160,7 +9160,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 428,
+    "ms": 422,
     "outcome": "pass",
     "subtests": [
       {
@@ -9423,7 +9423,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 397,
+    "ms": 553,
     "outcome": "pass",
     "subtests": [
       {
@@ -9686,7 +9686,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 276,
+    "ms": 326,
     "outcome": "pass",
     "subtests": [
       {
@@ -9744,7 +9744,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 326,
+    "ms": 468,
     "outcome": "pass",
     "subtests": [
       {
@@ -9802,7 +9802,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 371,
+    "ms": 447,
     "outcome": "pass",
     "subtests": [
       {
@@ -9860,7 +9860,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 321,
+    "ms": 328,
     "outcome": "pass",
     "subtests": [
       {
@@ -9878,7 +9878,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 299,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -9896,7 +9896,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 412,
     "outcome": "pass",
     "subtests": [
       {
@@ -9914,7 +9914,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 381,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [
       {
@@ -9947,7 +9947,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 489,
     "outcome": "pass",
     "subtests": [
       {
@@ -9980,7 +9980,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 291,
+    "ms": 478,
     "outcome": "pass",
     "subtests": [
       {
@@ -10013,7 +10013,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 294,
     "outcome": "pass",
     "subtests": [
       {
@@ -10051,7 +10051,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 327,
+    "ms": 488,
     "outcome": "pass",
     "subtests": [
       {
@@ -10089,7 +10089,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 433,
+    "ms": 402,
     "outcome": "pass",
     "subtests": [
       {
@@ -10127,7 +10127,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 490,
     "outcome": "pass",
     "subtests": [
       {
@@ -10185,7 +10185,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 376,
+    "ms": 336,
     "outcome": "pass",
     "subtests": [
       {
@@ -10243,7 +10243,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 296,
+    "ms": 381,
     "outcome": "pass",
     "subtests": [
       {
@@ -10301,7 +10301,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 296,
+    "ms": 325,
     "outcome": "pass",
     "subtests": [
       {
@@ -10349,7 +10349,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 439,
+    "ms": 555,
     "outcome": "pass",
     "subtests": [
       {
@@ -10612,7 +10612,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 438,
+    "ms": 442,
     "outcome": "pass",
     "subtests": [
       {
@@ -10875,7 +10875,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 413,
+    "ms": 646,
     "outcome": "pass",
     "subtests": [
       {
@@ -11138,7 +11138,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 331,
+    "ms": 367,
     "outcome": "pass",
     "subtests": [
       {
@@ -11196,7 +11196,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 306,
+    "ms": 519,
     "outcome": "pass",
     "subtests": [
       {
@@ -11254,7 +11254,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 281,
+    "ms": 513,
     "outcome": "pass",
     "subtests": [
       {
@@ -11312,7 +11312,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 331,
+    "ms": 508,
     "outcome": "pass",
     "subtests": [
       {
@@ -11330,7 +11330,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 303,
     "outcome": "pass",
     "subtests": [
       {
@@ -11348,7 +11348,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 281,
+    "ms": 351,
     "outcome": "pass",
     "subtests": [
       {
@@ -11366,7 +11366,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 366,
     "outcome": "pass",
     "subtests": [
       {
@@ -11399,7 +11399,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 346,
+    "ms": 386,
     "outcome": "pass",
     "subtests": [
       {
@@ -11432,7 +11432,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 397,
     "outcome": "pass",
     "subtests": [
       {
@@ -11465,7 +11465,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 413,
     "outcome": "pass",
     "subtests": [
       {
@@ -11503,7 +11503,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 372,
+    "ms": 335,
     "outcome": "pass",
     "subtests": [
       {
@@ -11541,7 +11541,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 493,
     "outcome": "pass",
     "subtests": [
       {
@@ -11579,7 +11579,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 516,
     "outcome": "pass",
     "subtests": [
       {
@@ -11637,7 +11637,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 367,
+    "ms": 397,
     "outcome": "pass",
     "subtests": [
       {
@@ -11695,7 +11695,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 315,
+    "ms": 304,
     "outcome": "pass",
     "subtests": [
       {
@@ -11753,7 +11753,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 509,
     "outcome": "pass",
     "subtests": [
       {
@@ -11801,7 +11801,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 377,
+    "ms": 472,
     "outcome": "pass",
     "subtests": [
       {
@@ -11849,7 +11849,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 346,
+    "ms": 325,
     "outcome": "pass",
     "subtests": [
       {
@@ -11897,7 +11897,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 407,
+    "ms": 579,
     "outcome": "pass",
     "subtests": [
       {
@@ -12160,7 +12160,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 392,
+    "ms": 485,
     "outcome": "pass",
     "subtests": [
       {
@@ -12423,7 +12423,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 397,
+    "ms": 807,
     "outcome": "pass",
     "subtests": [
       {
@@ -12686,7 +12686,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 330,
     "outcome": "pass",
     "subtests": [
       {
@@ -12744,7 +12744,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 397,
     "outcome": "pass",
     "subtests": [
       {
@@ -12802,7 +12802,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 526,
     "outcome": "pass",
     "subtests": [
       {
@@ -12860,7 +12860,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 357,
+    "ms": 478,
     "outcome": "pass",
     "subtests": [
       {
@@ -12896,7 +12896,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 406,
     "outcome": "pass",
     "subtests": [
       {
@@ -12914,7 +12914,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 335,
     "outcome": "pass",
     "subtests": [
       {
@@ -12947,7 +12947,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 504,
     "outcome": "pass",
     "subtests": [
       {
@@ -12980,7 +12980,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 366,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [
       {
@@ -13013,7 +13013,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 315,
+    "ms": 347,
     "outcome": "pass",
     "subtests": [
       {
@@ -13051,7 +13051,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 291,
+    "ms": 335,
     "outcome": "pass",
     "subtests": [
       {
@@ -13089,7 +13089,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 392,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [
       {
@@ -13127,7 +13127,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 432,
     "outcome": "pass",
     "subtests": [
       {
@@ -13185,7 +13185,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 493,
     "outcome": "pass",
     "subtests": [
       {
@@ -13243,7 +13243,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 341,
+    "ms": 325,
     "outcome": "pass",
     "subtests": [
       {
@@ -13301,7 +13301,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 474,
     "outcome": "pass",
     "subtests": [
       {
@@ -13349,7 +13349,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 346,
     "outcome": "pass",
     "subtests": [
       {
@@ -13397,7 +13397,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 372,
+    "ms": 315,
     "outcome": "pass",
     "subtests": [
       {
@@ -13445,7 +13445,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 433,
+    "ms": 732,
     "outcome": "pass",
     "subtests": [
       {
@@ -13708,7 +13708,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 403,
+    "ms": 632,
     "outcome": "pass",
     "subtests": [
       {
@@ -13971,7 +13971,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 428,
+    "ms": 457,
     "outcome": "pass",
     "subtests": [
       {
@@ -14234,7 +14234,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 397,
+    "ms": 325,
     "outcome": "pass",
     "subtests": [
       {
@@ -14292,7 +14292,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 356,
+    "ms": 439,
     "outcome": "pass",
     "subtests": [
       {
@@ -14350,7 +14350,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 341,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [
       {
@@ -14408,7 +14408,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 296,
+    "ms": 320,
     "outcome": "pass",
     "subtests": [
       {
@@ -14426,7 +14426,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 291,
+    "ms": 314,
     "outcome": "pass",
     "subtests": [
       {
@@ -14444,7 +14444,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 495,
     "outcome": "pass",
     "subtests": [
       {
@@ -14462,7 +14462,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 298,
     "outcome": "pass",
     "subtests": [
       {
@@ -14495,7 +14495,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 367,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [
       {
@@ -14561,7 +14561,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 462,
     "outcome": "pass",
     "subtests": [
       {
@@ -14599,7 +14599,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 347,
+    "ms": 463,
     "outcome": "pass",
     "subtests": [
       {
@@ -14637,7 +14637,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 301,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -14675,7 +14675,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 346,
+    "ms": 366,
     "outcome": "pass",
     "subtests": [
       {
@@ -14733,7 +14733,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 381,
     "outcome": "pass",
     "subtests": [
       {
@@ -14791,7 +14791,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -14849,7 +14849,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 312,
     "outcome": "pass",
     "subtests": [
       {
@@ -14897,7 +14897,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 427,
+    "ms": 462,
     "outcome": "pass",
     "subtests": [
       {
@@ -14915,7 +14915,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 276,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -14928,7 +14928,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 366,
+    "ms": 346,
     "outcome": "pass",
     "subtests": [
       {
@@ -14941,7 +14941,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 315,
     "outcome": "pass",
     "subtests": [
       {
@@ -14969,7 +14969,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 447,
     "outcome": "pass",
     "subtests": [
       {
@@ -14997,7 +14997,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -15038,7 +15038,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 301,
+    "ms": 483,
     "outcome": "pass",
     "subtests": [
       {
@@ -15056,7 +15056,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 320,
     "outcome": "pass",
     "subtests": [
       {
@@ -15069,7 +15069,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 355,
     "outcome": "pass",
     "subtests": [
       {
@@ -15082,7 +15082,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 478,
     "outcome": "pass",
     "subtests": [
       {
@@ -15100,7 +15100,70 @@
   },
   {
     "kind": "testharness",
-    "ms": 321,
+    "ms": 295,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['hanging-punctuation'] = \"none first\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['hanging-punctuation'] = \"last none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['hanging-punctuation'] = \"first first\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['hanging-punctuation'] = \"force-end allow-end\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['hanging-punctuation'] = \"allow-end last force-end\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['hanging-punctuation'] = \"first allow-end last allow-end\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['hanging-punctuation'] = \"last force-end last\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['hanging-punctuation'] = \"nonsense\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['hanging-punctuation'] = \"last last\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['hanging-punctuation'] = \"20px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['hanging-punctuation'] = \"first allow-end force-end last\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/parsing/hanging-punctuation-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 299,
     "outcome": "pass",
     "subtests": [
       {
@@ -15198,7 +15261,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 447,
+    "ms": 377,
     "outcome": "pass",
     "subtests": [
       {
@@ -15231,7 +15294,83 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 296,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['hyphenate-character'] = \"normal\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['hyphenate-character'] = \"manual\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['hyphenate-character'] = \"none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['hyphenate-character'] = \"auto auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['hyphenate-character'] = \"\\\"-\\\" \\\"=\\\"\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['hyphenate-character'] = \"1400\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['hyphenate-character'] = \"U+1400\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/parsing/hyphenate-character-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 420,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['hyphenate-character'] = \"auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['hyphenate-character'] = \"\\\"=\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['hyphenate-character'] = \"\\\"/-/\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['hyphenate-character'] = \"\\\"\\\\1400\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['hyphenate-character'] = \"\\\"\\\"\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/parsing/hyphenate-character-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 335,
     "outcome": "pass",
     "subtests": [
       {
@@ -15279,7 +15418,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 326,
+    "ms": 478,
     "outcome": "pass",
     "subtests": [
       {
@@ -15302,7 +15441,30 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 294,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['hyphens'] = \"normal\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['hyphens'] = \"none manual\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['hyphens'] = \"auto auto\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/parsing/hyphens-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 438,
     "outcome": "pass",
     "subtests": [
       {
@@ -15325,7 +15487,60 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 295,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property letter-spacing value 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property letter-spacing value '0px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property letter-spacing value '10px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property letter-spacing value '-20px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property letter-spacing value 'calc(10px - 0.5em)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property letter-spacing value '110%'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property letter-spacing value '-5%'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property letter-spacing value 'calc(10% - 20%)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property letter-spacing value 'calc(10px - (5% + 10%)'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/parsing/letter-spacing-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 315,
     "outcome": "pass",
     "subtests": [
       {
@@ -15348,7 +15563,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 361,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -15376,7 +15591,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -15429,7 +15644,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 462,
     "outcome": "pass",
     "subtests": [
       {
@@ -15462,7 +15677,40 @@
   },
   {
     "kind": "testharness",
-    "ms": 269,
+    "ms": 291,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['line-break'] = \"none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-break'] = \"auto loose\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-break'] = \"strict normal\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-break'] = \"anywhere anywhere\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-break'] = \"after-white-space\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/parsing/line-break-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 284,
     "outcome": "pass",
     "subtests": [
       {
@@ -15495,7 +15743,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 376,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -15518,7 +15766,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 392,
     "outcome": "pass",
     "subtests": [
       {
@@ -15541,7 +15789,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -15564,7 +15812,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 381,
     "outcome": "pass",
     "subtests": [
       {
@@ -15622,7 +15870,35 @@
   },
   {
     "kind": "testharness",
-    "ms": 271,
+    "ms": 289,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['tab-size'] = \"-10px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['tab-size'] = \"-20\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['tab-size'] = \"30%\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['tab-size'] = \"calc(40% + 50px)\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/parsing/tab-size-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 462,
     "outcome": "pass",
     "subtests": [
       {
@@ -15655,7 +15931,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 286,
+    "ms": 457,
     "outcome": "pass",
     "subtests": [
       {
@@ -15688,7 +15964,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 417,
+    "ms": 279,
     "outcome": "pass",
     "subtests": [
       {
@@ -15731,7 +16007,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [
       {
@@ -15812,7 +16088,40 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 417,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['text-align-last'] = \"none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-align-last'] = \"auto start\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-align-last'] = \"end left\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-align-last'] = \"right center\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-align-last'] = \"justify match-parent\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/parsing/text-align-last-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 358,
     "outcome": "pass",
     "subtests": [
       {
@@ -15860,7 +16169,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 274,
     "outcome": "pass",
     "subtests": [
       {
@@ -15908,7 +16217,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -15991,7 +16300,170 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 483,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"normal\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"no-autospace\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"ideograph-alpha\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"ideograph-numeric\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"ideograph-alpha ideograph-numeric\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"punctuation\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"punctuation ideograph-alpha\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"punctuation ideograph-alpha ideograph-numeric\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"ideograph-alpha insert\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"ideograph-numeric insert\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"ideograph-alpha ideograph-numeric insert\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"punctuation insert\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"punctuation ideograph-alpha insert\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"insert ideograph-alpha\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"insert ideograph-numeric\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"insert ideograph-alpha ideograph-numeric\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"insert punctuation\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"insert punctuation ideograph-alpha\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"insert punctuation ideograph-alpha ideograph-numeric\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"ideograph-alpha replace\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"ideograph-numeric replace\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"ideograph-alpha ideograph-numeric replace\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"punctuation replace\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"punctuation ideograph-alpha replace\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"replace ideograph-alpha\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"replace ideograph-numeric\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"replace ideograph-alpha ideograph-numeric\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"replace punctuation\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"replace punctuation ideograph-alpha\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-autospace'] = \"replace punctuation ideograph-alpha ideograph-numeric\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/parsing/text-autospace-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -16029,7 +16501,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 462,
     "outcome": "pass",
     "subtests": [
       {
@@ -16092,7 +16564,70 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 289,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['text-group-align'] = \"none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-group-align'] = \"start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-group-align'] = \"end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-group-align'] = \"left\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-group-align'] = \"right\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-group-align'] = \"center\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-group-align'] = \"initial\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-group-align'] = \"inherit\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-group-align'] = \"unset\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-group-align'] = \"revert\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-group-align'] = \"revert-layer\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/parsing/text-group-align-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -16150,7 +16685,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 346,
     "outcome": "pass",
     "subtests": [
       {
@@ -16193,7 +16728,149 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['text-indent'] = \"10px\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-indent'] = \"20%\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-indent'] = \"calc(2em + 3ex)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-indent'] = \"calc(50% + 60px)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-indent'] = \"-30px\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-indent'] = \"-40%\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-indent'] = \"10px hanging\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-indent'] = \"20% each-line\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-indent'] = \"calc(2em + 3ex) hanging each-line\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-indent'] = \"hanging calc(50% + 60px)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-indent'] = \"each-line 10px\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-indent'] = \"hanging 20% each-line\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-indent'] = \"each-line hanging calc(2em + 3ex)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-indent'] = \"calc(50% + 60px) each-line hanging\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/parsing/text-indent-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 310,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property text-justify value 'distribute'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/parsing/text-justify-computed-legacy.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 337,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property text-justify value 'auto'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-justify value 'none'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-justify value 'inter-word'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-justify value 'inter-character'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/parsing/text-justify-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 453,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['text-justify'] = \"normal\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-justify'] = \"auto none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-justify'] = \"inter-character inter-word\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/parsing/text-justify-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -16221,7 +16898,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 392,
+    "ms": 371,
     "outcome": "pass",
     "subtests": [
       {
@@ -16284,7 +16961,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 271,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -16327,7 +17004,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 286,
+    "ms": 468,
     "outcome": "pass",
     "subtests": [
       {
@@ -16380,7 +17057,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 412,
     "outcome": "pass",
     "subtests": [
       {
@@ -16423,7 +17100,148 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 294,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['text-spacing'] = \"normal\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-spacing'] = \"none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-spacing'] = \"auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-spacing'] = \"no-autospace\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-spacing'] = \"trim-start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-spacing'] = \"space-all\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-spacing'] = \"normal normal\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-spacing'] = \"normal trim-start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-spacing'] = \"no-autospace normal\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-spacing'] = \"no-autospace space-all\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-spacing'] = \"no-autospace trim-start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-spacing'] = \"trim-start normal \" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-spacing'] = \"normal no-autospace\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-spacing'] = \"space-all no-autospace\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-spacing'] = \"trim-start no-autospace\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/parsing/text-spacing-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 437,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property text-transform value 'none'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-transform value 'capitalize'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-transform value 'uppercase'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-transform value 'lowercase'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-transform value 'full-width'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-transform value 'full-size-kana'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-transform value 'math-auto'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-transform value 'capitalize full-width'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-transform value 'full-width full-size-kana'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-transform value 'uppercase full-width full-size-kana'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/parsing/text-transform-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 301,
     "outcome": "pass",
     "subtests": [
       {
@@ -16526,7 +17344,110 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 300,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['text-transform'] = \"none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-transform'] = \"capitalize\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-transform'] = \"uppercase\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-transform'] = \"lowercase\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-transform'] = \"full-width\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-transform'] = \"full-size-kana\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-transform'] = \"math-auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-transform'] = \"capitalize full-width\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-transform'] = \"uppercase full-size-kana\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-transform'] = \"full-width full-size-kana\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-transform'] = \"full-width lowercase\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-transform'] = \"full-size-kana capitalize\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-transform'] = \"full-size-kana full-width\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-transform'] = \"capitalize full-width full-size-kana\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-transform'] = \"full-width full-size-kana uppercase\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-transform'] = \"full-size-kana lowercase full-width\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-transform'] = \"lowercase full-size-kana full-width\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-transform'] = \"full-width uppercase full-size-kana\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-transform'] = \"full-size-kana full-width capitalize\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/parsing/text-transform-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 443,
     "outcome": "fail",
     "subtests": [
       {
@@ -16619,7 +17540,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 276,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -16667,7 +17588,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 281,
     "outcome": "pass",
     "subtests": [
       {
@@ -16685,7 +17606,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 401,
     "outcome": "pass",
     "subtests": [
       {
@@ -16783,7 +17704,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 315,
     "outcome": "pass",
     "subtests": [
       {
@@ -16826,7 +17747,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 362,
+    "ms": 325,
     "outcome": "fail",
     "subtests": [
       {
@@ -16904,7 +17825,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 330,
+    "ms": 417,
     "outcome": "fail",
     "subtests": [
       {
@@ -16927,7 +17848,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 398,
+    "ms": 386,
     "outcome": "pass",
     "subtests": [
       {
@@ -17043,7 +17964,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -17161,7 +18082,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 335,
     "outcome": "pass",
     "subtests": [
       {
@@ -17227,7 +18148,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 288,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -17280,7 +18201,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 271,
+    "ms": 433,
     "outcome": "pass",
     "subtests": [
       {
@@ -17318,7 +18239,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 429,
     "outcome": "pass",
     "subtests": [
       {
@@ -17356,7 +18277,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 453,
     "outcome": "fail",
     "subtests": [
       {
@@ -17394,7 +18315,240 @@
   },
   {
     "kind": "testharness",
-    "ms": 315,
+    "ms": 306,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['white-space'] = \"collapse\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property white-space value 'collapse'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['white-space'] = \"wrap\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property white-space value 'wrap'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['white-space'] = \"collapse wrap\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property white-space value 'collapse wrap'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['white-space'] = \"wrap collapse\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property white-space value 'wrap collapse'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['white-space'] = \"preserve nowrap\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property white-space value 'preserve nowrap'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['white-space'] = \"nowrap preserve\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property white-space value 'nowrap preserve'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['white-space'] = \"nowrap\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property white-space value 'nowrap'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['white-space'] = \"collapse nowrap\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property white-space value 'collapse nowrap'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['white-space'] = \"nowrap collapse\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property white-space value 'nowrap collapse'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['white-space'] = \"preserve\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property white-space value 'preserve'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['white-space'] = \"preserve wrap\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property white-space value 'preserve wrap'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['white-space'] = \"wrap preserve\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property white-space value 'wrap preserve'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['white-space'] = \"break-spaces\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property white-space value 'break-spaces'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['white-space'] = \"break-spaces wrap\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property white-space value 'break-spaces wrap'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['white-space'] = \"wrap break-spaces\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property white-space value 'wrap break-spaces'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['white-space'] = \"preserve-breaks\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property white-space value 'preserve-breaks'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['white-space'] = \"preserve-breaks wrap\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property white-space value 'preserve-breaks wrap'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['white-space'] = \"wrap preserve-breaks\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property white-space value 'wrap preserve-breaks'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['white-space'] = \"preserve-breaks nowrap\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property white-space value 'preserve-breaks nowrap'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['white-space'] = \"nowrap preserve-breaks\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property white-space value 'nowrap preserve-breaks'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['white-space'] = \"balance\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['white-space'] = \"collapse balance\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['white-space'] = \"balance collapse\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['white-space'] = \"preserve balance\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['white-space'] = \"balance preserve\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/parsing/white-space-shorthand.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -17432,7 +18586,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 341,
     "outcome": "pass",
     "subtests": [
       {
@@ -17480,7 +18634,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 345,
     "outcome": "pass",
     "subtests": [
       {
@@ -17518,7 +18672,60 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property word-spacing value 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property word-spacing value '0'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property word-spacing value '10px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property word-spacing value '-20px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property word-spacing value 'calc(10px - 0.5em)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property word-spacing value '110%'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property word-spacing value '-5%'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property word-spacing value 'calc(10% - 20%)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property word-spacing value 'calc(10px - (5% + 10%)'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/parsing/word-spacing-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -17541,7 +18748,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 284,
     "outcome": "pass",
     "subtests": [
       {
@@ -17594,7 +18801,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 257,
+    "ms": 432,
     "outcome": "pass",
     "subtests": [
       {
@@ -17617,7 +18824,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 433,
+    "ms": 463,
     "outcome": "pass",
     "subtests": [
       {
@@ -17640,7 +18847,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 366,
+    "ms": 381,
     "outcome": "pass",
     "subtests": [
       {
@@ -17663,7 +18870,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 315,
     "outcome": "pass",
     "subtests": [
       {
@@ -17726,7 +18933,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 286,
+    "ms": 284,
     "outcome": "pass",
     "subtests": [
       {
@@ -17752,7 +18959,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 612,
+    "ms": 763,
     "outcome": "pass",
     "subtests": [
       {
@@ -18600,7 +19807,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 483,
     "outcome": "pass",
     "subtests": [
       {
@@ -18613,7 +19820,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 341,
+    "ms": 417,
     "outcome": "pass",
     "subtests": [
       {
@@ -18626,7 +19833,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 271,
+    "ms": 452,
     "outcome": "pass",
     "subtests": [
       {
@@ -18639,7 +19846,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 398,
+    "ms": 447,
     "outcome": "pass",
     "subtests": [
       {
@@ -18687,7 +19894,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 738,
+    "ms": 920,
     "outcome": "pass",
     "subtests": [
       {
@@ -19745,7 +20952,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 545,
+    "ms": 517,
     "outcome": "pass",
     "subtests": [
       {
@@ -20733,7 +21940,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 326,
+    "ms": 518,
     "outcome": "pass",
     "subtests": [
       {
@@ -21021,7 +22228,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 372,
+    "ms": 676,
     "outcome": "pass",
     "subtests": [
       {
@@ -21729,7 +22936,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 306,
+    "ms": 372,
     "outcome": "pass",
     "subtests": [
       {
@@ -21937,7 +23144,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 387,
+    "ms": 594,
     "outcome": "pass",
     "subtests": [
       {
@@ -22445,7 +23652,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 597,
+    "ms": 447,
     "outcome": "pass",
     "subtests": [
       {
@@ -23433,7 +24640,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 447,
     "outcome": "pass",
     "subtests": [
       {
@@ -23651,7 +24858,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 464,
+    "ms": 409,
     "outcome": "pass",
     "subtests": [
       {
@@ -24359,7 +25566,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 296,
+    "ms": 325,
     "outcome": "pass",
     "subtests": [
       {
@@ -24517,7 +25724,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 351,
+    "ms": 366,
     "outcome": "pass",
     "subtests": [
       {
@@ -25025,7 +26232,924 @@
   },
   {
     "kind": "testharness",
-    "ms": 338,
+    "ms": 458,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'A' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'B' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'C' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'D' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'E' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'F' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'G' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'H' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'I' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'J' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'K' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'L' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'M' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'N' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'O' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'P' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Q' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'R' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'S' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'T' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'U' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'V' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'W' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'X' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Y' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Z' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'a' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'b' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'c' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'd' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'e' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'f' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'g' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'h' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'i' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'j' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'k' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'l' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'm' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'n' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'o' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'p' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'q' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'r' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 's' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 't' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'u' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'v' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'w' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'x' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'y' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'z' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'ı' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'ȷ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Α' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Β' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Γ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Δ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Ε' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Ζ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Η' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Θ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Ι' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Κ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Λ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Μ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Ν' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Ξ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Ο' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Π' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Ρ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Σ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Τ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Υ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Φ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Χ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Ψ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'Ω' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'α' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'β' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'γ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'δ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'ε' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'ζ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'η' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'θ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'ι' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'κ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'λ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'μ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'ν' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'ξ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'ο' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'π' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'ρ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'ς' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'σ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'τ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'υ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'φ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'χ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'ψ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'ω' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'ϑ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'ϕ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'ϖ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'ϰ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'ϱ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'ϴ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto 'ϵ' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto '∂' returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for math-auto '∇' returns the transformed character.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/text-transform/math/text-transform-math-auto-003.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 463,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "text-transform: capitalize test for 'hello world'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "text-transform: capitalize test for 'foo-bar'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "text-transform: capitalize test for \"john's apple\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "text-transform: capitalize test for nested elements",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "text-transform: capitalize test for underscore",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "text-transform: capitalize test for not starting at word boundary",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/text-transform/text-transform-capitalize-036.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 311,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ぁ' (U+3041) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ぃ' (U+3043) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ぅ' (U+3045) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ぇ' (U+3047) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ぉ' (U+3049) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'っ' (U+3063) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ゃ' (U+3083) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ゅ' (U+3085) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ょ' (U+3087) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ゎ' (U+308E) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ゕ' (U+3095) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ゖ' (U+3096) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ァ' (U+30A1) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ィ' (U+30A3) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ゥ' (U+30A5) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ェ' (U+30A7) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ォ' (U+30A9) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ッ' (U+30C3) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ャ' (U+30E3) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ュ' (U+30E5) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ョ' (U+30E7) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ヮ' (U+30EE) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ヵ' (U+30F5) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ヶ' (U+30F6) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ㇰ' (U+31F0) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ㇱ' (U+31F1) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ㇲ' (U+31F2) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ㇳ' (U+31F3) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ㇴ' (U+31F4) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ㇵ' (U+31F5) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ㇶ' (U+31F6) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ㇷ' (U+31F7) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ㇸ' (U+31F8) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ㇹ' (U+31F9) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ㇺ' (U+31FA) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ㇻ' (U+31FB) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ㇼ' (U+31FC) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ㇽ' (U+31FD) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ㇾ' (U+31FE) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ㇿ' (U+31FF) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ｧ' (U+FF67) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ｨ' (U+FF68) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ｩ' (U+FF69) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ｪ' (U+FF6A) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ｫ' (U+FF6B) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ｬ' (U+FF6C) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ｭ' (U+FF6D) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ｮ' (U+FF6E) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana 'ｯ' (U+FF6F) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana '𛄲' (U+1B132) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana '𛅐' (U+1B150) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana '𛅑' (U+1B151) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana '𛅒' (U+1B152) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana '𛅕' (U+1B155) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana '𛅤' (U+1B164) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana '𛅥' (U+1B165) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana '𛅦' (U+1B166) returns the transformed character.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.toString() for full-size-kana '𛅧' (U+1B167) returns the transformed character.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/text-transform/text-transform-full-size-kana-009.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 335,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Selection.toString() for 'ß' with text-transform: uppercase",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/text-transform/text-transform-upperlower-107.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 534,
     "outcome": "pass",
     "subtests": [
       {
@@ -25183,7 +27307,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 406,
     "outcome": "pass",
     "subtests": [
       {
@@ -25221,7 +27345,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 332,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -25259,7 +27383,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 325,
     "outcome": "pass",
     "subtests": [
       {
@@ -25297,7 +27421,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 351,
+    "ms": 342,
     "outcome": "pass",
     "subtests": [
       {
@@ -25335,7 +27459,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 269,
+    "ms": 392,
     "outcome": "pass",
     "subtests": [
       {
@@ -25403,7 +27527,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -25441,7 +27565,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 428,
+    "ms": 453,
     "outcome": "pass",
     "subtests": [
       {
@@ -25479,7 +27603,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -25517,7 +27641,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 316,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -25555,7 +27679,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 274,
+    "ms": 341,
     "outcome": "pass",
     "subtests": [
       {
@@ -25593,7 +27717,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 351,
     "outcome": "pass",
     "subtests": [
       {
@@ -25631,7 +27755,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -25669,7 +27793,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 386,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [
       {
@@ -25707,7 +27831,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 289,
+    "ms": 328,
     "outcome": "pass",
     "subtests": [
       {
@@ -25745,7 +27869,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 426,
     "outcome": "pass",
     "subtests": [
       {
@@ -25813,7 +27937,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 320,
     "outcome": "pass",
     "subtests": [
       {
@@ -25881,7 +28005,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 322,
     "outcome": "pass",
     "subtests": [
       {
@@ -25949,7 +28073,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 483,
     "outcome": "pass",
     "subtests": [
       {
@@ -25972,7 +28096,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [
       {
@@ -25995,7 +28119,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 291,
+    "ms": 299,
     "outcome": "pass",
     "subtests": [
       {
@@ -26018,7 +28142,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 417,
     "outcome": "pass",
     "subtests": [
       {
@@ -26066,7 +28190,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -26089,7 +28213,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 331,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [
       {
@@ -26122,7 +28246,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 307,
     "outcome": "pass",
     "subtests": [
       {
@@ -26150,7 +28274,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 371,
     "outcome": "pass",
     "subtests": [
       {
@@ -26198,7 +28322,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 408,
+    "ms": 447,
     "outcome": "pass",
     "subtests": [
       {
@@ -27166,7 +29290,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -27179,7 +29303,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {

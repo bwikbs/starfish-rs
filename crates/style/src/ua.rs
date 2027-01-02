@@ -164,8 +164,8 @@ option, optgroup { display: none }
 
 /* E64-M1: the HTML `dir` attribute is a presentational hint mapping to the CSS
    `direction` property. `<bdo>` additionally forces `unicode-bidi: bidi-override`
-   so its content is laid out in the explicit base direction. These are
-   exact-value selectors, so `dir=auto` (M3) does NOT match. <bdo>/<bdi> are
+   so its content is laid out in the explicit base direction. The
+   direction of `dir=auto` is not from here (M3). <bdo>/<bdi> are
    absent from the inline list above and default to inline display already. */
 [dir=ltr] { direction: ltr; unicode-bidi: isolate }
 [dir=rtl] { direction: rtl; unicode-bidi: isolate }

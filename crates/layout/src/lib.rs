@@ -1681,7 +1681,7 @@ mod tests {
         let wide = "text-align-last:justify;text-justify:";
         assert_eq!(at("abc", &format!("{wide}inter-character"), 50.0), s(&[("a", 0.0), ("b", 20.0), ("c", 40.0)]));
         assert_eq!(at("\u{56FD}\u{56FD}", &format!("{wide}auto"), 50.0), s(&[("\u{56FD}", 0.0), ("\u{56FD}", 40.0)]));
-        assert_eq!(at("a b", &format!("{wide}none"), 50.0), s(&[("a", 10.0), ("b", 30.0)]));
+        assert_eq!(at("a b", &format!("{wide}none"), 50.0), s(&[("a", 0.0), ("b", 20.0)]));
         assert_eq!(at("aaa<br>a", "text-group-align:end", 50.0), s(&[("aaa", 20.0), ("a", 20.0)]));
     }
 

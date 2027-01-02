@@ -186,6 +186,11 @@ impl ComputedStyle {
         self.kept("text-autospace")
     }
 
+    /// `text-combine-upright: all`
+    pub fn text_combined(&self) -> bool {
+        self.kept("text-combine-upright") == Some("all")
+    }
+
     /// `box-decoration-break: clone`
     pub fn cloned_edges(&self) -> bool {
         self.kept("box-decoration-break") == Some("clone")

@@ -18,7 +18,7 @@ enum Kind {
 }
 
 /// `None`: a mark or the like, which is as what it is on.
-fn kind(c: char, chinese: bool) -> Option<Kind> {
+fn kind(c: char, by: Asks) -> Option<Kind> {
     let group = c.general_category_group();
     let ideograph = match c {
         '\u{3041}'..='\u{30FF}' => group != GeneralCategoryGroup::Punctuation && !('\u{3099}'..='\u{309C}').contains(&c),
@@ -31,10 +31,11 @@ fn kind(c: char, chinese: bool) -> Option<Kind> {
         GeneralCategoryGroup::Mark => return None,
         _ if matches!(c.general_category(), GeneralCategory::Format) => return None,
         _ if is_cjk(c) || ('\u{1100}'..='\u{115F}').contains(&c) => Kind::Other,
+        GeneralCategoryGroup::Letter | GeneralCategoryGroup::Number if by.upright => Kind::Other,
         GeneralCategoryGroup::Letter => Kind::Letter,
         _ if c.general_category() == GeneralCategory::DecimalNumber => Kind::Digit,
         // As browsers do.
-        _ if chinese && matches!(c, '!' | '#') => Kind::Letter,
+        _ if by.chinese && matches!(c, '!' | '#') => Kind::Letter,
         _ => Kind::Other,
     })
 }
@@ -47,6 +48,8 @@ struct Asks {
     french: bool,
     replace: bool,
     chinese: bool,
+    /// Letters stand as ideographs do, and get no space.
+    upright: bool,
 }
 
 fn asks(style: &ComputedStyle, r: &BoxStyleRef, doc: &Document) -> Asks {
@@ -54,15 +57,15 @@ fn asks(style: &ComputedStyle, r: &BoxStyleRef, doc: &Document) -> Asks {
     let lang = starfish_style::language(doc, r.node()).split('-').next().unwrap_or("");
     let is = |l: &str| lang.eq_ignore_ascii_case(l);
     let whole = matches!(value, "normal" | "auto");
-    // (Those stand upright as an ideograph does.)
     let vertical = matches!(style.writing_mode, WritingMode::VerticalRl | WritingMode::VerticalLr | WritingMode::Turned);
-    let upright = vertical && style.text_orientation == TextOrientation::Upright;
+    let upright = vertical && (style.text_orientation == TextOrientation::Upright || style.text_combined() && !style.on_its_side());
     Asks {
-        letters: !upright && (whole || value.contains("alpha")),
-        digits: !upright && (whole || value.contains("numeric")),
+        letters: whole || value.contains("alpha"),
+        digits: whole || value.contains("numeric"),
         french: value.contains("punctuation") && is("fr"),
         replace: value.ends_with("replace"),
         chinese: is("zh"),
+        upright,
     }
 }
 
@@ -113,7 +116,7 @@ pub(crate) fn part<'a>(
                     run += 1;
                 }
                 let by = runs[run].1;
-                let first = text.chars().next().and_then(|c| Some((c, kind(c, by.chinese)?)));
+                let first = text.chars().next().and_then(|c| Some((c, kind(c, by)?)));
                 if *spaces_before == 1 && by.replace && before.zip(first).is_some_and(|(a, b)| between(a, b, by) > 0.0) {
                     (*spaces_before, *space_from) = (0, None);
                 }
@@ -122,7 +125,7 @@ pub(crate) fn part<'a>(
                 }
                 let mut cuts = vec![(0, 0.0)];
                 for (i, c) in text.char_indices() {
-                    let Some(k) = kind(c, by.chinese) else { continue };
+                    let Some(k) = kind(c, by) else { continue };
                     let gap = before.map_or(0.0, |a| between(a, (c, k), by));
                     if gap > 0.0 {
                         match i {
@@ -158,18 +161,18 @@ pub(crate) fn part<'a>(
 }
 
 /// E237-M6: `items`, those of a cursive script with the letter that is before and after them,
-/// where no edge with a width nor an isolate's is between (CSS Text 3 §7.3).
+/// unless they are `apart` (CSS Text 3 §7.3).
 // shortcut: each box is shaped on its own: letters in two of them are no ligature.
-pub(crate) fn join(mut items: Vec<CollectedItem>, atomics: &[LayoutBox], isolates: &dyn Fn(&BoxStyleRef) -> bool) -> Vec<CollectedItem> {
+pub(crate) fn join(mut items: Vec<CollectedItem>, atomics: &[LayoutBox], apart: &dyn Fn(&BoxStyleRef, &BoxStyleRef) -> bool) -> Vec<CollectedItem> {
     let mut last: Option<usize> = None;
     for i in 0..items.len() {
         match &items[i] {
             CollectedItem::Word { text, style_ref, spaces_before: 0, .. } if !text.is_ascii() => {
                 if let Some(CollectedItem::Word { text: before, style_ref: r, .. }) = last.map(|l| &items[l]) {
-                    if r == style_ref || !isolates(r) && !isolates(style_ref) {
-                        let whole = format!("{before}{text}");
-                        let form = RunForm::default();
-                        let (a, b) = (form.cut(&whole, 0, before.len()), form.cut(&whole, before.len(), whole.len()));
+                    let whole = format!("{before}{text}");
+                    let form = RunForm::default();
+                    let (a, b) = (form.cut(&whole, 0, before.len()), form.cut(&whole, before.len(), whole.len()));
+                    if (a, b) != (form, form) && (r == style_ref || !apart(r, style_ref)) {
                         for (at, side, c) in [(last, 1, a.beside[1]), (Some(i), 0, b.beside[0])] {
                             if let Some(CollectedItem::Word { form, .. }) = at.map(|at| &mut items[at]) {
                                 form.beside[side] = c;
@@ -180,8 +183,7 @@ pub(crate) fn join(mut items: Vec<CollectedItem>, atomics: &[LayoutBox], isolate
                 last = Some(i);
             }
             CollectedItem::Word { text, .. } => last = Some(i).filter(|_| !text.is_ascii()),
-            CollectedItem::Atomic { atom, width, space_before: None, .. }
-                if atomics[*atom].oof_on_line || is_edge(&atomics[*atom]) && *width == 0.0 => {}
+            CollectedItem::Atomic { atom, space_before: None, .. } if atomics[*atom].oof_on_line || is_edge(&atomics[*atom]) => {}
             _ => last = None,
         }
     }
@@ -288,11 +290,12 @@ mod tests {
     #[test]
     fn spaces_by_the_kinds_of_characters() {
         let all = Asks { letters: true, digits: true, french: true, ..Asks::default() };
-        let of = |a: char, b: char, by| between((a, kind(a, false).unwrap()), (b, kind(b, false).unwrap()), by);
+        let of = |a: char, b: char, by| between((a, kind(a, by).unwrap()), (b, kind(b, by).unwrap()), by);
         assert_eq!([of('国', 'A', all), of('1', 'あ', all), of('א', '国', all)], [0.125; 3]);
         assert_eq!([of('国', '。', all), of('国', 'Ａ', all), of('한', 'A', all), of('a', 'b', all)], [0.0; 4]);
         assert_eq!(of('国', '1', Asks { digits: false, ..all }), 0.0);
+        assert_eq!(of('国', '1', Asks { upright: true, ..all }), 0.0);
         assert!(of('a', '?', all) > 0.0 && of('!', '?', all) == 0.0);
-        assert!(kind('\u{301}', false).is_none());
+        assert!(kind('\u{301}', all).is_none());
     }
 }

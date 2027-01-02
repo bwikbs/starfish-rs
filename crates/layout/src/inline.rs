@@ -1889,29 +1889,32 @@ fn justify_line<'a>(
     let after = line.iter().rposition(tab).map_or(0, |i| i + 1);
     let leads = after == 0 && matches!(line.first(), Some(PlacedItem::Word { x, .. }) if *x > start + 0.01);
     let skips = |i: &PlacedItem| matches!(i, PlacedItem::Atomic { atom, .. } if atomics[*atom].oof_on_line || is_edge(&atomics[*atom]));
-    // Each with whether there is a gap before it.
-    let mut out: Vec<(PlacedItem, bool)> = Vec::with_capacity(line.len());
+    // Each with how many gaps there are before it: several for preserved spaces.
+    let mut out: Vec<(PlacedItem, f32)> = Vec::with_capacity(line.len());
     let mut before: Option<(Option<char>, TextJustify)> = None;
     for (at, item) in line.drain(..).enumerate() {
         if at < after || skips(&item) {
-            out.push((item, false));
+            out.push((item, 0.0));
             continue;
         }
-        let space = match &item {
-            PlacedItem::Word { space_from, .. } | PlacedItem::Atomic { space_from, .. } => *space_from,
+        let (space, n) = match &item {
+            PlacedItem::Word { space_from, spaces_before, .. } => (*space_from, (*spaces_before).max(1)),
+            PlacedItem::Atomic { space_from, .. } => (*space_from, 1),
         };
         let spaced = space.is_some_and(|n| (before.is_some() || leads) && style_of(&BoxStyleRef::Node(n)).text_justify != TextJustify::None);
+        let n = f32::from(n) + f32::from(before.is_some_and(|b| b.1 != TextJustify::None && b.0.is_some_and(is_separator)));
+        let count = |gap: bool| if spaced { n } else { f32::from(gap) };
         let PlacedItem::Word { text, style_ref, x, form, .. } = &item else {
-            let gap = spaced || space.is_none() && before.is_some_and(|b| b.0.is_some() && widens(b.0, None, b.1));
+            let gap = space.is_none() && before.is_some_and(|b| b.0.is_some() && widens(b.0, None, b.1));
             before = Some((None, before.map_or(TextJustify::Auto, |b| b.1)));
-            out.push((item, gap));
+            out.push((item, count(gap)));
             continue;
         };
         let (style, left) = (style_of(style_ref), *x);
         let how = style.text_justify;
-        let mut cuts = vec![(0, spaced || space.is_none() && before.is_some_and(|b| widens(b.0, text.chars().next(), if b.1 == TextJustify::None { b.1 } else { how })))];
+        let mut cuts = vec![(0, count(space.is_none() && before.is_some_and(|b| widens(b.0, text.chars().next(), if b.1 == TextJustify::None { b.1 } else { how }))))];
         let after = text.char_indices().skip(1);
-        cuts.extend(text.chars().zip(after).filter(|(a, (_, b))| widens(Some(*a), Some(*b), how)).map(|(_, (i, _))| (i, true)));
+        cuts.extend(text.chars().zip(after).filter(|(a, (_, b))| widens(Some(*a), Some(*b), how)).map(|(_, (i, _))| (i, 1.0)));
         before = text.chars().next_back().map(|c| (Some(c), how)).or(before);
         let feats = style.run_features(*form);
         let q = font_query(style, &feats);
@@ -1929,11 +1932,12 @@ fn justify_line<'a>(
             out.push((piece, gap));
         }
     }
-    let gaps = out.iter().filter(|i| i.1).count();
-    let extra = slack / gaps.max(1) as f32;
+    let gaps: f32 = out.iter().map(|i| i.1).sum();
+    let each = slack / gaps.max(1.0);
     let mut cum = 0.0f32;
     for (mut item, gap) in out {
-        if gap {
+        if gap > 0.0 {
+            let extra = each * gap;
             cum += extra;
             // (Lines under the text go on over such a gap.)
             let space = matches!(&item, PlacedItem::Word { space_from: Some(_), .. } | PlacedItem::Atomic { space_from: Some(_), .. });
@@ -1945,11 +1949,16 @@ fn justify_line<'a>(
         *x += cum;
         line.push(item);
     }
-    gaps > 0
+    gaps > 0.0
 }
 
 fn lets_wrap(s: &ComputedStyle) -> bool {
     s.white_space.wraps() && s.text_wrap != TextWrap::Nowrap
+}
+
+/// Whether `c` is a word separator, but the space (CSS Text 3 §6.4).
+fn is_separator(c: char) -> bool {
+    matches!(c, '\u{A0}' | '\u{1361}' | '\u{10100}' | '\u{10101}' | '\u{1039F}' | '\u{1091F}')
 }
 
 /// E237-M9: whether justifying widens what is between two characters, or one and an atomic
@@ -1960,8 +1969,6 @@ fn widens(a: Option<char>, b: Option<char>, how: TextJustify) -> bool {
     let ideograph = |c: char| {
         is_cjk(c) && !matches!(c, '\u{3130}'..='\u{318F}' | '\u{3200}'..='\u{321E}' | '\u{3260}'..='\u{327E}' | '\u{AC00}'..='\u{D7A3}' | '\u{FFA0}'..='\u{FFDC}')
     };
-    // Word separators but the space.
-    let parts = |c: char| matches!(c, '\u{A0}' | '\u{1361}' | '\u{10100}' | '\u{10101}' | '\u{1039F}' | '\u{1091F}');
     let joins = |c: char| matches!(c, '\u{590}'..='\u{8FF}' | '\u{1800}'..='\u{18AF}' | '\u{A840}'..='\u{A87F}' | '\u{FB1D}'..='\u{FDFF}' | '\u{FE70}'..='\u{FEFF}' | '\u{10800}'..='\u{10FFF}' | '\u{1E800}'..='\u{1EFFF}');
     let any = |f: &dyn Fn(char) -> bool| a.is_some_and(f) || b.is_some_and(f);
     use unicode_properties::{GeneralCategory, GeneralCategoryGroup, UnicodeGeneralCategory};
@@ -1969,9 +1976,9 @@ fn widens(a: Option<char>, b: Option<char>, how: TextJustify) -> bool {
     match how {
         _ if b.is_some_and(on) || a == Some('\u{200D}') => false,
         TextJustify::None => false,
-        TextJustify::InterWord => a.is_some_and(parts),
-        TextJustify::Auto => a.is_some_and(parts) || any(&ideograph),
-        TextJustify::InterCharacter => (a.is_some() || b.is_some()) && (a.is_some_and(parts) || !any(&joins)),
+        TextJustify::InterWord => a.is_some_and(is_separator),
+        TextJustify::Auto => a.is_some_and(is_separator) || any(&ideograph),
+        TextJustify::InterCharacter => (a.is_some() || b.is_some()) && (a.is_some_and(is_separator) || !any(&joins)),
     }
 }
 
@@ -2124,8 +2131,26 @@ pub(crate) fn layout_inline(
     collect_items(&mut collector, b);
     let items = std::mem::take(&mut collector.out);
     // E237-M5
-    let isolates = |r: &BoxStyleRef| *r != b.style && matches!(lookup_style(r, styled, &container_style).unicode_bidi, UnicodeBidi::Isolate | UnicodeBidi::IsolateOverride | UnicodeBidi::Plaintext);
-    let items = crate::autospace::join(items, &collector.atomics, &isolates);
+    // E237-M6: whether a box that ends or begins between two texts is an isolate, or has an
+    // edge with a width there: the cursive scripts go to the left, so what begins does so with
+    // its right edge.
+    // shortcut: not so Mongolian, whose letters are beside the other edge; for when a page
+    // has such a box in one of its words.
+    let apart = |a: &BoxStyleRef, c: &BoxStyleRef| {
+        let up = |r: &BoxStyleRef| std::iter::successors(Some(r.node()), |&n| doc.composed_parent(n)).take_while(|n| *n != b.style.node()).collect::<Vec<_>>();
+        let (ends, begins) = (up(a), up(c));
+        let both = ends.iter().rev().zip(begins.iter().rev()).take_while(|(a, b)| a == b).count();
+        let parts = |n: &NodeId, right: bool| styled.get(*n).is_some_and(|s| {
+            let (margin, border, padding) = match right {
+                true => (&s.margin_right, s.border_right_width, &s.padding_right),
+                false => (&s.margin_left, s.border_left_width, &s.padding_left),
+            };
+            matches!(s.unicode_bidi, UnicodeBidi::Isolate | UnicodeBidi::IsolateOverride | UnicodeBidi::Plaintext)
+                || border != 0.0 || resolve_or_zero(margin, avail) != 0.0 || resolve_or_zero(padding, avail) != 0.0
+        });
+        ends[..ends.len() - both].iter().any(|n| parts(n, false)) || begins[..begins.len() - both].iter().any(|n| parts(n, true))
+    };
+    let items = crate::autospace::join(items, &collector.atomics, &apart);
     let word_space = |r: &BoxStyleRef| lookup_style(r, styled, &container_style).word_space();
     let items = crate::autospace::separate(items, &collector.atomics, &word_space);
     // E237-M3
@@ -3608,9 +3633,9 @@ pub(crate) fn layout_inline(
         // E211-M5: how much of what ends the line hangs, and how many items that is.
         // (The line that `line-clamp` cuts the rest off after is not the last one.)
         let last = idx + 1 == n_lines && !cut_off || forced_end;
-        // E237-M8: a collapsible U+1680 goes away there, as a space does.
+        // E237-M8: a collapsible U+1680 goes away there, as a space does (not in the base of a ruby).
         let mut line = line;
-        loop {
+        while b.kind != BoxKind::AnonymousBlock || styled.get(b.style.node()).is_none_or(|s| s.ruby.is_none()) {
             let end = line.iter().rposition(|i| !matches!(i, PlacedItem::Atomic { atom, .. } if is_edge(&atomics[*atom]) || atomics[*atom].oof_on_line));
             let ogham = |i: &usize| matches!(&line[*i], PlacedItem::Word { text, style_ref, .. } if !text.is_empty() && text.chars().all(|c| c == '\u{1680}')
                 && lookup_style(style_ref, styled, &container_style).white_space.collapses());
@@ -3690,7 +3715,7 @@ pub(crate) fn layout_inline(
                 wide
             } {
             } else if last_align == TextAlign::Justify {
-                align = TextAlign::Center;
+                align = if container_style.text_justify == TextJustify::None { TextAlign::Start } else { TextAlign::Center };
             }
         }
         // text-align offset uses the line's used width relative to the line band.

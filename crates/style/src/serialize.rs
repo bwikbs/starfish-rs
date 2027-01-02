@@ -1593,6 +1593,7 @@ pub const PROPERTIES: &[(&str, &str)] = &[
     ("hanging-punctuation", "none"),
     ("height", "auto"),
     ("hyphenate-character", "auto"),
+    ("hyphenate-limit-chars", "auto"),
     ("hyphens", "manual"),
     ("image-orientation", "from-image"),
     ("image-rendering", "auto"),
