@@ -40,6 +40,15 @@ impl Class for DomParser {
 fn parse_from_string(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let text = arg_str(args, 0, ctx)?;
     let ty = arg_str(args, 1, ctx)?;
+    document_of(text, ty, false, ctx)
+}
+
+/// E230-M1: `Document.parseHTMLUnsafe(html)`: with declarative shadow roots.
+pub(crate) fn parse_unsafe(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    document_of(arg_str(args, 0, ctx)?, "text/html".into(), true, ctx)
+}
+
+fn document_of(text: String, ty: String, shadows: bool, ctx: &mut Context) -> JsResult<JsValue> {
     let xml = match ty.as_str() {
         "text/xml" | "application/xml" | "application/xhtml+xml" | "image/svg+xml" => true,
         "text/html" => false,
@@ -56,7 +65,7 @@ fn parse_from_string(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> Js
             doc
         })
     } else {
-        starfish_html::parse(&text)
+        starfish_html::parse_in_mode(&text, None, starfish_dom::DocumentMode::Quirks, true, shadows)
     };
     let id = super::document::detached_document(&doc, ctx)?;
     if xml {

@@ -521,7 +521,7 @@
       [child.join(' ')]: ['after', 'before', 'remove', 'replaceWith'],
       'Element CharacterData': ['nextElementSibling', 'previousElementSibling'],
       'Element Text': ['assignedSlot'],
-      'Element ShadowRoot': ['innerHTML'],
+      'Element ShadowRoot': ['innerHTML', 'setHTMLUnsafe'],
       ShadowRoot: ['host', 'mode', 'slotAssignment'], // E108-M5, E112-M1
       DocumentType: ['publicId', 'systemId'],
       Element: ['attachShadow', 'className', 'clientHeight', 'clientWidth', 'closest',

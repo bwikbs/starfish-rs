@@ -94,6 +94,27 @@ pub enum NodeKind {
     DocumentFragment,
 }
 
+/// E230-M1: what a shadow root was made with, besides its mode, `delegatesFocus` and
+/// `slotAssignment`. `declarative`: by the parser, and no script took it over.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ShadowFlags {
+    pub clonable: bool,
+    pub serializable: bool,
+    pub declarative: bool,
+}
+
+/// E230-M1: whether an element of this name can have a shadow root (DOM "valid shadow
+/// host name").
+pub fn is_shadow_host_name(name: &str) -> bool {
+    const RESERVED: [&str; 8] = ["annotation-xml", "color-profile", "font-face", "font-face-src", "font-face-uri",
+        "font-face-format", "font-face-name", "missing-glyph"];
+    matches!(
+        name,
+        "article" | "aside" | "blockquote" | "body" | "div" | "footer" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6"
+            | "header" | "main" | "nav" | "p" | "section" | "span"
+    ) || (name.contains('-') && name.starts_with(|c: char| c.is_ascii_lowercase()) && !RESERVED.contains(&name))
+}
+
 /// E33-M1: a shadow root's encapsulation mode. `Open` exposes the root via
 /// `element.shadowRoot`; `Closed` returns `null` there.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -417,6 +438,14 @@ struct LiveRange {
     object: std::sync::Weak<()>,
 }
 
+/// E230-M4: where a `NodeIterator` is: at a node below `root`, or before it.
+#[derive(Clone, Debug)]
+pub struct NodeWalk {
+    pub root: NodeId,
+    pub node: NodeId,
+    pub before: bool,
+}
+
 /// E101-M3: the selection of a text control (`<input>` / `<textarea>`):
 /// `start <= end`, UTF-16 offsets into its value (what scripts see); equal
 /// offsets are a caret. `backward`: `Some(true)` the caret end is `start`,
@@ -492,6 +521,8 @@ pub struct Document {
     manual_roots: std::collections::HashSet<NodeId>,
     /// E194-M1: the hosts whose shadow root was made with `delegatesFocus`.
     delegating: std::collections::HashSet<NodeId>,
+    /// E230-M1: shadow root → what else it was made with.
+    shadow_flags: std::collections::HashMap<NodeId, ShadowFlags>,
     /// E154-M5: see `shadow_version`.
     shadow_version: u64,
     /// E112-M3: `<template>` → its content, a detached DocumentFragment.
@@ -523,6 +554,8 @@ pub struct Document {
     selection: Option<DocSelection>,
     /// E222-M1: the points of every `Range` a script has, by their numbers.
     ranges: Vec<LiveRange>,
+    /// E230-M4: by the address of its object, which is no other's as long as the entry is there.
+    walks: std::collections::HashMap<usize, (NodeWalk, std::sync::Weak<()>)>,
     next_range: u32,
     /// The custom highlights, the lowest first.
     highlights: Vec<DocHighlight>,
@@ -580,6 +613,16 @@ pub struct Document {
     /// E136-M3: the namespaces of the elements the tree does not tell them of
     /// (see [`Document::namespace`]).
     namespaces: std::collections::HashMap<NodeId, String>,
+    /// E230-M2: see [`Document::shadow_sheet`].
+    shadow_sheets: std::cell::RefCell<std::collections::HashMap<NodeId, std::rc::Rc<[SheetFile]>>>,
+}
+
+/// E230-M2: the text of a style sheet file, whose URLs are absolute, and if another imports
+/// it the place of that one and which of its `@import`s it is.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct SheetFile {
+    pub css: String,
+    pub from: Option<(usize, usize)>,
 }
 
 type SiblingCounts =
@@ -662,6 +705,7 @@ impl Document {
             manual_slots: std::collections::HashMap::new(),
             manual_roots: std::collections::HashSet::new(),
             delegating: Default::default(),
+            shadow_flags: Default::default(),
             shadow_version: 0,
             template_contents: std::collections::HashMap::new(),
             popover_open: std::collections::HashSet::new(),
@@ -675,6 +719,7 @@ impl Document {
             interaction: Interaction::default(),
             selection: None,
             ranges: Vec::new(),
+            walks: Default::default(),
             next_range: 0,
             highlights: Vec::new(),
             design_mode: false, // E101-M4
@@ -699,6 +744,7 @@ impl Document {
             smil_clock: Vec::new(),  // E117-M1
             smil_instances: Vec::new(), // E117-M4
             namespaces: Default::default(),
+            shadow_sheets: Default::default(),
         }
     }
 
@@ -989,6 +1035,7 @@ impl Document {
             manual_slots,
             manual_roots,
             delegating,
+            shadow_flags,
             shadow_version,
             template_contents,
             popover_open,
@@ -1002,6 +1049,7 @@ impl Document {
             interaction,
             selection,
             ranges,
+            walks: _, // the script's document alone has them
             next_range,
             highlights,
             design_mode,
@@ -1026,6 +1074,7 @@ impl Document {
             smil_clock,
             smil_instances,
             namespaces,
+            shadow_sheets: _, // who loads the sheets of this document puts them in
         } = self;
         (*root, *mutation_version) = (src.root, src.mutation_version);
         counted.take();
@@ -1037,6 +1086,7 @@ impl Document {
         set(manual_slots, &src.manual_slots);
         set(manual_roots, &src.manual_roots);
         set(delegating, &src.delegating);
+        set(shadow_flags, &src.shadow_flags);
         *shadow_version = src.shadow_version;
         set(template_contents, &src.template_contents);
         set(popover_open, &src.popover_open);
@@ -1111,6 +1161,39 @@ impl Document {
         }
     }
 
+    /// E230-M4: where the `NodeIterator` of `object` is in the tree of `root`: at the start
+    /// if this document does not know it.
+    pub fn walk(&mut self, root: NodeId, object: &std::sync::Arc<()>) -> &mut NodeWalk {
+        let key = std::sync::Arc::as_ptr(object) as usize;
+        if !self.walks.contains_key(&key) {
+            self.walks.retain(|_, w| w.1.strong_count() > 0);
+        }
+        let new = || (NodeWalk { root, node: root, before: true }, std::sync::Arc::downgrade(object));
+        &mut self.walks.entry(key).or_insert_with(new).0
+    }
+
+    /// DOM "`NodeIterator` pre-remove steps": those at or in `child`, still in `parent`.
+    fn walks_before_remove(&mut self, parent: NodeId, child: NodeId) {
+        let mut walks = std::mem::take(&mut self.walks);
+        for (w, _) in walks.values_mut() {
+            let inside = |n: NodeId| self.tree_up(n).any(|n| n == child);
+            if inside(w.root) || !inside(w.node) {
+                continue;
+            }
+            if w.before {
+                let up = self.tree_up(child).take_while(|&n| n != w.root);
+                if let Some(next) = up.into_iter().find_map(|n| self.next_sibling(n)) {
+                    w.node = next;
+                    continue;
+                }
+                w.before = false;
+            }
+            let last = |n| std::iter::successors(Some(n), |&n| self.last_child(n)).last();
+            w.node = self.prev_sibling(child).and_then(last).unwrap_or(parent);
+        }
+        self.walks = walks;
+    }
+
     /// E223-M1: whether `is` holds for a point of a `Range` or of the selection.
     fn any_point(&self, is: impl Fn(Position) -> bool) -> bool {
         let of = self.selection.iter().flat_map(|s| [s.anchor, s.focus]);
@@ -1174,12 +1257,14 @@ impl Document {
     }
 
     /// The text in each range of each custom highlight, as `selected_ranges`.
-    // shortcut: not in shadow trees; take the order of those too when a page highlights there.
+    // (E230-M3: the shadow trees follow the document, each in one piece.)
     pub fn highlighted_ranges(&self) -> Vec<(&str, Vec<Vec<(NodeId, u32, u32)>>)> {
         if self.highlights.is_empty() {
             return Vec::new();
         }
-        let order = self.tree_order();
+        let mut order = self.tree_order();
+        // What is between two points is in one tree.
+        order.extend(self.shadow_roots.values().flat_map(|&r| self.subtree(r)));
         let index: std::collections::HashMap<NodeId, usize> = order.iter().enumerate().map(|(i, &n)| (n, i)).collect();
         let at = |n| index.get(&n).copied();
         let text = |r: &HighlightRange| {
@@ -1193,6 +1278,9 @@ impl Document {
                     (valid(start) && valid(end)).then_some((start, end))?
                 }
             };
+            if self.tree_up(start.node).last() != self.tree_up(end.node).last() {
+                return None;
+            }
             Some(self.text_between(&order, self.order_key(&at, start)?, self.order_key(&at, end)?))
         };
         self.highlights.iter().map(|h| (&*h.name, h.ranges.iter().filter_map(text).collect())).collect()
@@ -1266,7 +1354,7 @@ impl Document {
 
     /// The part of every text node between two points, as `selected_ranges`.
     pub fn text_in(&self, start: Position, end: Position) -> Vec<(NodeId, u32, u32)> {
-        let order = self.tree_order();
+        let order = self.subtree(self.tree_up(start.node).last().unwrap_or(self.root)); // E230-M3
         let at = |n: NodeId| order.iter().position(|&o| o == n);
         let points = self.order_key(&at, start).zip(self.order_key(&at, end));
         points.map(|(a, b)| self.text_between(&order, a, b)).unwrap_or_default()
@@ -1748,6 +1836,9 @@ impl Document {
             self.popover_open = open;
         }
         self.points_before_remove(parent, id);
+        if !self.walks.is_empty() {
+            self.walks_before_remove(parent, id);
+        }
         self.relist(parent);
         self.note(|_| Some(Change::Detached { parent, node: id, prev, next })); // E109-M2
         match prev {
@@ -2078,6 +2169,44 @@ impl Document {
         sr
     }
 
+    /// E230-M2: the files of the sheet of `n`, a `<link>` in a shadow tree or a `<style>`
+    /// there that is not its text alone: the loader put them in. An importer is before what
+    /// it imports.
+    pub fn shadow_sheet(&self, n: NodeId) -> Option<std::rc::Rc<[SheetFile]>> {
+        self.shadow_sheets.borrow().get(&n).cloned()
+    }
+
+    pub fn set_shadow_sheets(&self, sheets: std::collections::HashMap<NodeId, std::rc::Rc<[SheetFile]>>) {
+        self.shadow_sheets.replace(sheets);
+    }
+
+    /// E230-M1: see [`ShadowFlags`].
+    pub fn shadow_flags(&self, shadow_root: NodeId) -> ShadowFlags {
+        self.shadow_flags.get(&shadow_root).copied().unwrap_or_default()
+    }
+
+    pub fn set_shadow_flags(&mut self, shadow_root: NodeId, flags: ShadowFlags) {
+        self.shadow_flags.insert(shadow_root, flags);
+    }
+
+    /// E230-M1: give `host` a shadow root made as `root` of `src` was (`None`: of this
+    /// document), without its nodes.
+    pub fn attach_shadow_like(&mut self, host: NodeId, src: Option<&Document>, root: NodeId) -> NodeId {
+        let from = src.unwrap_or(self);
+        let mode = from.shadow_mode(root).unwrap_or(ShadowMode::Open);
+        let (flags, manual) = (from.shadow_flags(root), from.is_manual_slot_assignment(root));
+        let delegates = from.parent(root).is_some_and(|h| from.delegates_focus(h));
+        let new = self.attach_shadow(host, mode);
+        self.set_shadow_flags(new, flags);
+        if manual {
+            self.set_manual_slot_assignment(new);
+        }
+        if delegates {
+            self.set_delegates_focus(host);
+        }
+        new
+    }
+
     /// E154-M5: another number when a shadow root, the style sheets of one or what
     /// `slot.assign()` made is another: what no node tells.
     pub fn shadow_version(&self) -> u64 {
@@ -2404,7 +2533,7 @@ impl Document {
     /// `<form>` right in a table empty: what comes after it there is its own.
     pub fn form_owner(&self, control: NodeId) -> Option<NodeId> {
         let is_form = |n: &NodeId| self.tag_name(*n) == Some("form");
-        let up = || std::iter::successors(Some(control), |&n| self.parent(n));
+        let up = || self.tree_up(control);
         if let Some(id) = self.get_attribute(control, "form") {
             let top = up().last()?;
             return self.subtree(top).into_iter().find(|&n| self.get_attribute(n, "id") == Some(id)).filter(is_form);
@@ -2423,11 +2552,16 @@ impl Document {
 
     /// E108-M7: the controls that belong to `form`, in tree order.
     pub fn form_controls(&self, form: NodeId) -> Vec<NodeId> {
-        let top = std::iter::successors(Some(form), |&n| self.parent(n)).last().unwrap_or(form);
+        let top = self.tree_up(form).last().unwrap_or(form);
         let control = |n: &NodeId| matches!(self.tag_name(*n), Some("input" | "select" | "textarea" | "button"));
         let mut all = self.subtree(top);
         all.retain(|n| (control(n) || self.is_form_custom(*n)) && self.form_owner(*n) == Some(form));
         all
+    }
+
+    /// E230-M3: `n` and what it is in, up to the root of its tree, which may be a shadow root.
+    fn tree_up(&self, n: NodeId) -> impl Iterator<Item = NodeId> + '_ {
+        std::iter::successors(Some(n), |&n| self.parent(n).filter(|_| self.shadow_mode(n).is_none()))
     }
 
     /// `top` and what is in it, in tree order.
@@ -2565,18 +2699,45 @@ impl Document {
 
     /// Serialize the CHILDREN of `id` to an HTML string (`innerHTML` read).
     pub fn inner_html(&self, id: NodeId) -> String {
+        self.html_with_shadows(id, &|_| false)
+    }
+
+    /// E230-M1: `inner_html` with the shadow roots that `shown` names (`getHTML()`).
+    pub fn html_with_shadows(&self, id: NodeId, shown: &dyn Fn(NodeId) -> bool) -> String {
         let mut out = String::new();
+        self.serialize_shadow_into(id, 0, shown, &mut out);
         for c in self.serialized_children(id) {
-            self.serialize_html_into(c, 0, &mut out);
+            self.serialize_html_into(c, 0, shown, &mut out);
         }
         out
+    }
+
+    /// The shadow root of `host` as a `<template>`, if `shown` names it.
+    fn serialize_shadow_into(&self, host: NodeId, depth: usize, shown: &dyn Fn(NodeId) -> bool, out: &mut String) {
+        let Some(root) = self.shadow_root(host).filter(|&r| shown(r)) else { return };
+        let flags = self.shadow_flags(root);
+        let closed = self.shadow_mode(root) == Some(ShadowMode::Closed);
+        out.push_str(if closed { "<template shadowrootmode=\"closed\"" } else { "<template shadowrootmode=\"open\"" });
+        for (on, attr) in [
+            (self.delegates_focus(host), " shadowrootdelegatesfocus=\"\""),
+            (flags.serializable, " shadowrootserializable=\"\""),
+            (self.is_manual_slot_assignment(root), " shadowrootslotassignment=\"manual\""),
+            (flags.clonable, " shadowrootclonable=\"\""),
+        ] {
+            out.push_str(if on { attr } else { "" });
+        }
+        out.push('>');
+        for c in self.children(root) {
+            self.serialize_html_into(c, depth + 1, shown, out);
+        }
+        out.push_str("</template>");
     }
 
     /// Serialize `id` ITSELF (open tag → children → close tag) to an HTML string
     /// (`outerHTML` read). A non-element root falls back to its inner content.
     pub fn outer_html(&self, id: NodeId) -> String {
         let mut out = String::new();
-        self.serialize_html_into(id, 0, &mut out);
+        self.serialize_html_into(id, 0, &|_| false, &mut out);
         out
     }
 
@@ -2595,7 +2756,7 @@ impl Document {
     /// Recursive serializer. `depth` bounds recursion so pathologically deep
     /// node nesting truncates the subtree instead of overflowing the stack
     /// (see [`MAX_DOM_DEPTH`]).
-    fn serialize_html_into(&self, id: NodeId, depth: usize, out: &mut String) {
+    fn serialize_html_into(&self, id: NodeId, depth: usize, shown: &dyn Fn(NodeId) -> bool, out: &mut String) {
         if depth > MAX_DOM_DEPTH {
             return;
         }
@@ -2605,8 +2766,9 @@ impl Document {
                 if is_void(&e.name) {
                     return;
                 }
+                self.serialize_shadow_into(id, depth, shown, out);
                 for c in self.serialized_children(id) {
-                    self.serialize_html_into(c, depth + 1, out);
+                    self.serialize_html_into(c, depth + 1, shown, out);
                 }
                 out.push_str("</");
                 out.push_str(&e.name);
@@ -2636,7 +2798,7 @@ impl Document {
             }
             NodeKind::Document => {
                 for c in self.children(id) {
-                    self.serialize_html_into(c, depth + 1, out);
+                    self.serialize_html_into(c, depth + 1, shown, out);
                 }
             }
             // E33-M1: a shadow root is not part of the light tree; serializing
@@ -2647,7 +2809,7 @@ impl Document {
             // via document serialization.
             NodeKind::DocumentFragment => {
                 for c in self.children(id) {
-                    self.serialize_html_into(c, depth + 1, out);
+                    self.serialize_html_into(c, depth + 1, shown, out);
                 }
             }
         }
@@ -2658,13 +2820,19 @@ impl Document {
     /// The new subtree is detached (the caller attaches it).
     pub fn import_subtree(&mut self, src: &Document, src_id: NodeId) -> NodeId {
         self.mutation_version += 1;
-        self.import_subtree_inner(src, src_id, 0)
+        self.import_subtree_inner(src, src_id, 0, true)
+    }
+
+    /// E230-M1: `import_subtree` for a clone: of the shadow roots, those that are clonable.
+    pub fn import_clone(&mut self, src: &Document, src_id: NodeId) -> NodeId {
+        self.mutation_version += 1;
+        self.import_subtree_inner(src, src_id, 0, false)
     }
 
     /// Recursive import. `depth` bounds recursion so a pathologically deep source
     /// subtree is truncated at the cap instead of overflowing the stack
     /// (see [`MAX_DOM_DEPTH`]).
-    fn import_subtree_inner(&mut self, src: &Document, src_id: NodeId, depth: usize) -> NodeId {
+    fn import_subtree_inner(&mut self, src: &Document, src_id: NodeId, depth: usize, moved: bool) -> NodeId {
         let new_id = match src.kind(src_id) {
             NodeKind::Element(e) => {
                 let id = self.create_element_ns(&e.name); // E153-M9: SVG's names have capitals
@@ -2694,14 +2862,21 @@ impl Document {
             return new_id; // truncate deeper copying; node itself is kept
         }
         for child in src.children(src_id) {
-            let new_child = self.import_subtree_inner(src, child, depth + 1);
+            let new_child = self.import_subtree_inner(src, child, depth + 1, moved);
             self.append_child(new_id, new_child);
+        }
+        if let Some(root) = src.shadow_root(src_id).filter(|&r| moved || src.shadow_flags(r).clonable) {
+            let new_root = self.attach_shadow_like(new_id, Some(src), root);
+            for child in src.children(root) {
+                let new_child = self.import_subtree_inner(src, child, depth + 1, moved);
+                self.append_child(new_root, new_child);
+            }
         }
         // E112-M3: a template brings its content.
         if let Some(&c) = src.template_contents.get(&src_id) {
             let content = self.template_content(new_id);
             for child in src.children(c) {
-                let new_child = self.import_subtree_inner(src, child, depth + 1);
+                let new_child = self.import_subtree_inner(src, child, depth + 1, moved);
                 self.append_child(content, new_child);
             }
         }
@@ -2709,8 +2884,25 @@ impl Document {
     }
 
     /// Shallow-copy `id` (tag+attrs, or text/comment data) into a new detached
-    /// node with no children.
+    /// node with no children. E230-M1: with its shadow tree, if that is clonable.
     pub fn clone_node_shallow(&mut self, id: NodeId) -> NodeId {
+        self.clone_with_shadow(id, 0)
+    }
+
+    fn clone_with_shadow(&mut self, id: NodeId, depth: usize) -> NodeId {
+        let new = self.clone_alone(id);
+        let root = self.shadow_root(id).filter(|&r| self.shadow_flags(r).clonable);
+        if let Some(root) = root.filter(|_| depth < MAX_DOM_DEPTH) {
+            let new_root = self.attach_shadow_like(new, None, root);
+            for child in self.children(root) {
+                let nc = self.clone_node_deep_inner(child, depth + 1);
+                self.append_child(new_root, nc);
+            }
+        }
+        new
+    }
+
+    fn clone_alone(&mut self, id: NodeId) -> NodeId {
         self.mutation_version += 1;
         match self.kind(id).clone() {
             NodeKind::Element(e) => {
@@ -2751,7 +2943,7 @@ impl Document {
     /// subtree is truncated at the cap instead of overflowing the stack
     /// (see [`MAX_DOM_DEPTH`]).
     fn clone_node_deep_inner(&mut self, id: NodeId, depth: usize) -> NodeId {
-        let new = self.clone_node_shallow(id);
+        let new = self.clone_with_shadow(id, depth);
         if depth >= MAX_DOM_DEPTH {
             return new; // truncate deeper copying; node itself is kept
         }

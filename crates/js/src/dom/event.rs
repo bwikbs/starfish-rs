@@ -722,7 +722,12 @@ fn run_listeners(
         host.get::<DomState>().and_then(|s| std::mem::replace(&mut *s.event.borrow_mut(), e))
     };
     let handled = listeners.iter().any(|l| l.cb.is_none());
-    let outer = (!listeners.is_empty()).then(|| now(Some(event.clone()), ctx));
+    // E230-M3: not at a node of a shadow tree.
+    let hidden = !listeners.is_empty() && node.is_some_and(|h| {
+        let doc = h.shared.borrow();
+        doc.has_shadow_trees() && (doc.shadow_mode(h.id).is_some() || doc.enclosing_shadow_root(h.id).is_some())
+    });
+    let outer = (!listeners.is_empty()).then(|| now(Some(event.clone()).filter(|_| !hidden), ctx));
     for l in listeners {
         if l.removed.get() || capture.is_some_and(|c| c != l.capture) {
             continue;

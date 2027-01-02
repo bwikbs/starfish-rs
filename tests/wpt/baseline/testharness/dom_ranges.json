@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 356,
     "outcome": "pass",
     "subtests": [
       {
@@ -24,7 +24,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 357,
+    "ms": 412,
     "outcome": "pass",
     "subtests": [
       {
@@ -52,7 +52,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 651,
+    "ms": 1850,
     "outcome": "pass",
     "subtests": [
       {
@@ -995,7 +995,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 712,
+    "ms": 1012,
     "outcome": "pass",
     "subtests": [
       {
@@ -1628,7 +1628,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 529,
+    "ms": 570,
     "outcome": "pass",
     "subtests": [
       {
@@ -1641,7 +1641,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 733,
+    "ms": 1132,
     "outcome": "pass",
     "subtests": [
       {
@@ -2584,7 +2584,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 366,
     "outcome": "pass",
     "subtests": [
       {
@@ -2598,11 +2598,29 @@
         "pass": true
       }
     ],
-    "url": "http://web-platform.test:8000/dom/ranges/Range-in-shadow-after-the-shadow-removed.html"
+    "url": "http://web-platform.test:8000/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=closed"
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 356,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Range in shadow should stay in the shadow after the host is removed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Range in shadow should stay in the shadow after the host parent is removed",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=open"
+  },
+  {
+    "kind": "testharness",
+    "ms": 621,
     "outcome": "pass",
     "subtests": [
       {
@@ -2615,7 +2633,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 350,
     "outcome": "pass",
     "subtests": [
       {
@@ -2628,7 +2646,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 366,
+    "ms": 594,
     "outcome": "pass",
     "subtests": [
       {
@@ -2986,7 +3004,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 766,
+    "ms": 1498,
     "outcome": "pass",
     "subtests": [
       {
@@ -4914,7 +4932,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 3997,
+    "ms": 5141,
     "outcome": "pass",
     "subtests": [
       {
@@ -18962,7 +18980,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1112,
+    "ms": 1311,
     "outcome": "pass",
     "subtests": [
       {
@@ -21790,7 +21808,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 356,
+    "ms": 533,
     "outcome": "pass",
     "subtests": [
       {
@@ -22178,7 +22196,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 614,
+    "ms": 1116,
     "outcome": "pass",
     "subtests": [
       {
@@ -24096,7 +24114,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 467,
+    "ms": 722,
     "outcome": "pass",
     "subtests": [
       {
@@ -24204,7 +24222,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 549,
+    "ms": 523,
     "outcome": "pass",
     "subtests": [
       {
@@ -24512,7 +24530,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1265,
+    "ms": 2238,
     "outcome": "pass",
     "subtests": [
       {
@@ -30250,7 +30268,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 523,
+    "ms": 570,
     "outcome": "pass",
     "subtests": [
       {
@@ -30838,7 +30856,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 5879,
+    "ms": 9389,
     "outcome": "pass",
     "subtests": [
       {
@@ -85446,7 +85464,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 469,
     "outcome": "pass",
     "subtests": [
       {

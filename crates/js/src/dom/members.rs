@@ -1076,7 +1076,7 @@ fn import_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<
     let deep = args.get(1).is_some_and(JsValue::to_boolean);
     if !std::rc::Rc::ptr_eq(&h.shared, &node.shared) {
         let mut doc = h.shared.borrow_mut();
-        let id = doc.import_subtree(&node.shared.borrow(), node.id);
+        let id = doc.import_clone(&node.shared.borrow(), node.id);
         for child in doc.children(id) {
             if !deep {
                 doc.detach(child);
@@ -1119,7 +1119,7 @@ fn adopt_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<J
     let h = NodeHandle::from_this(this)?;
     let document = this.as_object();
     let root = super::node::arg_node(args, 0)?;
-    if !matches!(root.shared.borrow().kind(root.id), NodeKind::Document) {
+    if !matches!(root.shared.borrow().kind(root.id), NodeKind::Document | NodeKind::ShadowRoot(_)) {
         crate::frames::adopt(ctx, args.first())?;
     }
     let node = super::node::arg_node(args, 0)?;
@@ -1130,12 +1130,15 @@ fn adopt_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<J
             "Cannot adopt a document.",
         ));
     }
+    // E230-M1
+    let shadow = node.shared.borrow().shadow_mode(node.id).is_some();
+    if shadow {
+        return Err(dom_err(ctx, "HierarchyRequestError", "Cannot adopt a shadow root."));
+    }
     let parent = {
         let mut doc = node.shared.borrow_mut();
         let p = doc.parent(node.id);
-        if !matches!(doc.kind(node.id), NodeKind::ShadowRoot(_)) {
-            doc.detach(node.id);
-        }
+        doc.detach(node.id);
         p
     };
     if let Some(p) = parent {

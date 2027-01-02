@@ -180,7 +180,7 @@ fn exec_command(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
         let doc = starfish_html::parse(&value);
         starfish_layout::rendered_text(&doc, &starfish_style::style_tree(&doc, &[]), doc.root())
     });
-    let nodes = (html && !plain).then(|| super::node::parse_fragment(&value, &h.shared.borrow(), host));
+    let nodes = (html && !plain).then(|| super::node::parse_fragment(&value, &h.shared.borrow(), host, false));
     let edit = match (&text, &nodes) {
         (Some(text), _) => Some(Edit::InsertText(text)),
         (_, Some((doc, roots))) => Some(Edit::InsertNodes(doc, roots)),

@@ -258,12 +258,6 @@ pub(crate) struct DomState {
     pub child_lists: boa_gc::GcRefCell<live::ChildLists>,
     pub list_maker: boa_gc::GcRefCell<Option<live::Maker>>,
 
-    // --- E52-M2: NodeIterator / TreeWalker registry ---
-    /// All live `NodeIterator`/`TreeWalker`s. Each may hold a traced filter
-    /// `JsObject`, so the registry is GC-traced (NOT ignored) to keep filters
-    /// rooted across the run-to-quiescence loop.
-    pub walkers: boa_gc::GcRefCell<traversal::WalkerRegistry>,
-
     /// E101-M2: the script side of the document's selection.
     pub selection: boa_gc::GcRefCell<selection::SelectionState>,
 
@@ -393,6 +387,7 @@ fn may_hold_sheet(doc: &Document, n: NodeId) -> bool {
         left -= 1;
         let below = std::iter::successors(doc.last_child(n), |&c| doc.prev_sibling(c));
         stack.extend(below.take(left + 1));
+        stack.extend(doc.shadow_root(n)); // E230-M2
     }
     doc.parent(n).is_some_and(sheet)
 }
@@ -668,7 +663,6 @@ pub(crate) fn install(
         named: Default::default(),
         child_lists: Default::default(),
         list_maker: Default::default(), // E146-M8
-        walkers: boa_gc::GcRefCell::new(traversal::WalkerRegistry::default()), // E52-M2
         selection: Default::default(), // E101-M2
         custom_validity: RefCell::new(HashMap::new()), // E58-M3
         event_errors: RefCell::new(Vec::new()),

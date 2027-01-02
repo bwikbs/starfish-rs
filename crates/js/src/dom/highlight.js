@@ -4,7 +4,8 @@
 (function (n) {
   'use strict';
   const g = globalThis;
-  const { Set, Map, AbstractRange, Range, StaticRange, TypeError } = g;
+  const { Set, Map, AbstractRange, Range, StaticRange, ShadowRoot, TypeError } = g;
+  const { getRootNode } = g.Node.prototype;
   const { defineProperty, getOwnPropertyDescriptor, create } = Object;
   const { apply } = Reflect;
   const { filter, push, reverse, sort } = Array.prototype;
@@ -100,16 +101,24 @@
       if (typeof f !== 'function') throw new TypeError('The callback is not a function');
       apply(M.forEach, all, [(h, name) => { apply(f, self, [h, name, this]); }]);
     }
-    // shortcut: not in shadow trees, whose text is not highlighted either (`options.shadowRoots`).
     highlightsFromPoint(x, y, options) {
       if (arguments.length < 2) throw new TypeError('highlightsFromPoint needs 2 arguments');
       [x, y] = [finite(x), finite(y)];
       if (options !== undefined && options !== null && typeof options !== 'object' && typeof options !== 'function') {
         throw new TypeError('The options are not an object');
       }
+      // E230-M3: what is in a shadow tree counts if the caller has its root.
+      const roots = options && options.shadowRoots !== undefined ? [...options.shadowRoots] : [];
+      for (let i = 0; i < roots.length; i++) if (!(roots[i] instanceof ShadowRoot)) throw new TypeError('The value is not a ShadowRoot');
+      const shown = (r) => {
+        const root = apply(getRootNode, r.startContainer, []);
+        if (!(root instanceof ShadowRoot)) return true;
+        for (let i = 0; i < roots.length; i++) if (roots[i] === root) return true;
+        return false;
+      };
       const out = [];
       for (const [, h] of apply(reverse, inOrder(), [])) {
-        const hit = apply(filter, ranges(h), [(r) => n.at(plain(r), x, y)]);
+        const hit = apply(filter, ranges(h), [(r) => shown(r) && n.at(plain(r), x, y)]);
         if (hit.length) apply(push, out, [{ highlight: h, ranges: hit }]);
       }
       return out;

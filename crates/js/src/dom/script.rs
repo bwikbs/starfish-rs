@@ -618,6 +618,9 @@ pub(crate) fn fire(ctx: &mut Context, id: NodeId, ty: &str) {
 /// `document.currentScript`: the script element running now, else null.
 pub(crate) fn current(_this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let id = with(ctx, |s| s.current.get()).flatten();
+    // E230-M3: none for one in a shadow tree.
+    let shared = super::doc_state_shared(ctx)?;
+    let id = id.filter(|&id| shared.borrow().enclosing_shadow_root(id).is_none());
     wrap_opt(id, ctx)
 }
 

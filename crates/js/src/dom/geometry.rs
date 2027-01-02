@@ -583,7 +583,8 @@ pub(crate) fn range_boxes(
     let shown = state.laid_out();
     let root = shown.root.as_ref().expect("laid out");
     let (doc, measurer) = (state.doc.borrow(), state.measurer.borrow());
-    let up = |n| std::iter::successors(Some(n), |&n| doc.parent(n));
+    // (Not past a shadow root, E230-M3.)
+    let up = |n| std::iter::successors(Some(n), |&n| doc.parent(n).filter(|_| doc.shadow_mode(n).is_none()));
     let after = |n| up(n).find_map(|n| doc.next_sibling(n));
     // The nodes from the first in it to the first past it, in tree order.
     let at = |(n, i): (NodeId, u32)| {
@@ -593,7 +594,7 @@ pub(crate) fn range_boxes(
     let is_text = |n| matches!(doc.kind(n), NodeKind::Text(_));
     let first = if is_text(start.0) { Some(start.0) } else { at(start) };
     let past = if is_text(end.0) { after(end.0) } else { at(end) };
-    let around: HashSet<_> = up(start.0).chain(up(end.0)).collect();
+    let mut around: HashSet<_> = up(start.0).chain(up(end.0)).collect();
     let next = |&n: &NodeId| doc.first_child(n).or_else(|| after(n));
     let (mut boxless, mut order, mut elements, mut texts) = (HashSet::new(), Vec::new(), HashSet::new(), HashMap::new());
     for n in std::iter::successors(first, next).take_while(|n| Some(*n) != past) {
@@ -611,6 +612,12 @@ pub(crate) fn range_boxes(
         order.push(n);
     }
     let measurer = &**measurer;
+    // E230-M3: and the elements of shadow trees that they are shown in.
+    if doc.has_shadow_trees() {
+        for &n in order.iter().chain([&start.0]) {
+            around.extend(std::iter::successors(doc.flat_parent(n), |&n| doc.flat_parent(n)));
+        }
+    }
     let contents =
         Contents { doc: &doc, styled: &shown.styled, measurer, elements, around, texts };
     let mut found = contents.rects(root);
@@ -743,7 +750,10 @@ fn hits(
             // E178-M2: the area of an image map is there in place of the image.
             let content = b.dimensions().content;
             let area = doc.area_at(id, (at.0 - content.x, at.1 - content.y));
-            out.push((area.unwrap_or(id), hit.near, b));
+            // E230-M3: text that is shown by a slot is of the host.
+            let slotted = !node && doc.tag_name(id) == Some("slot") && !doc.slot_assigned_nodes(id).is_empty();
+            let host = doc.enclosing_shadow_root(id).filter(|_| slotted).and_then(|r| doc.parent(r));
+            out.push((area.or(host).unwrap_or(id), hit.near, b));
         }
         // E156-M3: the shapes in it, also out of it.
         if let Some(p) = PAINTING.get().filter(|_| b.kind() == BoxKind::Svg && at.0.is_finite() && !doc.is_inert(id)) {
@@ -857,20 +867,46 @@ fn offset_parent(ctx: &mut Context, id: NodeId) -> JsResult<Option<NodeId>> {
             return None;
         }
         let fixed = position(id) == Position::Fixed;
-        let mut up = doc.parent(id);
+        // E230-M3: what it is in is that in the flat tree, but those of a shadow tree that
+        // it is not in are not told.
+        let parent = |n| {
+            let up = doc.flat_parent(n);
+            up.or_else(|| doc.parent(n)).filter(|_| n != doc.root())
+        };
+        let hidden = |n| {
+            let root = doc.enclosing_shadow_root(n);
+            let mut around = std::iter::successors(Some(id), |&n| doc.enclosing_shadow_root(n).and_then(|r| doc.parent(r)));
+            root.is_some() && !around.any(|n| doc.enclosing_shadow_root(n) == root)
+        };
+        let holds_fixed = |n| Some(n) != root_of(&doc) && box_for(root, n).is_some_and(|b| b.holds(styled).1);
+        let held = |n| std::iter::successors(parent(n), |&n| parent(n)).find(|&n| holds_fixed(n));
+        // (Fixed in the window.)
+        let (fixed, holder) = (fixed, fixed.then(|| held(id)).flatten());
+        if fixed && holder.is_none() {
+            return None;
+        }
+        let fixed = holder.is_some_and(|n| !hidden(n));
+        let mut up = parent(id);
         // E207-M4: `<body>` elements have none, where they are.
         if doc.tag_name(id) == Some("body") && !doc.has_own_namespace(id) {
             return None;
         }
         while let Some(n) = up {
+            if hidden(n) {
+                if position(n) == Position::Fixed && held(n).is_none() {
+                    return None;
+                }
+                up = parent(n);
+                continue;
+            }
             let table = matches!(doc.tag_name(n), Some("td" | "th" | "table"));
             let transformed = || box_for(root, n).is_some_and(|b| b.holds(styled).0);
             // What is fixed is in what holds that, if anything does.
             if fixed {
-                if Some(n) != root_of(&doc) && box_for(root, n).is_some_and(|b| b.holds(styled).1) {
+                if holds_fixed(n) {
                     return Some(n);
                 }
-                up = doc.parent(n);
+                up = parent(n);
                 continue;
             }
             if position(n) != Position::Static
@@ -880,7 +916,7 @@ fn offset_parent(ctx: &mut Context, id: NodeId) -> JsResult<Option<NodeId>> {
             {
                 return Some(n);
             }
-            up = doc.parent(n);
+            up = parent(n);
         }
         None
     })

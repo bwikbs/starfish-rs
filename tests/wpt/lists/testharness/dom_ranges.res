@@ -4,7 +4,8 @@ http://web-platform.test:8000/dom/ranges/Range-cloneContents.html
 http://web-platform.test:8000/dom/ranges/Range-deleteContents.html
 http://web-platform.test:8000/dom/ranges/Range-extractContents-dynamic-end.html
 http://web-platform.test:8000/dom/ranges/Range-extractContents.html
-http://web-platform.test:8000/dom/ranges/Range-in-shadow-after-the-shadow-removed.html
+http://web-platform.test:8000/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=closed
+http://web-platform.test:8000/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=open
 http://web-platform.test:8000/dom/ranges/Range-intersectsNode-2.html
 http://web-platform.test:8000/dom/ranges/Range-intersectsNode-shadow.html
 http://web-platform.test:8000/dom/ranges/Range-mutations-appendChild.html

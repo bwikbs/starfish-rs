@@ -5,7 +5,7 @@
 //! scope (see the M1 design note).
 
 use crate::tokenizer::{Token, Tokenizer};
-use starfish_dom::{Attr, Document, DocumentMode, NodeId, ShadowMode};
+use starfish_dom::{is_shadow_host_name, Attr, Document, DocumentMode, NodeId, ShadowFlags, ShadowMode};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Mode {
@@ -891,7 +891,7 @@ const LEAVES_SVG: &[&str] = &[
 /// Parse an HTML document string into a DOM `Document`. Infallible/lenient.
 pub fn parse(html: &str) -> Document {
     let mut doc = TreeBuilder::new().build(html);
-    attach_declarative_shadow_roots(&mut doc);
+    attach_declarative_shadow_roots(&mut doc, false);
     doc.move_template_contents(); // E112-M3
     doc
 }
@@ -900,7 +900,7 @@ pub fn parse(html: &str) -> Document {
 /// elements.
 pub fn parse_without_scripts(html: &str) -> Document {
     let mut doc = TreeBuilder { scripting: false, ..TreeBuilder::new() }.build(html);
-    attach_declarative_shadow_roots(&mut doc);
+    attach_declarative_shadow_roots(&mut doc, false);
     doc.move_template_contents(); // E112-M3
     doc
 }
@@ -910,12 +910,15 @@ pub fn parse_without_scripts(html: &str) -> Document {
 /// `context`: the name of the element that a fragment is for, which is then the
 /// `<body>` (`html` starts with one).
 /// `scripting`: whether scripts run there, as in [`parse_without_scripts`].
-pub fn parse_in_mode(html: &str, context: Option<&str>, mode: DocumentMode, scripting: bool) -> Document {
+/// `shadows`: whether a `<template shadowrootmode>` is a shadow root (E230-M1).
+pub fn parse_in_mode(html: &str, context: Option<&str>, mode: DocumentMode, scripting: bool, shadows: bool) -> Document {
     let mut tb = TreeBuilder { scripting, ..TreeBuilder::new() };
     tb.context = context.map(str::to_string);
     tb.no_doctype_mode = mode;
     let mut doc = tb.build(html);
-    attach_declarative_shadow_roots(&mut doc);
+    if shadows {
+        attach_declarative_shadow_roots(&mut doc, context.is_some());
+    }
     doc.move_template_contents(); // E112-M3
     doc
 }
@@ -924,8 +927,9 @@ pub fn parse_in_mode(html: &str, context: Option<&str>, mode: DocumentMode, scri
 /// `<template shadowrootmode="open|closed">` into a shadow root on its parent
 /// element: attach the shadow root, MOVE the template's children into it, then
 /// detach the template from the light tree. Only the first qualifying template
-/// per host applies (one shadow root per host).
-fn attach_declarative_shadow_roots(doc: &mut Document) {
+/// per host applies (one shadow root per host). `fragment`: the `<body>` stands for the
+/// element the markup is for, which gets none.
+fn attach_declarative_shadow_roots(doc: &mut Document, fragment: bool) {
     // Snapshot all node ids before mutating (children move + detach).
     let all: Vec<NodeId> = (0..doc.node_count()).map(NodeId::from_index).collect();
     for t in all {
@@ -938,13 +942,23 @@ fn attach_declarative_shadow_roots(doc: &mut Document) {
             _ => continue,
         };
         let Some(host) = doc.parent(t) else { continue };
-        // Host must be an element that does not already have a shadow root.
-        if doc.tag_name(host).is_none() || doc.shadow_root(host).is_some() {
+        // Host must be an element that does not already have a shadow root, and may.
+        // shortcut: the definition of a custom element is not known here (`disabledFeatures`).
+        let fits = doc.tag_name(host).is_some_and(|n| is_shadow_host_name(n) && !(fragment && n == "body"));
+        if !fits || doc.shadow_root(host).is_some() {
             continue;
         }
         let sr = doc.attach_shadow(host, mode);
         if doc.get_attribute(t, "shadowrootdelegatesfocus").is_some() {
             doc.set_delegates_focus(host); // E194-M1
+        }
+        // E230-M1
+        let has = |name| doc.get_attribute(t, name).is_some();
+        let (clonable, serializable) = (has("shadowrootclonable"), has("shadowrootserializable"));
+        let manual = doc.get_attribute(t, "shadowrootslotassignment").is_some_and(|v| v.eq_ignore_ascii_case("manual"));
+        doc.set_shadow_flags(sr, ShadowFlags { clonable, serializable, declarative: true });
+        if manual {
+            doc.set_manual_slot_assignment(sr);
         }
         for c in doc.children(t) {
             doc.append_child(sr, c);

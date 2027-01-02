@@ -275,9 +275,7 @@ impl Document {
         let Some(name) = name else {
             return vec![id];
         };
-        let top = std::iter::successors(Some(id), |&n| self.parent(n))
-            .last()
-            .unwrap_or(id);
+        let top = self.tree_up(id).last().unwrap_or(id);
         let owner = self.form_owner(id);
         let mut group = self.subtree(top);
         group.retain(|&n| {

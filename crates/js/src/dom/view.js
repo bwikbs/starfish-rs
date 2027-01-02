@@ -510,14 +510,14 @@
     if (args.length < 2) throw new TypeError('2 arguments required');
     const [x, y] = [+args[0], +args[1]];
     if (!Number.isFinite(x) || !Number.isFinite(y)) throw new TypeError('The provided double value is non-finite');
-    // E207-M4: as seen from `root`: the host for what is in the shadow tree of one there.
+    // E207-M4, E230-M3: as seen from `root`: the host for what is in a shadow tree that
+    // `root` is not in.
+    const around = [];
+    for (let r = root; r; r = r.host && r.host.getRootNode()) around.push(r);
     const seen = native.elementsAt(x, y).map((el) => {
-      for (let n = el; n;) {
-        const top = n.getRootNode();
-        if (top === root) return n;
-        n = top.host;
-      }
-      return null;
+      let n = el;
+      while (n && !around.includes(n.getRootNode())) n = n.getRootNode().host;
+      return n; // (none for a document that is not in the window)
     });
     return seen.filter((el, i) => el && el !== seen[i - 1]);
   };

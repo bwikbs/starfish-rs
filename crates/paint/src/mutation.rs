@@ -17,10 +17,31 @@ pub(crate) use starfish_layout::check_incremental as check;
 // was fetched; fetch again when a page swaps a sheet behind the same URL.
 pub(crate) type SheetSources = Vec<(NodeId, Vec<Attr>, String)>;
 
+/// Whether the sheet `css` may have an `@import`.
+pub(crate) fn imports(css: &str) -> bool {
+    css.as_bytes().windows(7).any(|w| w.eq_ignore_ascii_case(b"@import"))
+}
+
+/// E230-M2: the sheets in the shadow trees of the document that are more than the text of a
+/// `<style>` there: those of files, and what a policy may refuse.
+pub(crate) fn shadow_sheet_nodes(doc: &Document) -> Vec<NodeId> {
+    let mut hosts = if doc.has_shadow_trees() { doc.shadow_hosts() } else { Vec::new() };
+    hosts.retain(|&h| doc.is_connected(h));
+    hosts.sort_by_key(|h| h.index());
+    let all = hosts.into_iter().filter_map(|h| doc.shadow_root(h)).flat_map(|r| crate::subtree(doc, r));
+    all.filter(|&n| match doc.tag_name(n) {
+        Some("link") => links_sheet(doc, n),
+        Some("style") => doc.csp().is_some() || doc.children(n).into_iter().any(|c| matches!(doc.kind(c), NodeKind::Text(t) if imports(t))),
+        _ => false,
+    })
+    .collect()
+}
+
 pub(crate) fn sheet_sources(doc: &Document) -> SheetSources {
     let mut out = Vec::new();
     let mut stack = vec![doc.root()];
-    while let Some(id) = stack.pop() {
+    let mut shadow = shadow_sheet_nodes(doc); // E230-M2
+    while let Some((id, below)) = stack.pop().map(|n| (n, true)).or_else(|| Some((shadow.pop()?, false))) {
         if let NodeKind::Element(e) = doc.kind(id) {
             let link = e.name == "link" && links_sheet(doc, id);
             if e.name == "style" || link {
@@ -42,7 +63,9 @@ pub(crate) fn sheet_sources(doc: &Document) -> SheetSources {
             }
         }
         // Reversed, so the nodes pop in document order.
-        stack.extend(std::iter::successors(doc.last_child(id), |&c| doc.prev_sibling(c)));
+        if below {
+            stack.extend(std::iter::successors(doc.last_child(id), |&c| doc.prev_sibling(c)));
+        }
     }
     if let Some(adopted) = doc.cssom().adopted.get(&doc.root()) {
         out.push((doc.root(), Vec::new(), adopted.join("\0")));
