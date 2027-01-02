@@ -7,7 +7,7 @@ use boa_engine::class::ClassBuilder;
 use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::{js_string, Context, JsNativeError, JsResult, JsString, JsValue};
-use starfish_dom::{Document, NodeId, NodeKind, ShadowMode};
+use starfish_dom::{Document, NodeId, NodeKind, ShadowFlags, ShadowMode};
 
 use super::select::{matches_selector, selector_arg, selectors_or_throw};
 use super::{accessor, method, wrap_node, wrap_opt, NodeHandle, SharedDoc};
@@ -80,6 +80,7 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
     method(class, "insertBefore", 2, insert_before);
     method(class, "replaceChild", 2, replace_child);
     method(class, "cloneNode", 1, clone_node);
+    method(class, "setHTMLUnsafe", 1, set_html_unsafe); // E230-M1
     method(class, "insertAdjacentHTML", 2, insert_adjacent_html);
     method(class, "remove", 0, remove_self);
     method(class, "replaceChildren", 0, replace_children); // E107-M4
@@ -631,8 +632,7 @@ fn get_node_name(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<
         NodeKind::Text(_) => "#text".to_string(),
         NodeKind::Comment(_) => "#comment".to_string(),
         NodeKind::ProcessingInstruction(t, _) => t.clone(), // E110-M1
-        NodeKind::ShadowRoot(_) => "#shadow-root".to_string(), // E33-M1
-        NodeKind::DocumentFragment => "#document-fragment".to_string(), // E63-M2
+        NodeKind::ShadowRoot(_) | NodeKind::DocumentFragment => "#document-fragment".to_string(), // E63-M2
     };
     Ok(JsString::from(s).into())
 }
@@ -1117,27 +1117,31 @@ fn get_shadow_mode(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResu
     }))
 }
 
-/// `element.attachShadow({ mode })` → the shadow root (wrapped). The `mode`
-/// option (`"open"`/`"closed"`) defaults to `Open` when absent / not an object.
+/// `element.attachShadow({ mode, … })` → the shadow root (wrapped).
 fn attach_shadow(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    // Read `mode` off the init dict; `"closed"` → Closed, anything else → Open.
-    let mode = match args.first().and_then(|v| v.as_object()) {
-        Some(o) => {
-            let m = o
-                .get(js_string!("mode"), ctx)?
-                .to_string(ctx)?
-                .to_std_string_escaped();
-            if m == "closed" {
-                ShadowMode::Closed
-            } else {
-                ShadowMode::Open
-            }
-        }
-        None => ShadowMode::Open,
+    let init = args.first().and_then(|v| v.as_object());
+    let mode = match &init {
+        Some(o) => o.get(js_string!("mode"), ctx)?.to_string(ctx)?.to_std_string_escaped(),
+        None => String::new(),
     };
+    let mode = match mode.as_str() {
+        "closed" => ShadowMode::Closed,
+        "open" => ShadowMode::Open,
+        _ => return Err(super::type_err("Failed to execute 'attachShadow': the mode is neither 'open' nor 'closed'")),
+    };
+    let mut flag = |name: JsString| match &init {
+        Some(o) => Ok::<_, boa_engine::JsError>(o.get(name, ctx)?.to_boolean()),
+        None => Ok(false),
+    };
+    let flags = ShadowFlags {
+        clonable: flag(js_string!("clonable"))?,
+        serializable: flag(js_string!("serializable"))?,
+        declarative: false,
+    };
+    let delegates = flag(js_string!("delegatesFocus"))?;
     // E112-M1: `slotAssignment: "named" | "manual"`.
-    let manual = match args.first().and_then(|v| v.as_object()) {
+    let manual = match &init {
         Some(o) => match o.get(js_string!("slotAssignment"), ctx)? {
             v if v.is_undefined() => false,
             v => match v.to_string(ctx)?.to_std_string_escaped().as_str() {
@@ -1148,14 +1152,47 @@ fn attach_shadow(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
         },
         None => false,
     };
-    let sr = h.shared.borrow_mut().attach_shadow(h.id, mode);
-    if manual {
-        h.shared.borrow_mut().set_manual_slot_assignment(sr);
+    // E230-M1: who can have one, and who has one (DOM "attach a shadow root").
+    let (fits, old) = {
+        let doc = h.shared.borrow();
+        let html = !doc.has_own_namespace(h.id) || doc.namespace(h.id) == "http://www.w3.org/1999/xhtml";
+        (html && doc.tag_name(h.id).is_some_and(starfish_dom::is_shadow_host_name), doc.shadow_root(h.id))
+    };
+    if !fits {
+        return Err(super::interfaces::dom_err(ctx, "NotSupportedError", "This element does not support attachShadow"));
     }
-    let delegates = args.first().and_then(|v| v.as_object()).map(|o| o.get(js_string!("delegatesFocus"), ctx));
-    if delegates.transpose()?.is_some_and(|v| v.to_boolean()) {
-        h.shared.borrow_mut().set_delegates_focus(h.id); // E194-M1
+    if let Some(root) = old {
+        // That of the parser is handed over once, empty.
+        let (kept, was) = {
+            let doc = h.shared.borrow();
+            (doc.shadow_flags(root), doc.shadow_mode(root))
+        };
+        if !kept.declarative || was != Some(mode) {
+            let message = "Shadow root cannot be created on a host which already hosts a shadow tree.";
+            return Err(super::interfaces::dom_err(ctx, "NotSupportedError", message));
+        }
+        let removed = {
+            let mut doc = h.shared.borrow_mut();
+            doc.set_shadow_flags(root, ShadowFlags { declarative: false, ..kept });
+            let removed = doc.children(root);
+            removed.iter().for_each(|&c| doc.detach(c));
+            removed
+        };
+        super::observer::record_childlist(ctx, root, Vec::new(), removed);
+        return Ok(wrap_node(root, ctx)?.into());
     }
+    let sr = {
+        let mut doc = h.shared.borrow_mut();
+        let sr = doc.attach_shadow(h.id, mode);
+        doc.set_shadow_flags(sr, flags);
+        if manual {
+            doc.set_manual_slot_assignment(sr);
+        }
+        if delegates {
+            doc.set_delegates_focus(h.id); // E194-M1
+        }
+        sr
+    };
     super::observer::slots_changed(ctx, Some(&[h.id]), None);
     Ok(wrap_node(sr, ctx)?.into())
 }
@@ -1455,7 +1492,8 @@ pub(crate) fn find_body(doc: &Document) -> Option<NodeId> {
 /// Parse `html` as a throwaway document and return its `<body>`'s child ids.
 /// It is for the node `context` of `doc`.
 // E91-M5: in the document's mode (a no-quirks `<p><table>` closes the p).
-pub(crate) fn parse_fragment(html: &str, doc: &Document, context: NodeId) -> (Document, Vec<NodeId>) {
+/// `shadows`: with declarative shadow roots (E230-M1).
+pub(crate) fn parse_fragment(html: &str, doc: &Document, context: NodeId, shadows: bool) -> (Document, Vec<NodeId>) {
     // Parsed in body context: a leading `<style>` / `<link>` / `<meta>` would
     // otherwise land in the fragment document's head and be lost.
     // shortcut: the context element (HTML §13.4) counts only for the parts of
@@ -1466,14 +1504,14 @@ pub(crate) fn parse_fragment(html: &str, doc: &Document, context: NodeId) -> (Do
         "script" | "style" | "xmp" | "iframe" | "noembed" | "noframes" => true,
         "noscript" if scripting(doc) => true,
         "textarea" | "title" => false,
-        _ => return parse_markup(html, doc, context),
+        _ => return parse_markup(html, doc, context, shadows),
     };
     let text = html.replace("\r\n", "\n").replace('\r', "\n").replace('\0', "\u{fffd}");
     let mut frag = Document::new();
     if !raw {
         // Character references count, tags do not.
         let markup = format!("<textarea>\n{}", text.replace("</", "&lt;/"));
-        let (frag, roots) = parse_markup(&markup, doc, "template");
+        let (frag, roots) = parse_markup(&markup, doc, "template", false);
         let roots = roots.first().map(|&r| frag.children(r)).unwrap_or_default();
         return (frag, roots);
     }
@@ -1483,11 +1521,11 @@ pub(crate) fn parse_fragment(html: &str, doc: &Document, context: NodeId) -> (Do
 
 /// E157-M3: `parse_fragment` for `innerHTML` and `outerHTML`: in an `<html>` it gives a
 /// head and a body.
-fn parse_inner(html: &str, doc: &Document, context: NodeId) -> (Document, Vec<NodeId>) {
+fn parse_inner(html: &str, doc: &Document, context: NodeId, shadows: bool) -> (Document, Vec<NodeId>) {
     if doc.tag_name(context) != Some("html") {
-        return parse_fragment(html, doc, context);
+        return parse_fragment(html, doc, context, shadows);
     }
-    let frag = starfish_html::parse_in_mode(html, None, doc.mode(), scripting(doc));
+    let frag = starfish_html::parse_in_mode(html, None, doc.mode(), scripting(doc), shadows);
     let root = frag.children(frag.root()).into_iter().find(|&n| frag.tag_name(n).is_some());
     let roots = root.map(|r| frag.children(r)).unwrap_or_default();
     (frag, roots)
@@ -1498,8 +1536,8 @@ fn scripting(doc: &Document) -> bool {
     !starfish_net::csp::Csp::of(doc.csp()).sandboxed("allow-scripts")
 }
 
-fn parse_markup(html: &str, doc: &Document, context: &str) -> (Document, Vec<NodeId>) {
-    let frag = starfish_html::parse_in_mode(&format!("<body>{html}"), Some(context), doc.mode(), scripting(doc));
+fn parse_markup(html: &str, doc: &Document, context: &str, shadows: bool) -> (Document, Vec<NodeId>) {
+    let frag = starfish_html::parse_in_mode(&format!("<body>{html}"), Some(context), doc.mode(), scripting(doc), shadows);
     let roots = find_body(&frag)
         .map(|b| frag.children(b))
         .unwrap_or_default();
@@ -1513,9 +1551,15 @@ fn in_xml(ctx: &Context, h: &NodeHandle) -> bool {
 }
 
 /// E198-M4: [`parse_inner`], or as XML where that is what the document is.
-fn parse_markup_in(ctx: &mut Context, h: &NodeHandle, context: NodeId, markup: &str) -> JsResult<(Document, Vec<NodeId>)> {
+fn parse_markup_in(
+    ctx: &mut Context,
+    h: &NodeHandle,
+    context: NodeId,
+    markup: &str,
+    shadows: bool,
+) -> JsResult<(Document, Vec<NodeId>)> {
     if !in_xml(ctx, h) {
-        return Ok(parse_inner(markup, &h.shared.borrow(), context));
+        return Ok(parse_inner(markup, &h.shared.borrow(), context, shadows));
     }
     let context = NodeHandle { shared: h.shared.clone(), id: context };
     super::xml::parse(ctx, &context, markup)
@@ -1549,9 +1593,37 @@ fn markup_arg(args: &[JsValue], ctx: &mut Context) -> JsResult<String> {
 }
 
 fn set_inner_html(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let h = NodeHandle::from_this(this)?;
     let html = markup_arg(args, ctx)?;
-    let (frag, roots) = parse_markup_in(ctx, &h, h.id, &html)?;
+    set_markup(NodeHandle::from_this(this)?, &html, false, ctx)
+}
+
+/// E230-M1: `setHTMLUnsafe(html)`: `innerHTML` with declarative shadow roots.
+fn set_html_unsafe(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let html = arg_str(args, 0, ctx)?;
+    set_markup(NodeHandle::from_this(this)?, &html, true, ctx)
+}
+
+/// E230-M1: `getHTML(node, serializable, shadowRoots)` of the shim.
+pub(crate) fn get_html(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = arg_node(args, 0)?;
+    if in_xml(ctx, &h) {
+        return get_inner_html(&args[0], &[], ctx);
+    }
+    let serializable = args.get(1).is_some_and(JsValue::to_boolean);
+    let mut shown = Vec::new();
+    for root in args.iter().skip(2) {
+        let root = NodeHandle::from_this(root)?;
+        if std::rc::Rc::ptr_eq(&root.shared, &h.shared) {
+            shown.push(root.id);
+        }
+    }
+    let doc = h.shared.borrow();
+    let s = doc.html_with_shadows(h.id, &|r| serializable && doc.shadow_flags(r).serializable || shown.contains(&r));
+    Ok(JsString::from(s).into())
+}
+
+fn set_markup(h: NodeHandle, html: &str, shadows: bool, ctx: &mut Context) -> JsResult<JsValue> {
+    let (frag, roots) = parse_markup_in(ctx, &h, h.id, html, shadows)?;
 
     let (target, removed, added) = {
         let mut doc = h.shared.borrow_mut();
@@ -1589,7 +1661,7 @@ fn set_outer_html(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResu
         let message = "The element has no parent element.";
         return Err(super::interfaces::dom_err(ctx, "NoModificationAllowedError", message));
     }
-    let (frag, roots) = parse_markup_in(ctx, &h, parent, &html)?;
+    let (frag, roots) = parse_markup_in(ctx, &h, parent, &html, false)?;
     let added = {
         let mut doc = h.shared.borrow_mut();
         let next = doc.next_sibling(h.id);
@@ -1628,8 +1700,8 @@ fn insert_adjacent_html(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> 
     let outside = matches!(pos.as_str(), "beforebegin" | "afterend");
     let context = h.shared.borrow().parent(h.id).filter(|_| outside).unwrap_or(h.id);
     let (frag, roots) = match in_xml(ctx, &h) {
-        true => parse_markup_in(ctx, &h, context, &html)?,
-        false => parse_fragment(&html, &h.shared.borrow(), context),
+        true => parse_markup_in(ctx, &h, context, &html, false)?,
+        false => parse_fragment(&html, &h.shared.borrow(), context, false),
     };
 
     // (target_parent, added ids) so we can record one childList mutation.
@@ -1684,6 +1756,10 @@ fn insert_adjacent_html(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> 
 fn clone_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let deep = args.first().map(|v| v.to_boolean()).unwrap_or(false);
+    let shadow = h.shared.borrow().shadow_mode(h.id).is_some(); // E230-M1
+    if shadow {
+        return Err(super::interfaces::dom_err(ctx, "NotSupportedError", "ShadowRoot nodes are not clonable."));
+    }
     let new_id = {
         let mut doc = h.shared.borrow_mut();
         if deep {

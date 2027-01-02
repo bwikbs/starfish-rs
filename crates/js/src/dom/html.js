@@ -235,6 +235,8 @@
     HTMLBodyElement: { str: 'text link vLink aLink bgColor background' },
     HTMLFontElement: { str: 'color face size' },
     HTMLSlotElement: { str: 'name' },
+    HTMLTemplateElement: { bool: 'shadowRootDelegatesFocus shadowRootClonable shadowRootSerializable', // E230-M1
+      enumerated: 'shadowRootMode=-|-|open|closed shadowRootSlotAssignment=named|named|named|manual' },
     HTMLOutputElement: { str: 'name' },
   };
   for (const k of Object.keys(tables)) reflect(k, tables[k]);
@@ -638,7 +640,14 @@
       }
     };
     const [up, first, last, next, prev, type] = ['parentNode', 'firstChild', 'lastChild', 'nextSibling', 'previousSibling', 'nodeType'].map(get);
-    const isNode = (n) => n instanceof g.Node;
+    // (Also one of another window.)
+    const isNode = (n) => {
+      try {
+        return !!type.call(n);
+      } catch {
+        return false;
+      }
+    };
     const W = new WeakMap();
     const state = (w) => {
       const s = W.get(w);
@@ -770,15 +779,50 @@
         }
       },
     });
-    const create = function createTreeWalker(root, whatToShow = 0xffffffff, f = null) {
-      if (!isNode(root)) throw new TypeError("Failed to execute 'createTreeWalker': parameter 1 is not of type 'Node'.");
-      if (f !== null && f !== undefined && typeof f !== 'object' && typeof f !== 'function') throw new TypeError('The filter is not an object.');
-      const w = Object.create(P);
-      W.set(w, { root, whatToShow: whatToShow >>> 0, filter: f ?? null, current: root, active: false });
-      return w;
+    // E230-M4: `NodeIterator`. The document keeps where it is (`traversal.rs`).
+    const I = g.NodeIterator.prototype;
+    const place = (it) => native.walk(state(it).root, it);
+    const traverse = (it, fwd) => {
+      const s = state(it);
+      let [node, before] = place(it);
+      for (;;) {
+        if (fwd === before) before = !before;
+        else {
+          let to = null;
+          if (fwd) {
+            to = first.call(node);
+            for (let t = node; to === null && t !== null && t !== s.root; t = up.call(t)) to = next.call(t);
+          } else if (node !== s.root) {
+            to = prev.call(node);
+            if (to === null) to = up.call(node);
+            else for (let t = last.call(to); t !== null; t = last.call(t)) to = t;
+          }
+          if (to === null) return null;
+          node = to;
+        }
+        if (filter(s, node) === ACCEPT) {
+          native.walk(s.root, it, node, before);
+          return node;
+        }
+      }
     };
-    define(create, 'length', { value: 1 });
-    methods(g.Document.prototype, { createTreeWalker: create });
+    for (const k of ['root', 'whatToShow', 'filter']) accessor(I, k, function () { return state(this)[k]; });
+    accessor(I, 'referenceNode', function () { return place(this)[0]; });
+    accessor(I, 'pointerBeforeReferenceNode', function () { return place(this)[1]; });
+    methods(I, { nextNode() { return traverse(this, true); }, previousNode() { return traverse(this, false); }, detach() {} });
+    const maker = (name, make) => {
+      const f = { [name](root, whatToShow = 0xffffffff, f = null) {
+        if (!isNode(root)) throw new TypeError("Failed to execute '" + name + "': parameter 1 is not of type 'Node'.");
+        if (f !== null && f !== undefined && typeof f !== 'object' && typeof f !== 'function') throw new TypeError('The filter is not an object.');
+        const w = make(root);
+        W.set(w, { root, whatToShow: whatToShow >>> 0, filter: f ?? null, current: root, active: false });
+        return w;
+      } }[name];
+      define(f, 'length', { value: 1 });
+      methods(g.Document.prototype, { [name]: f });
+    };
+    maker('createTreeWalker', () => Object.create(P));
+    maker('createNodeIterator', native.iterator);
   }
 
   // E123-M1: `getElementsBy*()` give a live HTMLCollection, read again
@@ -797,7 +841,7 @@
       methods(P, { [m]: f });
     }
   }
-  for (const [k, sel] of [['forms', 'form'], ['images', 'img'], ['links', 'a[href],area[href]'], ['scripts', 'script'], ['anchors', 'a[name]'], ['embeds', 'embed'], ['plugins', 'embed']]) {
+  for (const [k, sel] of [['forms', 'form'], ['images', 'img'], ['links', 'a[href],area[href]'], ['scripts', 'script'], ['anchors', 'a[name]'], ['embeds', 'embed'], ['plugins', 'embed'], ['applets', ':not(*)']]) {
     live('Document', k, (d) => within(d, sel)); // E108-M2
   }
 
@@ -1644,6 +1688,14 @@
     },
   });
   if (g.ShadowRoot) accessor(g.ShadowRoot.prototype, 'delegatesFocus', function () { return native.delegating(this.host) === this; });
+  // E230-M1
+  for (const k of g.ShadowRoot ? ['clonable', 'serializable'] : []) accessor(g.ShadowRoot.prototype, k, function () { return native.shadowFlag(this, k); });
+  for (const C of g.ShadowRoot ? [g.Element, g.ShadowRoot] : []) methods(C.prototype, { getHTML(options) {
+    const { serializableShadowRoots = false, shadowRoots = [] } = options || {}, roots = [...shadowRoots];
+    if (!roots.every((r) => r instanceof g.ShadowRoot)) throw new TypeError("Failed to execute 'getHTML': not a ShadowRoot");
+    return native.getHTML(this, serializableShadowRoots, ...roots);
+  } });
+  define(g.Document, 'parseHTMLUnsafe', { value: { parseHTMLUnsafe(html) { return native.parseUnsafe(html); } }.parseHTMLUnsafe, writable: true, enumerable: true, configurable: true });
   const focus = function focus() {
     let t = this;
     // E108-M6: a host that delegates the focus is not focused itself, whatever

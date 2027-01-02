@@ -69,6 +69,7 @@ pub use starfish_dom::{Fires, Pointer, PointerType, TouchPoint}; // E177
 pub use starfish_style::TouchAction;
 pub use starfish_dom::{DocSelection, Document, Interaction, NodeId, NodeKind, Position};
 pub use starfish_dom::MemoryReport; // E104-M1
+use starfish_dom::SheetFile;
 pub use incremental::{assert_incremental_eq, Mutation}; // E103-M1
 pub use starfish_js::{ConsoleLevel, HostRequest};
 pub use starfish_js::{Clipboard, MemoryClipboard}; // E101-M3
@@ -193,7 +194,77 @@ fn collect_author_sheets(
         }));
         sheets.push(sheet);
     }
+    doc.set_shadow_sheets(shadow_sheets(doc, base, loader, imports, csp));
     sheets
+}
+
+/// E230-M2: the files of the sheets in shadow trees that are more than the text of a
+/// `<style>` there.
+fn shadow_sheets(
+    doc: &Document,
+    base: &Url,
+    loader: &dyn ResourceLoader,
+    imports: &Guarded,
+    csp: &Csp,
+) -> std::collections::HashMap<NodeId, std::rc::Rc<[SheetFile]>> {
+    let mut out = std::collections::HashMap::new();
+    for id in mutation::shadow_sheet_nodes(doc) {
+        let mut files = Vec::new();
+        let source = match doc.tag_name(id) {
+            Some("link") => doc.get_attribute(id, "href").unwrap_or("").to_string(),
+            _ => style_text(doc, id),
+        };
+        let rewritten = doc.cssom().rewritten.get(&id).filter(|(s, _)| *s == source);
+        let now = rewritten.map(|(_, css)| css.to_string());
+        let link = doc.tag_name(id) == Some("link");
+        let nonce = doc.get_attribute(id, "nonce");
+        let sheet = match now {
+            _ if doc.cssom().disabled.contains(&id) => None,
+            _ if !link && !csp.allows_inline("style-src", nonce, Some(&source), true) => None,
+            Some(css) => Some((css, link.then(|| base.join(&source).ok()).flatten().unwrap_or_else(|| base.clone()))),
+            None if link => load_link_text(doc, id, base, loader, csp),
+            None => Some((source, base.clone())),
+        };
+        if let Some((css, url)) = sheet {
+            sheet_files(&mut files, css, None, &url, imports, (doc.encoding(), csp), 0);
+        }
+        out.insert(id, files.into());
+    }
+    out
+}
+
+/// E230-M2: puts the sheet `css` of `url` into `files`, and after it those it imports.
+fn sheet_files(
+    files: &mut Vec<SheetFile>,
+    css: String,
+    from: Option<(usize, usize)>,
+    url: &Url,
+    loader: &Guarded,
+    (encoding, csp): (&str, &Csp),
+    depth: usize,
+) {
+    let css = starfish_css::absolute_urls(&css, |to| url.join(to).ok().map(String::from));
+    let imports = match depth < 8 && mutation::imports(&css) {
+        true => starfish_css::parse_stylesheet(&css).imports,
+        false => Vec::new(),
+    };
+    let at = files.len();
+    files.push(SheetFile { css, from });
+    for (i, import) in imports.iter().enumerate() {
+        let Ok(to) = url.join(import.url.trim()) else { continue };
+        if let Some((css, url)) = Some(to).filter(|u| csp.allows_url("style-src", u, None)).and_then(|u| import_text(u, loader, encoding)) {
+            sheet_files(files, css, Some((at, i)), &url, loader, (encoding, csp), depth + 1);
+        }
+    }
+}
+
+/// The text of a `<style>`.
+fn style_text(doc: &Document, id: NodeId) -> String {
+    let texts = doc.children(id).into_iter().filter_map(|c| match doc.kind(c) {
+        NodeKind::Text(t) => Some(t.as_str()),
+        _ => None,
+    });
+    texts.collect()
 }
 
 /// E102-M5: the policies `doc` enforces — each `Content-Security-Policy`
@@ -403,11 +474,7 @@ fn push_with_imports(
         let asks: Vec<_> = found.iter().map(|(_, u)| loader.ask(u, None)).collect();
         starfish_net::fetch::prefetch(loader.loader, &asks);
         for (import, import_url) in found {
-            let res = loader.fetch(&import_url).ok();
-            if let Some(res) = res.filter(|r| !r.blocked_by_nosniff(false)) {
-                let ct = res.content_type.as_deref();
-                let css = starfish_net::decode_subresource(&res.bytes, ct, encoding); // E98-M2
-                let at = res.final_url.unwrap_or(import_url);
+            if let Some((css, at)) = import_text(import_url, loader, encoding) {
                 let scopes = sheet.scopes.iter().chain(&import.scope).cloned().collect();
                 let imported = parse_sheet_at(&css, &at, scopes).imported(&sheet, import);
                 push_with_imports(sheets, imported, &at, loader, encoding, csp, depth + 1);
@@ -417,11 +484,14 @@ fn push_with_imports(
     sheets.push(sheet);
 }
 
-/// Resolve + fetch + parse one linked stylesheet, with the URL it came from.
-/// `None` on any failure (skip). E98-M2: decoded with `<link charset>`, else
-/// the document's encoding, as the fallback.
-/// shortcut: an unknown `charset` label falls to UTF-8, not the document's;
-/// check the label first if a page relies on it.
+/// The text of an imported sheet, and the URL it came from.
+fn import_text(url: Url, loader: &Guarded, encoding: &str) -> Option<(String, Url)> {
+    let res = loader.fetch(&url).ok().filter(|r| !r.blocked_by_nosniff(false))?;
+    let css = starfish_net::decode_subresource(&res.bytes, res.content_type.as_deref(), encoding); // E98-M2
+    Some((css, res.final_url.unwrap_or(url)))
+}
+
+/// [`load_link_text`], parsed.
 fn load_link_sheet(
     doc: &Document,
     id: NodeId,
@@ -429,6 +499,22 @@ fn load_link_sheet(
     loader: &dyn ResourceLoader,
     csp: &Csp,
 ) -> Option<(Stylesheet, Url)> {
+    let (css, at) = load_link_text(doc, id, base, loader, csp)?;
+    Some((parse_sheet_at(&css, &at, Vec::new()), at))
+}
+
+/// Resolve + fetch one linked stylesheet: its text, with the URL it came from.
+/// `None` on any failure (skip). E98-M2: decoded with `<link charset>`, else
+/// the document's encoding, as the fallback.
+/// shortcut: an unknown `charset` label falls to UTF-8, not the document's;
+/// check the label first if a page relies on it.
+fn load_link_text(
+    doc: &Document,
+    id: NodeId,
+    base: &Url,
+    loader: &dyn ResourceLoader,
+    csp: &Csp,
+) -> Option<(String, Url)> {
     let href = doc.get_attribute(id, "href")?.trim();
     if href.is_empty() {
         return None;
@@ -450,7 +536,7 @@ fn load_link_sheet(
     let fallback = doc.get_attribute(id, "charset").unwrap_or(doc.encoding());
     let css = starfish_net::decode_subresource(&res.bytes, res.content_type.as_deref(), fallback);
     let at = res.final_url.unwrap_or(url);
-    Some((parse_sheet_at(&css, &at, Vec::new()), at))
+    Some((css, at))
 }
 
 /// E152-M1: the sheet `css`, of a file at `url`: what it names is found from there.

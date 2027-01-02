@@ -207,6 +207,7 @@ fn loading(doc: &Document, roots: &[NodeId]) -> Vec<NodeId> {
             found.push(n);
         }
         stack.extend(doc.children(n).into_iter().rev());
+        stack.extend(doc.shadow_root(n)); // E230-M2
     }
     found
 }

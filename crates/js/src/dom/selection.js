@@ -201,6 +201,8 @@
       return r;
     }
     addRange(r) {
+      // E230-M3: one of another window is in another document.
+      if (!(r instanceof Range) && Object.prototype.toString.call(r) === '[object Range]') return;
       range(r);
       if (!n.inDoc(r.startContainer) || n.get()) return;
       n.add(r);

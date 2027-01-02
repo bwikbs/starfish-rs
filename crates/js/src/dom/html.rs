@@ -43,6 +43,11 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<JsValu
         .function(super::on_arg(inert), js_string!("inert"), 1)
         .function(NativeFunction::from_fn_ptr(crate::frames::activation), js_string!("activation"), 1) // E195
         .function(super::on_arg(delegating), js_string!("delegating"), 1)
+        .function(NativeFunction::from_fn_ptr(super::parser::parse_unsafe), js_string!("parseUnsafe"), 1) // E230-M1
+        .function(super::on_arg(super::node::get_html), js_string!("getHTML"), 3)
+        .function(NativeFunction::from_fn_ptr(super::traversal::iterator), js_string!("iterator"), 1) // E230-M4
+        .function(super::on_arg(super::traversal::walk), js_string!("walk"), 2)
+        .function(super::on_arg(shadow_flag), js_string!("shadowFlag"), 2)
         .function(super::on_arg(super::view::boxes_of), js_string!("boxes"), 1) // E153-M2
         .function(super::on_arg(reset), js_string!("reset"), 1) // E114-M3
         .function(NativeFunction::from_fn_ptr(super::custom_elements::forms), js_string!("customForms"), 0) // E154-M3
@@ -130,6 +135,14 @@ fn delegating(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<
         Some(id) => Ok(super::wrap_node(id, ctx)?.into()),
         None => Ok(JsValue::null()),
     }
+}
+
+/// E230-M1: `shadowFlag(root, name)`: what it was made with.
+fn shadow_flag(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
+    let name = super::node::arg_str(args, 1, ctx)?;
+    let flags = h.shared.borrow().shadow_flags(h.id);
+    Ok(if name == "clonable" { flags.clonable } else { flags.serializable }.into())
 }
 
 /// E146-M2: `listVersion(node, class)`: `Document::list_version` of its document.

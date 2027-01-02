@@ -413,8 +413,6 @@
   const E = g.Element.prototype;
   methods(E, {
     webkitMatchesSelector(selectors) { return this.matches(selectors); },
-    getHTML() { return this.innerHTML; },
-    setHTMLUnsafe(html) { this.innerHTML = html; },
     requestFullscreen() { return Promise.reject(new TypeError('Permissions check failed')); },
     requestPointerLock() { return refuse('NotSupportedError', 'There is no pointer to lock.'); },
   });

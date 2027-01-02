@@ -42,7 +42,7 @@ const PROPERTIES: &[&str] = &[
 const DEPTH: usize = 256;
 
 fn parse(html: &str) -> (Document, Vec<NodeId>) {
-    let doc = starfish_html::parse_in_mode(&format!("<body>{html}"), Some("body"), Default::default(), false);
+    let doc = starfish_html::parse_in_mode(&format!("<body>{html}"), Some("body"), Default::default(), false, true);
     let find = |n: NodeId, tag: &str| doc.children(n).into_iter().find(|&c| doc.tag_name(c) == Some(tag));
     let body = find(doc.root(), "html").and_then(|h| find(h, "body"));
     let roots = body.map(|b| doc.children(b)).unwrap_or_default();

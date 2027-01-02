@@ -32,7 +32,6 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
     accessor(class, "documentElement", get_document_element, None);
     accessor(class, "contentType", get_content_type, None);
     accessor(class, "title", get_title, Some(set_title)); // E107-M4: setter
-    method(class, "createNodeIterator", 1, create_node_iterator); // E52-M2
     method(class, "createRange", 0, create_range); // E57-M3
     accessor(class, "activeElement", get_active_element, None); // E81-M2
     method(class, "hasFocus", 0, |_t, _a, _ctx| Ok(true.into())); // E81-M2
@@ -324,11 +323,6 @@ fn set_location(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<J
 /// E57-M3: `document.createRange()`.
 fn create_range(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     super::range::create_range(_t, args, ctx)
-}
-
-/// E52-M2: `document.createNodeIterator(root, whatToShow?, filter?)`.
-fn create_node_iterator(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    super::traversal::create_node_iterator(_t, args, ctx)
 }
 
 /// The nodes below `root` in document order.

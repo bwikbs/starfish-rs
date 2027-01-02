@@ -403,6 +403,15 @@ fn grow(
                 _ => {}
             }
             levels.push((old.0.children(a), new.children(b), Some(node)));
+            // E230-M1: its shadow tree grows as well.
+            if let Some(root) = new.shadow_root(b) {
+                let to = match doc.shadow_root(node) {
+                    Some(to) => to,
+                    None => doc.attach_shadow_like(node, Some(new), root),
+                };
+                let was = old.0.shadow_root(a).map(|r| old.0.children(r)).unwrap_or_default();
+                levels.push((was, new.children(root), Some(to)));
+            }
         }
         let mut lists: Vec<(NodeId, Vec<NodeId>, Vec<NodeId>)> = Vec::new();
         for gone in olds[same..].iter().filter_map(|n| known.get(n).copied()) {
@@ -420,6 +429,7 @@ fn grow(
             while let Some((a, b)) = pairs.pop() {
                 w.made.insert(a, b);
                 pairs.extend(new.children(a).into_iter().zip(doc.children(b)));
+                pairs.extend(new.shadow_root(a).zip(doc.shadow_root(b)));
             }
             match lists.last_mut() {
                 Some((p, added, _)) if *p == to && next.is_none_or(|n| doc.prev_sibling(n) == Some(node)) => {
@@ -506,7 +516,7 @@ fn inline(
         let parent = w.after.and_then(|a| doc.parent(a));
         let head = parent.filter(|&p| doc.tag_name(p) == Some("head"));
         let body = head.and_then(|h| doc.next_sibling(h));
-        let parsed = super::node::parse_fragment(&w.html, &doc, parent.unwrap_or(doc.root()));
+        let parsed = super::node::parse_fragment(&w.html, &doc, parent.unwrap_or(doc.root()), true);
         ((parsed, head), body.filter(|&b| doc.tag_name(b) == Some("body")))
     };
     let ((parsed, roots), head) = parsed;
@@ -559,6 +569,7 @@ fn fresh_scripts(w: &mut Writer) -> Vec<NodeId> {
             found.extend(w.made.get(&n));
         }
         stack.extend(doc.children(n).into_iter().rev());
+        stack.extend(doc.shadow_root(n));
     }
     found.truncate(closed);
     let new = found.split_off(w.started.min(found.len()));

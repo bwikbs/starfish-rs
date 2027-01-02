@@ -49,7 +49,7 @@ use std::rc::Rc;
 
 use starfish_css::{KeyframesRule, Rule, Stylesheet};
 use crate::container::Containers;
-use starfish_dom::{Document, Interaction};
+use starfish_dom::{Document, Interaction, SheetFile};
 
 pub use calc::MathExpr;
 pub use animate::{
@@ -1657,12 +1657,18 @@ fn gates_match(gates: &[starfish_css::Gate], vp: Viewport) -> bool {
 /// subtree, in document order. Plain-children DFS: nested shadow roots are not
 /// in the child chain, so they (correctly) form separate scopes. E151-M5: with its
 /// `media`.
-fn gather_shadow_styles(doc: &Document, sr: NodeId) -> Vec<(String, Option<&str>, Option<NodeId>)> {
+fn gather_shadow_styles(doc: &Document, sr: NodeId) -> Vec<(std::rc::Rc<[SheetFile]>, Option<&str>, Option<NodeId>)> {
+    let one = |css: String| [SheetFile { css, from: None }].into();
     let mut out = Vec::new();
     let mut stack = doc.children(sr);
     stack.reverse(); // process in document order
     while let Some(n) = stack.pop() {
-        if doc.tag_name(n) == Some("style") && !doc.cssom().disabled.contains(&n) {
+        let on = !doc.cssom().disabled.contains(&n);
+        // E230-M2: what had to be loaded, or may not apply.
+        let loaded = doc.shadow_sheet(n).filter(|_| on);
+        if let Some(files) = loaded {
+            out.push((files, doc.get_attribute(n, "media"), Some(n)));
+        } else if doc.tag_name(n) == Some("style") && on {
             let mut text = String::new();
             for c in doc.children(n) {
                 if let starfish_dom::NodeKind::Text(t) = doc.kind(c) {
@@ -1674,14 +1680,14 @@ fn gather_shadow_styles(doc: &Document, sr: NodeId) -> Vec<(String, Option<&str>
                 Some((source, css)) if *source == text => css.to_string(),
                 _ => text,
             };
-            out.push((text, doc.get_attribute(n, "media"), Some(n)));
+            out.push((one(text), doc.get_attribute(n, "media"), Some(n)));
         }
         let mut kids = doc.children(n);
         kids.reverse();
         stack.extend(kids);
     }
     let adopted = doc.cssom().adopted.get(&sr).into_iter().flatten(); // E108-M3
-    out.extend(adopted.map(|css| (css.clone(), None, None)));
+    out.extend(adopted.map(|css| (one(css.clone()), None, None)));
     out
 }
 

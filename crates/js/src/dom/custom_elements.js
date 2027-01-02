@@ -402,6 +402,13 @@
     defineProperty(g, C.name, { value: C, writable: true, configurable: true });
   }
   defineProperty(ElementInternals, 'length', { value: 0, configurable: true });
+  // E230-M1: a definition can refuse a shadow root.
+  const { attachShadow } = g.Element.prototype;
+  defineProperty(g.Element.prototype, 'attachShadow', { value: { attachShadow(init) {
+    const def = this instanceof HTMLElement && byName.size && (lookup(this.localName) || (recordOf(this) || {}).def);
+    if (def && def.noShadow) throw unsupported("Failed to execute 'attachShadow' on 'Element': The element's definition disables it.");
+    return attachShadow.call(this, init);
+  } }.attachShadow, writable: true, enumerable: true, configurable: true });
   const { attachInternals } = {
     attachInternals() {
       const r = this instanceof HTMLElement && record(this), fail = (m) =>

@@ -1294,6 +1294,7 @@ pub(crate) fn adopt(ctx: &mut Context, value: Option<&JsValue>) -> JsResult<()> 
         while let Some((old, new)) = stack.pop() {
             pairs.push((old, new));
             stack.extend(source.children(old).into_iter().zip(target.children(new)));
+            stack.extend(source.shadow_root(old).zip(target.shadow_root(new))); // E230-M1
         }
     }
     node.shared.borrow_mut().detach(node.id);

@@ -581,7 +581,7 @@ fn r_create_contextual_fragment(this: &JsValue, args: &[JsValue], ctx: &mut Cont
             .filter(|&e| doc.tag_name(e) != Some("html"))
             .or_else(|| super::node::find_body(&doc))
             .unwrap_or(start);
-        super::node::parse_fragment(&html, &doc, context)
+        super::node::parse_fragment(&html, &doc, context, false)
     };
     let (holder, scripts) = {
         let mut doc = shared.borrow_mut();

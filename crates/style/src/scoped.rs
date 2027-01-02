@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use starfish_css::{PseudoElement, Rule, Stylesheet};
-use starfish_dom::{Document, NodeId};
+use starfish_dom::{Document, NodeId, SheetFile};
 
 use crate::cascade::CascadeCache;
 use crate::{active_sheets, gather_shadow_styles, ActiveSheets, Viewport};
@@ -16,7 +16,7 @@ pub(crate) type SheetList = Rc<Vec<Stylesheet>>;
 
 /// The text and the `media` of each sheet, and the element it is of where a `@scope` may
 /// begin there.
-type Texts = Vec<(String, Option<String>, Option<u32>)>;
+type Texts = Vec<(Rc<[SheetFile]>, Option<String>, Option<u32>)>;
 
 thread_local! {
     static KEPT: RefCell<HashMap<Texts, SheetList>> = RefCell::default();
@@ -28,26 +28,52 @@ const MOST: usize = 256;
 pub(crate) fn sheets_of(doc: &Document, sr: NodeId) -> SheetList {
     let texts: Texts =
         gather_shadow_styles(doc, sr).into_iter().map(|(t, m, n)| {
-            let owner = n.map(NodeId::index).filter(|_| t.to_ascii_lowercase().contains("@scope"));
+            let scoped = |f: &SheetFile| f.css.to_ascii_lowercase().contains("scope");
+            let owner = n.map(NodeId::index).filter(|_| t.iter().any(scoped));
             (t, m.map(str::to_string), owner)
         }).collect();
     KEPT.with_borrow_mut(|kept| {
         if let Some(list) = kept.get(&texts) {
             return list.clone();
         }
-        let parse = |(css, media, owner): &(String, Option<String>, Option<u32>)| {
+        let parse = |(files, media, owner): &(Rc<[SheetFile]>, Option<String>, Option<u32>)| {
             let media = media.as_deref().map(starfish_css::parse_media_query);
-            let sheet = starfish_css::parse_stylesheet(css);
-            sheet.owner.set(*owner);
-            Stylesheet { media, ..sheet }
+            let mut sheets = parse_files(files);
+            for sheet in &mut sheets {
+                sheet.owner.set(*owner);
+                sheet.media = media.clone();
+            }
+            sheets
         };
-        let list: SheetList = Rc::new(texts.iter().map(parse).collect());
+        let list: SheetList = Rc::new(texts.iter().flat_map(parse).collect());
         if kept.len() == MOST {
             kept.clear();
         }
         kept.insert(texts, list.clone());
         list
     })
+}
+
+/// E230-M2: the sheets of `files` in the order of the cascade: what one imports is before it.
+fn parse_files(files: &[SheetFile]) -> Vec<Stylesheet> {
+    let mut sheets: Vec<Stylesheet> = Vec::new();
+    // Where each goes: after all it imports.
+    let mut order: Vec<usize> = Vec::new();
+    for (i, file) in files.iter().enumerate() {
+        let importer = file.from.and_then(|(by, n)| Some((by, sheets.get(by)?, sheets[by].imports.get(n)?)));
+        let (sheet, at) = match importer {
+            Some((by, sheet, import)) => {
+                let scopes = sheet.scopes.iter().chain(&import.scope).cloned().collect();
+                let imported = starfish_css::parse_scoped_stylesheet(&file.css, scopes).imported(sheet, import);
+                (imported, order.iter().position(|&o| o == by).unwrap_or(order.len()))
+            }
+            None => (starfish_css::parse_stylesheet(&file.css), order.len()),
+        };
+        sheets.push(sheet);
+        order.insert(at, i);
+    }
+    let mut sheets: Vec<_> = sheets.into_iter().map(Some).collect();
+    order.into_iter().filter_map(|i| sheets[i].take()).collect()
 }
 
 /// The active rules of the UA sheet and of the sheets of each shadow root.
