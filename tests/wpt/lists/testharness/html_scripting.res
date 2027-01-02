@@ -597,19 +597,19 @@ http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-
 http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-writeln/document.writeln-01.xhtml
 http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-writeln/document.writeln-02.html
 http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-writeln/document.writeln-03.html
-# [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-encoding.html
-# [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-style-attribute.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-encoding.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-style-attribute.html
 # [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-base-pushstate.html
 # [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-base.html
 # [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-moretests.html
 # [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-pushstate.html
 # [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url.html
-# [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe.html
 http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Element-setHTMLUnsafe-04.html
-# [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/html-unsafe-methods/setHTMLUnsafe-CEReactions.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/html-unsafe-methods/setHTMLUnsafe-CEReactions.html
 # [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/html-unsafe-methods/setHTMLUnsafe-runScripts.tentative.html
 # [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/html-unsafe-methods/setHTMLUnsafe-xml.html
-# [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/html-unsafe-methods/setHTMLUnsafe.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/html-unsafe-methods/setHTMLUnsafe.html
 http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-the-input-stream/004.html
 http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-the-input-stream/006.html
 http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-the-input-stream/015.html
