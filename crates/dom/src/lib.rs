@@ -194,6 +194,21 @@ pub enum CanvasGradientKind {
         y1: f32,
         r1: f32,
     },
+    /// E235-M2: around `(x, y)`, from the angle `start` on (radians, clockwise).
+    Conic { start: f32, x: f32, y: f32 },
+}
+
+/// E235-M3: how the text of a canvas is set, next to its font.
+#[derive(Clone, PartialEq, Debug, Default)]
+pub struct CanvasTextStyle {
+    pub rtl: bool,
+    /// px.
+    pub letter_spacing: f32,
+    pub word_spacing: f32,
+    /// `fontKerning` is `none`.
+    pub no_kerning: bool,
+    /// OpenType features, for `fontVariantCaps`.
+    pub features: Vec<([u8; 4], u32)>,
 }
 
 /// E20-M2: a snapshot of a `CanvasGradient` (geometry + color stops) recorded
@@ -257,6 +272,8 @@ pub enum CanvasTextAlign {
 /// E20-M3: canvas `textBaseline` mode.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum CanvasTextBaseline {
+    Hanging, // E235-M3
+    Ideographic,
     Alphabetic,
     Top,
     Middle,
@@ -382,6 +399,12 @@ pub enum CanvasOp {
     SetStrokeStylePattern(CanvasPattern),
     /// E149-M6: the whole bitmap is this from here on, whatever the state.
     Bitmap(std::sync::Arc<CanvasPixels>),
+    /// E235-M2: always the first: `{ alpha: false }`, a bitmap without transparency.
+    Opaque,
+    /// E235-M2: `beginLayer()` / `endLayer()`: what is between them is drawn as one image.
+    BeginLayer,
+    EndLayer,
+    SetTextStyle(CanvasTextStyle), // E235-M3
 }
 
 /// E77-M1: user-interaction state, set by a window shell and read by the
@@ -2183,7 +2206,9 @@ impl Document {
     /// `getContext("2d")` and whenever `width`/`height` is set (per spec, a
     /// dimension change clears the bitmap). Does NOT bump `mutation_version`.
     pub fn canvas_reset(&mut self, id: NodeId) {
-        self.canvas_ops.insert(id, Vec::new());
+        let ops = self.canvas_ops.entry(id).or_default();
+        let opaque = ops.first() == Some(&CanvasOp::Opaque); // E235-M2
+        ops.truncate(opaque as usize);
         self.canvas_tainted.remove(&id); // E143-M10
         self.canvas_weight.remove(&id);
     }

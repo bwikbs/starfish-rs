@@ -32,9 +32,6 @@
     'KeyboardEvent', 'FocusEvent', 'InputEvent', 'CompositionEvent', 'WheelEvent',
     'PointerEvent', 'Touch', 'TouchList', 'TouchEvent', 'DragEvent', 'HashChangeEvent', 'PopStateEvent', 'PageTransitionEvent',
     'getSelection', 'Selection', 'CanvasRenderingContext2D',
-    // E149-M6: a worker's thread rasterizes nothing.
-    'OffscreenCanvas', 'OffscreenCanvasRenderingContext2D', 'ImageBitmap',
-    'ImageBitmapRenderingContext', 'createImageBitmap',
     'StorageEvent', 'SubmitEvent', 'ToggleEvent', 'BeforeUnloadEvent', 'ClipboardEvent',
     'AnimationEvent', 'TransitionEvent',
     'MediaError', 'TextTrack', 'TextTrackCue', 'TextTrackCueList', 'TextTrackList', 'TimeRanges',

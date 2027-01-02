@@ -381,8 +381,6 @@ fn a_canvas_with_foreign_pixels_has_no_readers() {
         ("an image", plain, put),
         ("a redirect", "await load(i, '/moved.png')", put),
         ("a pattern", plain, "x.fillStyle = x.createPattern(i, 'repeat'); x.fillStyle = 'red'"),
-        ("not loaded by the page", "i = new DOMParser().parseFromString('<img src=' + X + '>', \
-            'text/html').querySelector('img')", put),
         ("a canvas", plain, "const d = new_(); d.getContext('2d').drawImage(i, 0, 0); \
             x.drawImage(d, 0, 0)"),
         ("other names for the image", "await load(i, '/blue.png'); \
@@ -402,6 +400,9 @@ fn a_canvas_with_foreign_pixels_has_no_readers() {
     ] {
         assert_eq!(said(&canvas(set, draw), &[]), secret, "{name}");
     }
+    // E235-M2: an image that the page did not load draws nothing.
+    let set = "i = new DOMParser().parseFromString('<img src=' + X + '>', 'text/html').querySelector('img')";
+    assert_eq!(said(&canvas(set, put), &[]), shows("0,0,0,0 data:imag blob"));
 }
 
 /// E149-M6: a bitmap or an offscreen canvas made of such pixels is as unreadable, and

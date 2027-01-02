@@ -38,6 +38,12 @@ pub fn set_image_sizer(f: ImageSizer) {
     SIZER.set(Some(f));
 }
 
+/// E235-M1: for the workers of this thread.
+#[cfg(all(feature = "canvas", feature = "workers"))]
+pub(crate) fn image_sizer() -> Option<ImageSizer> {
+    SIZER.get()
+}
+
 /// E149-M6: the size of an image file, in pixels; `None`: it is broken, or not made of
 /// pixels.
 #[cfg(feature = "canvas")]
@@ -488,6 +494,19 @@ fn state_of(this: &JsValue, ctx: &Context) -> JsResult<(Option<Load>, Option<(f3
         (load, size)
     });
     Ok(found.unwrap_or_default())
+}
+
+/// E235-M2: `None`: no image is there yet; else whether it is a whole one.
+#[cfg(feature = "canvas")]
+pub(crate) fn loaded(img: &JsValue, ctx: &Context) -> JsResult<Option<bool>> {
+    let (load, size) = state_of(img, ctx)?;
+    Ok(load.filter(|l| !l.source.is_empty()).and_then(|l| l.done).map(|done| done && size.is_some()))
+}
+
+/// E235-M2: the size of a loaded image.
+#[cfg(feature = "canvas")]
+pub(crate) fn size_of(img: &JsValue, ctx: &Context) -> Option<(f32, f32)> {
+    state_of(img, ctx).ok()?.1
 }
 
 /// `complete`: nothing to load, or the load is over.

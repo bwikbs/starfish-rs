@@ -27,7 +27,7 @@ use crate::image_store::ImageStore;
 use crate::svg_path::PathOp;
 use starfish_dom::{
     CanvasColor, CanvasGradient, CanvasGradientKind, CanvasImageSrc, CanvasLineCap, CanvasLineJoin,
-    CanvasOp, CanvasTextAlign, CanvasTextBaseline,
+    CanvasOp, CanvasTextAlign, CanvasTextBaseline, CanvasTextStyle,
 };
 
 /// Paint the display list onto a fresh `width × height` white pixmap.
@@ -888,9 +888,11 @@ fn clip_mask(slot: &mut Option<Mask>, w: u32, h: u32, r: Px) -> Option<&mut Mask
     Some(mask)
 }
 
-/// Box-blur radius for a blur length, as `apply_filters` / shadows derive it.
-fn blur_radius(blur: f32) -> i32 {
-    ((blur / 2.0).round() as i32).max(0)
+/// Box-blur radius for the standard deviation of `blur()` and `drop-shadow()`: three passes
+/// of radius r are about a gaussian of r (Filter Effects 1 §6.1). E235-M2: not the half of it,
+/// as for the blur radius of a `box-shadow`.
+fn blur_radius(stddev: f32) -> i32 {
+    (stddev.round() as i32).max(0)
 }
 
 /// How far `filter` can move a layer's pixels: 3 box-blur passes of radius r
@@ -2068,8 +2070,7 @@ fn apply_filters(pixmap: &mut Pixmap, filter: &[FilterFn]) {
             FilterFn::Url(_) => {} // E100-M2: painted as `PushSvgFilter`
             FilterFn::Blur(stddev) => {
                 let cap = pixmap.width().max(pixmap.height()) as i32;
-                // Match the box-shadow radius convention (stddev → box radius).
-                let r = ((stddev / 2.0).round() as i32).clamp(0, cap.max(1));
+                let r = blur_radius(stddev).min(cap.max(1));
                 box_blur_rgba(pixmap, r);
             }
             FilterFn::Brightness(b) => {
@@ -2515,17 +2516,17 @@ fn drop_shadow_filter(pixmap: &mut Pixmap, dx: f32, dy: f32, blur: f32, color: R
         for (s, d) in src.chunks_exact(4).zip(dst.chunks_exact_mut(4)) {
             let a = s[3] as u32;
             // shadow straight color = color.rgb; shadow alpha = a * color.a / 255.
-            let sa = a * ca / 255;
-            d[0] = (color.r as u32 * sa / 255) as u8;
-            d[1] = (color.g as u32 * sa / 255) as u8;
-            d[2] = (color.b as u32 * sa / 255) as u8;
+            let sa = (a * ca + 127) / 255;
+            d[0] = ((color.r as u32 * sa + 127) / 255) as u8;
+            d[1] = ((color.g as u32 * sa + 127) / 255) as u8;
+            d[2] = ((color.b as u32 * sa + 127) / 255) as u8;
             d[3] = sa as u8;
         }
     }
     // (2) blur the shadow.
     if blur > 0.0 {
         let cap = w.max(h) as i32;
-        let r = ((blur / 2.0).round() as i32).clamp(0, cap.max(1));
+        let r = blur_radius(blur).min(cap.max(1));
         box_blur_rgba(&mut shadow, r);
     }
     // (3) composite the shadow into a fresh out pixmap at offset (dx, dy).
@@ -2629,7 +2630,39 @@ fn composite_layer(
         blend_mode: to_sk_blend(blend),
         ..Default::default()
     };
-    dst.draw_pixmap(x, y, layer.as_ref(), &paint, Transform::identity(), None);
+    draw_blended(dst, layer, &paint, Transform::from_translate(x as f32, y as f32), None);
+}
+
+/// E235-M2: `draw_pixmap`, with the modes that take a colour as a whole as Compositing 1
+/// §10.2 has them: tiny-skia leaves those out of gamut that get darker.
+fn draw_blended(
+    dst: &mut Pixmap,
+    layer: &Pixmap,
+    paint: &PixmapPaint,
+    at: Transform,
+    clip: Option<&tiny_skia::Mask>,
+) {
+    use tiny_skia::BlendMode as Sk;
+    let mode = match paint.blend_mode {
+        Sk::Hue => BlendMode::Hue,
+        Sk::Saturation => BlendMode::Saturation,
+        Sk::Color => BlendMode::Color,
+        Sk::Luminosity => BlendMode::Luminosity,
+        _ => return dst.draw_pixmap(0, 0, layer.as_ref(), paint, at, clip),
+    };
+    let Some(mut src) = Pixmap::new(dst.width(), dst.height()) else { return };
+    let plain = PixmapPaint { opacity: paint.opacity, ..Default::default() };
+    src.draw_pixmap(0, 0, layer.as_ref(), &plain, at, None);
+    let unit = |p: &[u8]| [p[0], p[1], p[2], p[3]].map(|c| f32::from(c) / 255.0);
+    let pixels = dst.data_mut().chunks_exact_mut(4).zip(src.data().chunks_exact(4));
+    for (i, (d, s)) in pixels.enumerate().filter(|(_, (_, s))| s[3] != 0) {
+        let covered = clip.map_or(1.0, |m| f32::from(m.data()[i]) / 255.0);
+        let (below, s) = (unit(d), unit(s));
+        let mixed = crate::svg_filter::blend(mode, s, below);
+        for k in 0..4 {
+            d[k] = ((below[k] + (mixed[k] - below[k]) * covered) * 255.0).round() as u8;
+        }
+    }
 }
 
 /// Composite a transform layer onto `dst` through its `[a,b,c,d,e,f]` matrix,
@@ -3169,6 +3202,7 @@ struct CanvasState {
     filter: Vec<FilterFn>,
     /// Backing → drawing surface: identity, or `canvas_draw`'s layer pad.
     device: Transform,
+    text: CanvasTextStyle, // E235-M3
 }
 
 impl CanvasState {
@@ -3212,6 +3246,7 @@ impl CanvasState {
             ),
             filter: Vec::new(),
             device: Transform::identity(),
+            text: CanvasTextStyle::default(),
         }
     }
 }
@@ -3278,9 +3313,53 @@ fn replay_canvas_into_backing(
     // The current path builder + current point (for arc's "line to start").
     let mut pb = PathBuilder::new();
     let mut cur: Option<(f32, f32)> = None;
+    // E235-M2: what is below each open layer.
+    let mut below: Vec<Pixmap> = Vec::new();
+    let opaque = ops.first() == Some(&CanvasOp::Opaque);
+    if opaque {
+        back.fill(Color::BLACK);
+    }
+    // A layer that is still open at the end is not shown.
+    let mut open = Vec::new();
+    for (i, op) in ops.iter().enumerate() {
+        match op {
+            CanvasOp::BeginLayer => open.push(i),
+            CanvasOp::EndLayer => drop(open.pop()),
+            _ => {}
+        }
+    }
+    let ops = &ops[..open.first().copied().unwrap_or(ops.len())];
+    let mut depths: Vec<usize> = Vec::new();
 
     for op in ops {
         match op {
+            CanvasOp::Opaque => {}
+            CanvasOp::BeginLayer => {
+                // shortcut: a layer is as large as the bitmap, so that its filter or shadow does
+                // not see what is outside; pad it as `canvas_draw` does when a page shows that.
+                let Some(layer) = Pixmap::new(bw, bh) else { return };
+                below.push(std::mem::replace(back, layer));
+                depths.push(stack.len());
+                stack.push(st.clone());
+                let blank = CanvasState::default_state();
+                (st.global_alpha, st.composite) = (blank.global_alpha, blank.composite);
+                (st.shadow, st.filter, st.clip) = (blank.shadow, blank.filter, None);
+            }
+            CanvasOp::EndLayer => {
+                let (Some(under), Some(depth)) = (below.pop(), depths.pop()) else { continue };
+                let layer = std::mem::replace(back, under);
+                stack.truncate(depth + 1);
+                st = stack.pop().unwrap_or(st);
+                // (Nothing is drawn through a transform that flattens it.)
+                let t = st.transform;
+                if t.sx * t.sy != t.kx * t.ky {
+                    canvas_draw(back, &mut st, None, |b, st| {
+                        let paint = PixmapPaint { opacity: st.global_alpha, ..Default::default() };
+                        b.draw_pixmap(0, 0, layer.as_ref(), &paint, st.device, st.clip.as_ref());
+                    });
+                }
+            }
+            CanvasOp::SetTextStyle(t) => st.text = t.clone(),
             CanvasOp::SetFillStyle(c) => st.fill = CanvasPaintSrc::Color(*c),
             CanvasOp::SetStrokeStyle(c) => st.stroke = CanvasPaintSrc::Color(*c),
             CanvasOp::SetFillStyleGradient(g) => st.fill = CanvasPaintSrc::Gradient(g.clone()),
@@ -3304,10 +3383,10 @@ fn replay_canvas_into_backing(
             CanvasOp::SetTransform(a, b, c, d, e, f) => {
                 st.transform = Transform::from_row(*a, *b, *c, *d, *e, *f);
             }
-            CanvasOp::FillRect(x, y, w, h) => canvas_draw(back, &mut st, true, |b, st| {
+            CanvasOp::FillRect(x, y, w, h) => canvas_draw(back, &mut st, Some(true), |b, st| {
                 fill_canvas_rect(b, *x, *y, *w, *h, st)
             }),
-            CanvasOp::StrokeRect(x, y, w, h) => canvas_draw(back, &mut st, false, |b, st| {
+            CanvasOp::StrokeRect(x, y, w, h) => canvas_draw(back, &mut st, Some(false), |b, st| {
                 stroke_canvas_rect(b, *x, *y, *w, *h, st)
             }),
             CanvasOp::ClearRect(x, y, w, h) => clear_canvas_rect(back, *x, *y, *w, *h, &st),
@@ -3326,6 +3405,8 @@ fn replay_canvas_into_backing(
                     let t = std::mem::replace(&mut st.transform, Transform::identity());
                     canvas_clip(&mut st, &path, op, bw, bh);
                     st.transform = t;
+                } else {
+                    st.clip = Mask::new(bw, bh); // E235-M2: an empty path lets nothing through
                 }
             }
             // E100-M5: a Path2D, built aside so the current path is untouched.
@@ -3363,7 +3444,7 @@ fn replay_canvas_into_backing(
                 x,
                 y,
                 max_width,
-            } => canvas_draw(back, &mut st, true, |b, st| {
+            } => canvas_draw(back, &mut st, Some(true), |b, st| {
                 draw_canvas_text(b, st, text, *x, *y, *max_width, &st.fill, fonts, false)
             }),
             CanvasOp::StrokeText {
@@ -3371,15 +3452,15 @@ fn replay_canvas_into_backing(
                 x,
                 y,
                 max_width,
-            } => canvas_draw(back, &mut st, false, |b, st| {
+            } => canvas_draw(back, &mut st, Some(false), |b, st| {
                 draw_canvas_text(b, st, text, *x, *y, *max_width, &st.stroke, fonts, true)
             }),
             CanvasOp::DrawImage {
                 source,
                 src_rect,
                 dst,
-            } => canvas_draw(back, &mut st, true, |b, st| {
-                draw_canvas_image(b, st, source, *src_rect, *dst, images)
+            } => canvas_draw(back, &mut st, None, |b, st| {
+                draw_canvas_image(b, st, source, *src_rect, *dst, (images, fonts))
             }),
             // --- E100-M5 ---
             CanvasOp::PutImageData { x, y, w, h, data } => {
@@ -3417,6 +3498,11 @@ fn replay_canvas_into_backing(
                 }
             }
             path_op => canvas_path_add(&mut pb, &mut cur, path_op, st.transform),
+        }
+        // (Only these leave anything else than what was opaque before.)
+        let clears = matches!(op, CanvasOp::ClearRect(..) | CanvasOp::PutImageData { .. } | CanvasOp::Bitmap(_));
+        if opaque && below.is_empty() && (clears || st.composite != tiny_skia::BlendMode::SourceOver) {
+            back.data_mut().chunks_exact_mut(4).for_each(|p| p[3] = 255);
         }
     }
 }
@@ -3617,7 +3703,15 @@ fn canvas_path_draw(
     } else {
         path
     };
-    canvas_draw(back, st, !stroke, |b, st| {
+    let pruned;
+    let path = if stroke {
+        let Some(p) = without_points(path) else { return };
+        pruned = p;
+        &pruned
+    } else {
+        path
+    };
+    canvas_draw(back, st, Some(!stroke), |b, st| {
         let src = if stroke { &st.stroke } else { &st.fill };
         let t = if device && !stroke {
             st.device
@@ -3636,8 +3730,51 @@ fn canvas_path_draw(
     });
 }
 
+/// E235-M2: `path` without its lines and curves of no length, which are not stroked (HTML
+/// "trace a path"); `None`: there is nothing else in it.
+fn without_points(path: &tiny_skia::Path) -> Option<tiny_skia::Path> {
+    use tiny_skia::PathSegment as S;
+    let mut pb = PathBuilder::new();
+    let (mut start, mut at) = (Point::zero(), Point::zero());
+    // Whether the subpath has anything yet.
+    let mut open = false;
+    for s in path.segments() {
+        let (points, end): (&[Point], Point) = match &s {
+            S::MoveTo(p) => {
+                (start, at, open) = (*p, *p, false);
+                continue;
+            }
+            S::Close => {
+                if open {
+                    pb.close();
+                }
+                (at, open) = (start, false);
+                continue;
+            }
+            S::LineTo(p) => (&[], *p),
+            S::QuadTo(a, p) => (&[*a], *p),
+            S::CubicTo(a, b, p) => (&[*a, *b], *p),
+        };
+        if end == at && points.iter().all(|p| *p == at) {
+            continue;
+        }
+        if !open {
+            pb.move_to(at.x, at.y);
+            open = true;
+        }
+        match s {
+            S::LineTo(p) => pb.line_to(p.x, p.y),
+            S::QuadTo(a, p) => pb.quad_to(a.x, a.y, p.x, p.y),
+            S::CubicTo(a, b, p) => pb.cubic_to(a.x, a.y, b.x, b.y, p.x, p.y),
+            _ => {}
+        }
+        at = end;
+    }
+    pb.finish()
+}
+
 /// E100-M5: run one canvas draw (`fill` says whether it paints with the fill
-/// or the stroke source). The common case (source-over, no shadow, no filter,
+/// or the stroke source; E235-M2: `None`, an image or a layer, with neither). The common case (source-over, no shadow, no filter,
 /// no single-axis pattern) draws straight into `back` through the clip.
 /// Otherwise `draw` paints an unclipped transparent layer that gets the
 /// pattern's repeat band and the filter; its shadow and then the layer are
@@ -3651,13 +3788,13 @@ fn canvas_path_draw(
 fn canvas_draw(
     back: &mut Pixmap,
     st: &mut CanvasState,
-    fill: bool,
+    fill: Option<bool>,
     draw: impl FnOnce(&mut Pixmap, &CanvasState),
 ) {
     let (sc, blur, (dx, dy)) = st.shadow;
     let shadow = sc.a > 0 && (blur > 0.0 || dx != 0.0 || dy != 0.0);
-    let banded = matches!(if fill { &st.fill } else { &st.stroke },
-        CanvasPaintSrc::Pattern(p) if p.repeat != (true, true));
+    let banded = matches!(painted_with(st, fill),
+        Some(CanvasPaintSrc::Pattern(p)) if p.repeat != (true, true));
     if st.composite == tiny_skia::BlendMode::SourceOver
         && !shadow
         && st.filter.is_empty()
@@ -3666,13 +3803,10 @@ fn canvas_draw(
         draw(back, st);
         return;
     }
-    let pad = if shadow {
-        (dx.abs().max(dy.abs()) + blur * 1.5 + 2.0)
-            .ceil()
-            .min(1024.0) as i32
-    } else {
-        0
-    };
+    // shortcut: a shadow from further than this outside the bitmap is not seen; draw its
+    // source apart when a page has one.
+    let reach = if shadow { (dx.abs().max(dy.abs()) + blur * 1.5 + 2.0).ceil() as i32 } else { 0 };
+    let pad = reach.saturating_add(filter_outset(&st.filter)).min(1024);
     let (w, h) = (
         back.width() + 2 * pad as u32,
         back.height() + 2 * pad as u32,
@@ -3684,7 +3818,7 @@ fn canvas_draw(
     st.transform = t.post_translate(pad as f32, pad as f32);
     st.device = Transform::from_translate(pad as f32, pad as f32);
     draw(&mut layer, st);
-    let band = canvas_pattern_band(if fill { &st.fill } else { &st.stroke }, st, w, h);
+    let band = painted_with(st, fill).and_then(|s| canvas_pattern_band(s, st, w, h));
     (st.clip, st.transform, st.device) = (clip, t, Transform::identity());
     if let Some(band) = band {
         layer.apply_mask(&band);
@@ -3697,17 +3831,14 @@ fn canvas_draw(
     let at = Transform::from_translate(-pad as f32, -pad as f32);
     if shadow {
         if let Some(s) = canvas_shadow(&layer, sc, blur) {
-            back.draw_pixmap(
-                0,
-                0,
-                s.as_ref(),
-                &paint,
-                at.post_translate(dx, dy),
-                st.clip.as_ref(),
-            );
+            draw_blended(back, &s, &paint, at.post_translate(dx, dy), st.clip.as_ref());
         }
     }
-    back.draw_pixmap(0, 0, layer.as_ref(), &paint, at, st.clip.as_ref());
+    draw_blended(back, &layer, &paint, at, st.clip.as_ref());
+}
+
+fn painted_with(st: &CanvasState, fill: Option<bool>) -> Option<&CanvasPaintSrc> {
+    fill.map(|fill| if fill { &st.fill } else { &st.stroke })
 }
 
 /// The shadow of a layer: its alpha in the shadow color, blurred (σ = blur/2;
@@ -3917,10 +4048,10 @@ fn canvas_paint<'a>(
 ) -> Option<Paint<'a>> {
     let global_alpha = st.global_alpha;
     match src {
-        CanvasPaintSrc::Gradient(g) if matches!(g.kind, CanvasGradientKind::Radial { .. }) => {
+        CanvasPaintSrc::Gradient(g) if !matches!(g.kind, CanvasGradientKind::Linear { .. }) => {
             canvas_gradient_shader(g, global_alpha, w, h)?; // the "paints nothing" cases
             let pix: &'a Pixmap =
-                scratch.insert(canvas_radial_pixmap(g, global_alpha, st.transform, w, h)?);
+                scratch.insert(canvas_gradient_pixmap(g, global_alpha, st.transform, w, h)?);
             Some(Paint {
                 anti_alias: true,
                 shader: tiny_skia::Pattern::new(
@@ -3981,25 +4112,15 @@ fn canvas_quality(st: &CanvasState) -> FilterQuality {
 /// `createRadialGradient`): per backing pixel, the largest ω whose circle
 /// (center and radius interpolated from circle 0 to circle 1, radius ≥ 0)
 /// passes through the pixel picks the stop color at ω (clamped); pixels on
-/// no circle stay transparent. `t` maps the gradient's user space to pixels.
-fn canvas_radial_pixmap(
+/// no circle stay transparent. `t` maps the gradient's user space to pixels. E235-M2: or a
+/// conic one, by the angle of each pixel.
+fn canvas_gradient_pixmap(
     g: &CanvasGradient,
     alpha: f32,
     t: Transform,
     w: u32,
     h: u32,
 ) -> Option<Pixmap> {
-    let CanvasGradientKind::Radial {
-        x0,
-        y0,
-        r0,
-        x1,
-        y1,
-        r1,
-    } = g.kind
-    else {
-        return None;
-    };
     let inv = t.invert()?;
     let mut last = 0.0_f32;
     let mut stops: Vec<(f32, CanvasColor)> = Vec::new();
@@ -4025,16 +4146,30 @@ fn canvas_radial_pixmap(
         )
         .premultiply()
     };
-    let (cdx, cdy, dr) = (x1 - x0, y1 - y0, r1 - r0);
-    let a = cdx * cdx + cdy * cdy - dr * dr;
     let mut pix = Pixmap::new(w, h)?;
-    for (i, out) in pix.pixels_mut().iter_mut().enumerate() {
+    let pixels = pix.pixels_mut().iter_mut().enumerate().map(|(i, out)| {
         let mut p = [Point::from_xy(
             (i as u32 % w) as f32 + 0.5,
             (i as u32 / w) as f32 + 0.5,
         )];
         inv.map_points(&mut p);
-        let (px, py) = (p[0].x - x0, p[0].y - y0);
+        (p[0], out)
+    });
+    let (x0, y0, r0, x1, y1, r1) = match g.kind {
+        CanvasGradientKind::Radial { x0, y0, r0, x1, y1, r1 } => (x0, y0, r0, x1, y1, r1),
+        CanvasGradientKind::Conic { start, x, y } => {
+            for (p, out) in pixels {
+                let turn = ((p.y - y).atan2(p.x - x) - start) / std::f32::consts::TAU;
+                *out = color_at(turn.rem_euclid(1.0));
+            }
+            return Some(pix);
+        }
+        CanvasGradientKind::Linear { .. } => return None,
+    };
+    let (cdx, cdy, dr) = (x1 - x0, y1 - y0, r1 - r0);
+    let a = cdx * cdx + cdy * cdy - dr * dr;
+    for (p, out) in pixels {
+        let (px, py) = (p.x - x0, p.y - y0);
         let b = px * cdx + py * cdy + r0 * dr;
         let c = px * px + py * py - r0 * r0;
         let roots = if a.abs() < 1e-6 {
@@ -4131,6 +4266,8 @@ fn canvas_gradient_shader(
             SpreadMode::Pad,
             Transform::identity(),
         ),
+        // (`canvas_gradient_pixmap` draws it.)
+        CanvasGradientKind::Conic { .. } => Some(Shader::SolidColor(Color::BLACK)),
     }
 }
 
@@ -4214,24 +4351,29 @@ fn draw_canvas_text(
         },
         weight: FontWeight(st.font_weight),
         size: st.font_size,
-        letter_spacing: 0.0,
-        word_spacing: 0.0,
-        features: &[], // E46-M1: canvas text has no font-feature-settings
-        kerning: FontKerning::Auto,
+        letter_spacing: st.text.letter_spacing,
+        word_spacing: st.text.word_spacing,
+        features: &st.text.features,
+        kerning: if st.text.no_kerning { FontKerning::None } else { FontKerning::Auto },
         // E46-M3: canvas text has no font-variation-settings
         variations: if st.font_stretch == 100.0 { &[] } else { &stretch },
     };
-    let words = starfish_layout::canvas_words(text).map(|w| fonts.shape(w, &q));
+    let words = starfish_layout::canvas_words(text, st.text.rtl).into_iter().map(|w| fonts.shape(w, &q));
     let glyphs: Vec<_> = words.flat_map(|w| w.to_vec()).collect();
     let advance: f32 = glyphs.iter().map(|g| g.x_advance).sum();
     if advance <= 0.0 {
         return;
     }
-    // textAlign x-shift (start/left = no shift; right/end = -advance; center = -advance/2).
+    // E235-M3: squeezed before it is aligned.
+    let squeeze = max_width.filter(|mw| advance > *mw && *mw > 0.0).map_or(1.0, |mw| mw / advance);
+    let drawn = advance * squeeze;
     let align_x = match st.text_align {
-        CanvasTextAlign::Start | CanvasTextAlign::Left => x,
-        CanvasTextAlign::End | CanvasTextAlign::Right => x - advance,
-        CanvasTextAlign::Center => x - advance / 2.0,
+        CanvasTextAlign::Left => x,
+        CanvasTextAlign::Right => x - drawn,
+        CanvasTextAlign::Center => x - drawn / 2.0,
+        CanvasTextAlign::Start | CanvasTextAlign::End => {
+            x - if (st.text_align == CanvasTextAlign::End) != st.text.rtl { drawn } else { 0.0 }
+        }
     };
     // textBaseline y-shift via line metrics (ascent/descent positive).
     let lm = fonts.line_metrics(&q);
@@ -4240,6 +4382,8 @@ fn draw_canvas_text(
         CanvasTextBaseline::Top => y + lm.ascent,
         CanvasTextBaseline::Bottom => y - lm.descent,
         CanvasTextBaseline::Middle => y + (lm.ascent - lm.descent) / 2.0,
+        CanvasTextBaseline::Hanging => y + fonts.script_baselines(&q).0,
+        CanvasTextBaseline::Ideographic => y + fonts.script_baselines(&q).1,
     };
 
     // Build one path of all glyph outlines at their pen positions (origin at 0).
@@ -4264,13 +4408,8 @@ fn draw_canvas_text(
     // start to align_x — so x=0 maps to align_x and x=advance maps to
     // align_x + min(advance, mw). Scaling about origin == scaling about the run
     // start, which is exactly the maxWidth behaviour.
-    let mut t = Transform::from_translate(align_x, baseline_y);
-    if let Some(mw) = max_width {
-        if advance > mw && mw > 0.0 {
-            let s = mw / advance;
-            t = t.pre_concat(Transform::from_scale(s, 1.0));
-        }
-    }
+    let t = Transform::from_translate(align_x, baseline_y)
+        .pre_concat(Transform::from_scale(squeeze, 1.0));
     // Compose with the CTM (CTM applies on the outside).
     let full = st.transform.pre_concat(t);
     let mut scratch = None;
@@ -4327,6 +4466,19 @@ fn canvas_source_pixmap(source: &CanvasImageSrc, images: &ImageStore) -> Option<
     })
 }
 
+/// E235-M2: an SVG image in its own size.
+fn svg_pixmap(source: &CanvasImageSrc, images: &ImageStore, fonts: &FontDb) -> Option<Pixmap> {
+    let CanvasImageSrc::Image(image) = source else { return None };
+    let svg = crate::image_store::parse_svg(&image.bytes)?;
+    let (width, height) = svg.natural.concrete();
+    let (w, h) = (width.round() as u32, height.round() as u32);
+    canvas_pixmap(w, h)?; // one that is not too large
+    let mut cmds = Vec::new();
+    let all = starfish_layout::Rect { x: 0.0, y: 0.0, width, height };
+    crate::display::emit_svg_into(&svg, fonts, images, all, &mut cmds);
+    Some(rasterize_rows_on(Color::TRANSPARENT, &cmds, w, h, 0..h, fonts, images))
+}
+
 /// E20-M3: draw an image (decoded `<img>` or a `<canvas>` snapshot) into the
 /// backing, honouring the CTM, global alpha, and clip. The image is first
 /// materialized into a source `Pixmap`, then composited through `st.transform`:
@@ -4339,14 +4491,14 @@ fn draw_canvas_image(
     source: &CanvasImageSrc,
     src_rect: Option<(f32, f32, f32, f32)>,
     dst: (f32, f32, Option<f32>, Option<f32>),
-    images: &ImageStore,
+    (images, fonts): (&ImageStore, &FontDb),
 ) {
     // Materialize the source into a Pixmap of (iw, ih) intrinsic pixels.
     let owned;
     let src_pix = match source {
         CanvasImageSrc::Pixels(p) => pixels_ref(p),
         _ => {
-            owned = canvas_source_pixmap(source, images);
+            owned = canvas_source_pixmap(source, images).or_else(|| svg_pixmap(source, images, fonts));
             owned.as_ref().map(Pixmap::as_ref)
         }
     };
@@ -4356,6 +4508,11 @@ fn draw_canvas_image(
     // Source crop (default = whole image).
     let (cx, cy, cw, ch) = src_rect.unwrap_or((0.0, 0.0, iw, ih));
     let (dx, dy, dw, dh) = dst;
+    let (dw, dh) = (dw.unwrap_or(cw), dh.unwrap_or(ch));
+    // E235-M2: a negative size is the same rectangle from its other side, not a mirror.
+    let forward = |at: f32, len: f32| (at.min(at + len), len.abs());
+    let ((cx, cw), (cy, ch)) = (forward(cx, cw), forward(cy, ch));
+    let ((dx, dw), (dy, dh)) = (forward(dx, dw), forward(dy, dh));
     // E149-M6: of what is outside of the image nothing is drawn where it would be.
     let inside = |at: f32, len: f32, size: f32, to: f32, to_len: f32| {
         if at >= 0.0 && at + len <= size {
@@ -4365,8 +4522,8 @@ fn draw_canvas_image(
         let by = to_len / len;
         (from, end - from, to + (from - at) * by, (end - from) * by)
     };
-    let (cx, cw, dx, dw) = inside(cx, cw, iw, dx, dw.unwrap_or(cw));
-    let (cy, ch, dy, dh) = inside(cy, ch, ih, dy, dh.unwrap_or(ch));
+    let (cx, cw, dx, dw) = inside(cx, cw, iw, dx, dw);
+    let (cy, ch, dy, dh) = inside(cy, ch, ih, dy, dh);
     if !(cw > 0.0 && ch > 0.0) {
         return;
     }

@@ -31,7 +31,28 @@ impl Document {
     /// Whether the ops since the last `canvas_settle` hold so much that it is time for
     /// another one.
     pub fn canvas_is_full(&self, id: NodeId) -> bool {
-        self.canvas_weight.get(&id).is_some_and(|w| *w > MOST)
+        self.canvas_weight.get(&id).is_some_and(|w| *w > MOST) && self.canvas_layers(id) == 0
+    }
+
+    /// E235-M2: how many layers of canvas `id` are open: its ops cannot become pixels then.
+    pub fn canvas_layers(&self, id: NodeId) -> usize {
+        let count = |op| self.canvas_ops(id).unwrap_or_default().iter().filter(|o| **o == op).count();
+        count(CanvasOp::BeginLayer) - count(CanvasOp::EndLayer)
+    }
+
+    /// E235-M2: the size of the bitmap of canvas `id`, by its attributes (HTML "rules for
+    /// parsing non-negative integers").
+    pub fn canvas_size(&self, id: NodeId) -> (u32, u32) {
+        let side = |name: &str, default: u32| {
+            let text = self.get_attribute(id, name)?;
+            let text = text.trim_start_matches([' ', '\t', '\n', '\x0c', '\r']);
+            let digits = text.strip_prefix(['+', '-']).unwrap_or(text);
+            let end = digits.find(|c: char| !c.is_ascii_digit()).unwrap_or(digits.len());
+            let n: u32 = digits[..end].parse().ok()?;
+            let ok = n <= i32::MAX as u32 && (n == 0 || !text.starts_with('-'));
+            Some(if ok { n } else { default })
+        };
+        (side("width", 300).unwrap_or(300), side("height", 150).unwrap_or(150))
     }
 
     /// Replace the ops of canvas `id` by the `pixels` they made and by its state.
@@ -82,6 +103,7 @@ fn slot(op: &CanvasOp) -> Option<u8> {
         SetShadow { .. } => 14,
         SetFilter(_) => 15,
         SetFontStretch(_) => 16,
+        SetTextStyle(_) => 17,
         _ => return None,
     })
 }
@@ -146,7 +168,7 @@ fn state_ops(ops: &[CanvasOp]) -> Vec<CanvasOp> {
         }
     }
     let last = levels.len() - 1;
-    let mut out = Vec::new();
+    let mut out: Vec<CanvasOp> = ops.first().filter(|o| **o == Opaque).cloned().into_iter().collect();
     for (i, (kept, m)) in levels.into_iter().enumerate() {
         out.extend(kept);
         if i == last {
@@ -162,6 +184,20 @@ fn state_ops(ops: &[CanvasOp]) -> Vec<CanvasOp> {
 mod tests {
     use super::*;
     use CanvasOp::*;
+
+    /// E235-M2.
+    #[test]
+    fn the_size_is_the_digits_an_attribute_starts_with() {
+        let mut doc = Document::new();
+        let id = doc.create_element("canvas");
+        for (text, want) in [
+            ("100.9", 100), ("100em", 100), (" +7%", 7), ("0x10", 0), ("-0", 0), ("-1", 300),
+            ("1e3", 1), ("", 300), ("x", 300), ("2147483648", 300), ("99999999999", 300),
+        ] {
+            doc.set_attribute(id, "width", text);
+            assert_eq!(doc.canvas_size(id), (want, 150), "{text:?}");
+        }
+    }
 
     #[test]
     fn the_state_without_the_drawing() {

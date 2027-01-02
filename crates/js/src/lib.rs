@@ -52,7 +52,7 @@ mod worker {
     }
 }
 #[cfg(feature = "canvas")] // E104-M5
-pub use dom::canvas::{set_canvas_rasterizer, CanvasRasterizer}; // E100-M5
+pub use dom::canvas::{set_canvas_rasterizer, CanvasRasterizer, WorkerFonts}; // E100-M5
 pub use dom::clipboard::{Clipboard, MemoryClipboard}; // E101-M3
 pub use dom::geometry::{set_painting, set_text_measurer, Painting}; // E105-M3c, E156-M2
 pub use dom::resource::{set_image_sizer, ImageSizer}; // E108-M1
@@ -5584,7 +5584,7 @@ el.remove();\
                 stops: vec![(0.0, red), (1.0, blue)],
             })
         );
-        assert_eq!(ops[1], CanvasOp::FillRect(0.0, 0.0, 100.0, 80.0));
+        assert_eq!(ops.last(), Some(&CanvasOp::FillRect(0.0, 0.0, 100.0, 80.0)));
     }
 
     #[cfg(feature = "canvas")] // E104-M5
@@ -5698,24 +5698,25 @@ el.remove();\
                ctx.font = 'bold italic 16px Arial, sans-serif';\
                ctx.textAlign = 'center';\
                ctx.textBaseline = 'top';\
-               ctx.font = 'bogus';\
+               ctx.font = 'bogus'; ctx.fillText('a', 0, 0);\
              </script>");
         assert!(out.errors.is_empty(), "script errors: {:?}", out.errors);
         let id = find_id_by_tag(&doc, "canvas");
         let ops = doc.canvas_ops(id).unwrap();
+        // (The font is recorded with the text.)
         assert_eq!(
-            ops,
-            &[
+            ops[..3],
+            [
+                CanvasOp::SetTextAlign(CanvasTextAlign::Center),
+                CanvasOp::SetTextBaseline(CanvasTextBaseline::Top),
                 CanvasOp::SetFont {
                     size_px: 16.0,
                     family: vec!["Arial".to_string(), "sans-serif".to_string()],
                     weight: 700,
                     italic: true,
                 },
-                CanvasOp::SetTextAlign(CanvasTextAlign::Center),
-                CanvasOp::SetTextBaseline(CanvasTextBaseline::Top),
             ],
-            "invalid font shorthand is ignored (no extra op)"
+            "invalid font shorthand is ignored"
         );
     }
 
@@ -5725,12 +5726,12 @@ el.remove();\
     fn canvas_font_stretch_pushes_an_op() {
         let (doc, out) = run("<canvas id='c'></canvas><script>\
                var ctx = document.getElementById('c').getContext('2d');\
-               ctx.fontStretch = 'condensed'; ctx.fontStretch = '75%'; ctx.measureText('a');\
+               ctx.fontStretch = 'condensed'; ctx.fontStretch = '75%'; ctx.fillText('a', 0, 0);\
                console.log(ctx.fontStretch);</script>");
         assert!(out.errors.is_empty(), "script errors: {:?}", out.errors);
         assert_eq!(out.console[0].text, "condensed");
         let ops = doc.canvas_ops(find_id_by_tag(&doc, "canvas")).unwrap();
-        assert_eq!(ops, &[starfish_dom::CanvasOp::SetFontStretch(75.0)]);
+        assert!(ops.contains(&starfish_dom::CanvasOp::SetFontStretch(75.0)), "{ops:?}");
     }
 
     #[cfg(feature = "canvas")] // E104-M5
@@ -5746,9 +5747,10 @@ el.remove();\
         assert!(out.errors.is_empty(), "script errors: {:?}", out.errors);
         let id = find_id_by_tag(&doc, "canvas");
         let ops = doc.canvas_ops(id).unwrap();
+        // (After what the text is set with.)
         assert_eq!(
-            ops,
-            &[
+            ops[3..],
+            [
                 CanvasOp::FillText {
                     text: "Hi".to_string(),
                     x: 10.0,
@@ -5792,17 +5794,19 @@ el.remove();\
                var sc = document.getElementById('src');\
                sc.getContext('2d');\
                ctx.drawImage(img, 1, 2);\
-               ctx.drawImage(img, 1, 2, 3, 4);\
+               ctx.drawImage(sc, 1, 2);\
+               ctx.drawImage(sc, 1, 2, 3, 4);\
                ctx.drawImage(sc, 5, 6, 7, 8, 9, 10, 11, 12);\
              </script>");
         assert!(out.errors.is_empty(), "script errors: {:?}", out.errors);
         let id = find_id_by_tag(&doc, "canvas");
         let ops = doc.canvas_ops(id).unwrap();
+        // (An image that is not there yet draws nothing.)
         assert_eq!(ops.len(), 3);
-        let CanvasOp::DrawImage { source: image @ CanvasImageSrc::Image(_), .. } = &ops[0] else {
+        let CanvasOp::DrawImage { source: image @ CanvasImageSrc::Pixels(_), .. } = &ops[0] else {
             panic!("no image: {:?}", ops[0]);
         };
-        // 3-arg img: no crop, dst (dx,dy,None,None).
+        // 3 arguments: no crop, dst (dx,dy,None,None).
         assert_eq!(
             ops[0],
             CanvasOp::DrawImage {
@@ -5811,15 +5815,9 @@ el.remove();\
                 dst: (1.0, 2.0, None, None),
             }
         );
-        // 5-arg img: no crop, dst with dw/dh.
-        assert_eq!(
-            ops[1],
-            CanvasOp::DrawImage {
-                source: image.clone(),
-                src_rect: None,
-                dst: (1.0, 2.0, Some(3.0), Some(4.0)),
-            }
-        );
+        // 5 arguments: no crop, dst with dw/dh.
+        let whole = (1.0, 2.0, Some(3.0), Some(4.0));
+        assert!(matches!(&ops[1], CanvasOp::DrawImage { src_rect: None, dst, .. } if *dst == whole), "{:?}", ops[1]);
         // 9-arg canvas: its pixels, src crop, full dst.
         match &ops[2] {
             CanvasOp::DrawImage {

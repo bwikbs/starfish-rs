@@ -55,6 +55,9 @@ pub(super) struct Job {
     pub tx: Sender<FromWorker>,
     /// `terminate()` on the page side.
     pub stop: Arc<AtomicBool>,
+    /// E235-M1: what the page's thread draws canvases with.
+    #[cfg(feature = "canvas")]
+    pub tools: dom::canvas::Tools,
 }
 
 /// Worker-side host-defined state for the natives.
@@ -114,8 +117,12 @@ pub(super) fn run(job: Job, mut running: Running) {
         page,
         tx,
         stop,
+        #[cfg(feature = "canvas")]
+        tools,
     } = job;
     port::enter_worker(page, bell);
+    #[cfg(feature = "canvas")]
+    dom::canvas::use_tools(tools);
     // The page's loader is borrowed and not `Send`: the worker has its own.
     // shortcut: a fresh `RouterLoader` (own cookie jar, 30 s timeout; WPT
     // `.test` hosts resolve to loopback), share the page's jar and timeout

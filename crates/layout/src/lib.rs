@@ -68,7 +68,7 @@ pub use form::{
 };
 pub use inline::{clusters, marker_symbol, used_line_height, view_box};
 pub use measure::{
-    canvas_words, extra_spacing, set_font_units, DefaultMeasurer, FontQuery, ImageSource, LineMetrics, NaturalSize, NoImages,
+    around, canvas_words, extra_spacing, set_font_units, DefaultMeasurer, FontQuery, ImageSource, LineMetrics, NaturalSize, NoImages,
     font_of, want_fonts, FaceState, TextMeasurer, WebFace, WebFonts,
 };
 pub use rendered::{rendered_text, selected_text}; // E191-M3

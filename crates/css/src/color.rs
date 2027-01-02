@@ -39,7 +39,7 @@ impl WideColor {
 /// E149-M3: `parse_color` that keeps what lies outside of sRGB.
 pub fn parse_wide_color(token: &str) -> Option<WideColor> {
     let t = token.trim();
-    if let Some(mix) = mix_text(t) {
+    if let Some(mix) = mix_text(t).or_else(|| relative_srgb(t)) {
         return Some(mix);
     }
     match strict_parse(t).and_then(|c| c.to_wide()) {
@@ -101,7 +101,7 @@ pub fn parse_color(token: &str) -> Option<Rgba> {
     parse_color_lenient(token)
         .or_else(|| parse_color_strict(token))
         .or_else(|| relative(token.trim()))
-        .or_else(|| mix_text(token.trim()).map(WideColor::rgba))
+        .or_else(|| mix_text(token.trim()).or_else(|| relative_srgb(token.trim())).map(WideColor::rgba))
 }
 
 /// E215-M8: `rgb(from red r g b)` and the like.
@@ -168,7 +168,7 @@ fn parse_color_lenient(token: &str) -> Option<Rgba> {
 /// Case-insensitive (the caller already lowercased). `None` for non-system
 /// keywords. No dark theme / `forced-colors` (ROADMAP non-goals).
 pub(crate) fn system_color(name: &str) -> Option<Rgba> {
-    let (r, g, b) = match name {
+    let (r, g, b) = match today(name) {
         "canvas" | "field" | "highlighttext" => (255, 255, 255),
         "buttonface" => (239, 239, 239),
         "canvastext" | "fieldtext" | "buttontext" | "marktext" => (0, 0, 0),
@@ -184,9 +184,23 @@ pub(crate) fn system_color(name: &str) -> Option<Rgba> {
     Some(Rgba { r, g, b, a: 255 })
 }
 
+/// E235-M2: what a deprecated system colour is the same as (CSS Color 4, appendix A).
+fn today(name: &str) -> &str {
+    match name {
+        "activeborder" | "inactiveborder" | "threeddarkshadow" | "threedhighlight"
+        | "threedlightshadow" | "threedshadow" | "windowframe" => "buttonborder",
+        "activecaption" | "appworkspace" | "background" | "inactivecaption" | "infobackground"
+        | "menu" | "scrollbar" | "window" => "canvas",
+        "buttonhighlight" | "buttonshadow" | "threedface" => "buttonface",
+        "captiontext" | "infotext" | "menutext" | "windowtext" => "canvastext",
+        "inactivecaptiontext" => "graytext",
+        _ => name,
+    }
+}
+
 /// E149-M5: a system colour (lowercase) in a dark colour scheme, as in Chrome.
 pub fn dark_system_color(name: &str) -> Option<Rgba> {
-    let (r, g, b) = match name {
+    let (r, g, b) = match today(name) {
         "canvas" => (18, 18, 18),
         "canvastext" | "fieldtext" | "buttontext" => (255, 255, 255),
         "field" => (59, 59, 59),
@@ -388,10 +402,10 @@ fn parse_rgb_lenient(raw_args: &str) -> Option<Rgba> {
     }
     let chan = |s: &str| -> Option<u8> {
         if let Some(pct) = s.strip_suffix('%') {
-            let v: f32 = pct.trim().parse().ok()?;
+            let v = number(pct.trim())?;
             Some((v / 100.0 * 255.0).round().clamp(0.0, 255.0) as u8)
         } else {
-            let v: f32 = s.parse().ok()?;
+            let v = number(s)?;
             Some(v.round().clamp(0.0, 255.0) as u8)
         }
     };
@@ -399,7 +413,7 @@ fn parse_rgb_lenient(raw_args: &str) -> Option<Rgba> {
     let g = chan(parts[1])?;
     let b = chan(parts[2])?;
     let a = if parts.len() == 4 {
-        let v: f32 = parts[3].parse().ok()?;
+        let v = number(parts[3])?;
         (v * 255.0).round().clamp(0.0, 255.0) as u8
     } else {
         255
@@ -421,16 +435,16 @@ fn parse_hsl_lenient(raw_args: &str) -> Option<Rgba> {
     if parts.len() != 3 && parts.len() != 4 {
         return None;
     }
-    let h: f32 = parts[0].parse::<f32>().ok()?.rem_euclid(360.0);
+    let h: f32 = number(parts[0])?.rem_euclid(360.0);
     let pct = |s: &str| -> Option<f32> {
-        let v: f32 = s.strip_suffix('%')?.trim().parse().ok()?;
+        let v = number(s.strip_suffix('%')?.trim())?;
         Some((v / 100.0).clamp(0.0, 1.0))
     };
     let s = pct(parts[1])?;
     let l = pct(parts[2])?;
     let (r, g, b) = hsl_to_rgb(h, s, l);
     let a = if parts.len() == 4 {
-        let v: f32 = parts[3].parse().ok()?;
+        let v = number(parts[3])?;
         (v * 255.0).round().clamp(0.0, 255.0) as u8
     } else {
         255
@@ -445,6 +459,25 @@ pub(crate) fn parse_light_dark(raw_args: &str) -> Option<(Rgba, Rgba)> {
         [light, dark] => Some((parse_color(light)?, parse_color(dark)?)),
         _ => None,
     }
+}
+
+/// E235-M2: `color(from <color> srgb <r> <g> <b> [/ <alpha>])`.
+// shortcut: of the spaces only sRGB; convert the origin when a page names another.
+fn relative_srgb(t: &str) -> Option<WideColor> {
+    let (func, args) = t.strip_suffix(')')?.split_once('(')?;
+    let rest = args.trim().strip_prefix("from ").filter(|_| func.eq_ignore_ascii_case("color"))?;
+    let origin = *split_ws_top(rest).first()?;
+    let exact = strict_parse(origin).and_then(|c| c.to_wide());
+    let c = exact.or_else(|| parse_wide_color(origin))?;
+    let [r, g, b] = c.rgb.map(|v| v / 255.0);
+    let chans = [("r", r), ("g", g), ("b", b), ("alpha", c.a)];
+    let main = rest.trim_start()[origin.len()..].trim_start().strip_prefix("srgb ")?;
+    let (main, alpha) = main.split_once('/').map_or((main, None), |(m, a)| (m, Some(a)));
+    let [r, g, b] = split_ws_top(main)[..] else { return None };
+    let channel = |t: &str| eval_channel(t.trim(), &chans, 1.0);
+    let rgb = [channel(r)? * 255.0, channel(g)? * 255.0, channel(b)? * 255.0];
+    let a = alpha.map_or(Some(c.a), channel)?;
+    Some(WideColor { rgb, a: a.clamp(0.0, 1.0) })
 }
 
 /// Parse a relative color function body, `from <color> <c1> <c2> <c3> [/ <a>]`,
@@ -606,9 +639,9 @@ fn eval_channel(expr: &str, chans: &[(&str, f32)], full: f32) -> Option<f32> {
         if let Some((_, v)) = chans.iter().find(|(n, _)| n.eq_ignore_ascii_case(t)) {
             Some(*v)
         } else if let Some(p) = t.strip_suffix('%') {
-            Some(p.trim().parse::<f32>().ok()? / 100.0 * full)
+            Some(number(p.trim())? / 100.0 * full)
         } else {
-            t.parse::<f32>().ok()
+            number(t)
         }
     };
     let parts: Vec<&str> = inner.split_whitespace().collect();
@@ -881,13 +914,20 @@ fn hwb_to_rgb(h: f32, w: f32, b: f32) -> (u8, u8, u8) {
     (chan(pr), chan(pg), chan(pb))
 }
 
+/// E235-M2: a CSS number: Rust also reads `NaN`, `inf` and `1.` as one.
+fn number(s: &str) -> Option<f32> {
+    let plain = |b: u8| b.is_ascii_digit() || b"+-.eE".contains(&b);
+    let bare = s.ends_with('.') || s.contains(".e") || s.contains(".E");
+    (s.bytes().all(plain) && !bare).then(|| s.parse().ok()).flatten()
+}
+
 /// Parse a number or percentage token; `%` scales by `full` (100% → `full`).
 fn num_or_pct(s: &str, full: f32) -> Option<f32> {
     let s = s.trim();
     if let Some(p) = s.strip_suffix('%') {
-        Some(p.trim().parse::<f32>().ok()? / 100.0 * full)
+        Some(number(p.trim())? / 100.0 * full)
     } else {
-        s.parse::<f32>().ok()
+        number(s)
     }
 }
 
@@ -895,15 +935,15 @@ fn num_or_pct(s: &str, full: f32) -> Option<f32> {
 fn parse_angle(s: &str) -> Option<f32> {
     let s = s.trim();
     let s = s.strip_suffix("deg").unwrap_or(s);
-    s.trim().parse::<f32>().ok()
+    number(s.trim())
 }
 
 /// Parse an alpha token (`0..1` number or a percentage) to 0..255.
 fn parse_alpha(s: &str) -> Option<u8> {
     let v = if let Some(p) = s.strip_suffix('%') {
-        p.trim().parse::<f32>().ok()? / 100.0
+        number(p.trim())? / 100.0
     } else {
-        s.parse::<f32>().ok()?
+        number(s)?
     };
     Some((v * 255.0).round().clamp(0.0, 255.0) as u8)
 }
@@ -2060,6 +2100,26 @@ pub fn serialize_specified_color(text: &str) -> Option<String> {
     })
 }
 
+/// E235-M2: a colour as a canvas gives it back, in its own function; `None`: it is one of
+/// the older kinds, which are serialised as HTML says, or no colour.
+// shortcut: a mixed or relative colour as `color(srgb …)` whatever its space; give it that
+// space when a page reads it.
+pub fn serialize_canvas_color(text: &str) -> Option<String> {
+    match strict_parse(text)? {
+        Strict::Abs { func: "rgb" | "hsl" | "hwb", .. } | Strict::Keyword(_) | Strict::Hex(_) => None,
+        Strict::Abs { .. } => serialize_specified_color(text),
+        Strict::Other => {
+            let (c, lower) = (parse_wide_color(text)?, text.to_ascii_lowercase());
+            if !lower.contains("color-mix(") && !lower.contains("from ") {
+                return None;
+            }
+            let [r, g, b] = c.rgb.map(|v| fmt_css_num(v / 255.0));
+            let alpha = if c.a < 1.0 { format!(" / {}", fmt_css_num(c.a)) } else { String::new() };
+            Some(format!("color(srgb {r} {g} {b}{alpha})"))
+        }
+    }
+}
+
 /// E107-M6: paint fallback — an absolute colour the lenient parsers reject
 /// but the CSS Color 4 grammar accepts (`rgb(1 2 3 / 50%)`, `hsl(10 20% 30%)`,
 /// `none`, `turn`, `calc()`, `color(xyz …)`).
@@ -2070,6 +2130,24 @@ fn parse_color_strict(text: &str) -> Option<Rgba> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// E235-M2.
+    #[test]
+    fn a_canvas_keeps_the_function_of_a_newer_colour() {
+        let of = |t| serialize_canvas_color(t);
+        assert_eq!(of("color(srgb 1 0 1/0)").as_deref(), Some("color(srgb 1 0 1 / 0)"));
+        assert_eq!(of("color-mix(in srgb, red, blue)").as_deref(), Some("color(srgb 0.5 0 0.5)"));
+        assert_eq!(of("rgb(from red g r b)").as_deref(), Some("color(srgb 0 1 0)"));
+        let of_color = "color(from color(srgb 0.25 0.5 0.75 / 0.5) srgb r g b / alpha)";
+        assert_eq!(of(of_color).as_deref(), Some("color(srgb 0.25 0.5 0.75 / 0.5)"));
+        for older in ["red", "#f00", "hsl(0 100% 50%)", "menu", "bogus"] {
+            assert_eq!(of(older), None, "{older}");
+        }
+        for bad in ["rgb(NaN%, NaN%, NaN%)", "rgba(255, 0, 0, 1. )", "hsl(0, 100.%, 50%)", "rgb(inf, 0, 0)"] {
+            assert_eq!(parse_color(bad), None, "{bad}");
+        }
+        assert_eq!(parse_color("ThreeDDarkShadow"), parse_color("ButtonBorder"));
+    }
 
     #[test]
     fn transparent_keyword() {

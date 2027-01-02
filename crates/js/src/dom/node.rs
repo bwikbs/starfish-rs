@@ -492,22 +492,13 @@ fn set_placeholder(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRes
 
 // --- E20-M1: <canvas> width/height (attr-backed, default 300×150) ---
 
-/// Parse a canvas dimension attribute (`width`/`height`) to a non-negative
-/// integer, falling back to the spec default.
-fn canvas_dim(doc: &Document, id: NodeId, attr: &str, default: f64) -> f64 {
-    doc.get_attribute(id, attr)
-        .and_then(|s| s.trim().parse::<f64>().ok())
-        .filter(|n| n.is_finite() && *n >= 0.0)
-        .unwrap_or(default)
-}
-
 fn get_canvas_width(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let doc = h.shared.borrow();
     if doc.tag_name(h.id) != Some("canvas") {
         return Ok(JsValue::undefined());
     }
-    Ok(JsValue::from(canvas_dim(&doc, h.id, "width", 300.0)))
+    Ok(JsValue::from(doc.canvas_size(h.id).0))
 }
 
 fn get_canvas_height(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
@@ -516,7 +507,7 @@ fn get_canvas_height(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsRe
     if doc.tag_name(h.id) != Some("canvas") {
         return Ok(JsValue::undefined());
     }
-    Ok(JsValue::from(canvas_dim(&doc, h.id, "height", 150.0)))
+    Ok(JsValue::from(doc.canvas_size(h.id).1))
 }
 
 /// Set a canvas dimension: write the attribute and reset the op list (per spec,
@@ -533,11 +524,11 @@ fn set_canvas_dim(this: &JsValue, args: &[JsValue], ctx: &mut Context, attr: &st
         Some(v) => v.to_number(ctx)?,
         None => return Ok(()),
     };
-    if !n.is_finite() || n < 0.0 {
-        return Ok(());
-    }
+    // E235-M2: as an `unsigned long` that is reflected.
+    let n = if n.is_finite() { n.trunc().rem_euclid(4294967296.0) } else { 0.0 };
+    let n = if n > f64::from(i32::MAX) { if attr == "width" { 300.0 } else { 150.0 } } else { n };
     let mut doc = h.shared.borrow_mut();
-    doc.set_attribute(h.id, attr, &(n as u32).to_string());
+    doc.set_attribute(h.id, attr, &n.to_string());
     doc.canvas_reset(h.id);
     Ok(())
 }

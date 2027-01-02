@@ -386,7 +386,7 @@ fn decode(bytes: &[u8], turn: bool) -> Option<DecodedImage> {
 /// HTML (the lenient parser keeps `<svg>` attrs+children), find the first
 /// `<svg>` element, and compute its intrinsic size. `None` if the file has no
 /// `<svg>` root (never panics).
-fn parse_svg(bytes: &[u8]) -> Option<ParsedSvg> {
+pub(crate) fn parse_svg(bytes: &[u8]) -> Option<ParsedSvg> {
     let text = String::from_utf8_lossy(bytes);
     let mut doc = starfish_html::parse(&text);
     let svg_id = find_svg_root(&doc)?;

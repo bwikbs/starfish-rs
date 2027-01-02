@@ -631,7 +631,10 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "font-family" => c
             .font_family
             .iter()
-            .map(|f| if f.contains(' ') { quoted(f) } else { f.clone() })
+            .map(|f| {
+                let word = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_' || !c.is_ascii();
+                if f.chars().all(word) { f.clone() } else { quoted(f) }
+            })
             .collect::<Vec<_>>()
             .join(", "),
         "line-height" => match c.line_height {
@@ -778,7 +781,8 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
             let i = (name == "height") as usize;
             let l = [&c.width, &c.height][i];
             match used {
-                Some(u) if c.display != Display::Inline => {
+                // (E235-M1: an inline canvas or image has a size, too.)
+                Some(u) if c.display != Display::Inline || !u.inline => {
                     let size = [u.width, u.height][i];
                     let border_box = c.box_sizing == BoxSizing::BorderBox;
                     let extra = if border_box {

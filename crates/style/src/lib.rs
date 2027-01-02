@@ -8,6 +8,7 @@ pub mod anchor; // E227
 pub use properties::side_of;
 mod animate; // E139-M1
 mod calc;
+pub mod canvas; // E235-M3
 mod cascade;
 mod computed;
 pub mod container;

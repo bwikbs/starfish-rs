@@ -11,7 +11,7 @@ pub mod container;
 pub use container::{parse_container_queries, ContainerCondition, ContainerFeature, ContainerQuery};
 pub mod model;
 
-pub use color::{split_ws_top, ColorMix, parse_color, serialize_rgba, serialize_specified_color}; // E107-M6
+pub use color::{split_ws_top, ColorMix, parse_color, serialize_rgba, serialize_canvas_color, serialize_specified_color}; // E107-M6
 pub use color::{dark_system_color, parse_wide_color, WideColor}; // E149
 mod anchor;
 mod math;

@@ -1670,6 +1670,9 @@
   const rendered = (e) => {
     if (localName(e) === 'area') return true;
     if (g.getComputedStyle(e).display === 'contents') { const p = up(e); return !p || rendered(p); }
+    // E235-M2: what is in a canvas stands for what is drawn there (HTML "being rendered").
+    const canvas = up(e) && up(e).closest('canvas');
+    if (canvas) return rendered(canvas);
     return native.boxes(e).length > 0 && g.getComputedStyle(e).visibility !== 'hidden';
   };
   const focusable = (e) => connected(e) && !matches.call(e, ':disabled') && !native.inert(e)

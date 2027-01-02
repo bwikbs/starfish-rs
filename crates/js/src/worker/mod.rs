@@ -173,6 +173,8 @@ fn spawn(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
         page: port::page(),
         tx: to_main,
         stop: stop.clone(),
+        #[cfg(feature = "canvas")]
+        tools: crate::dom::canvas::tools(),
     };
     // E145-M2: one the page's policy blocks fails as one that does not load.
     if super::dom::csp::allows_request(ctx, "worker-src", &url, (&url, false)) {
