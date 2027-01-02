@@ -14,10 +14,10 @@ http://web-platform.test:8000/css/css-tables/bounding-box-computation-3.html
 http://web-platform.test:8000/css/css-tables/caption-cyclic-percentage.html
 http://web-platform.test:8000/css/css-tables/caption-side-1.html
 http://web-platform.test:8000/css/css-tables/caption-writing-mode-001.html
-# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-tables/caption-writing-mode-002.html
+http://web-platform.test:8000/css/css-tables/caption-writing-mode-002.html
 http://web-platform.test:8000/css/css-tables/chrome-rowspan-bug.html
 http://web-platform.test:8000/css/css-tables/col_removal.html
-# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-tables/collapsed-border-writing-mode-color.html
+http://web-platform.test:8000/css/css-tables/collapsed-border-writing-mode-color.html
 http://web-platform.test:8000/css/css-tables/collapsed-scroll-overflow.html
 http://web-platform.test:8000/css/css-tables/colspan-001.html
 http://web-platform.test:8000/css/css-tables/colspan-002.html

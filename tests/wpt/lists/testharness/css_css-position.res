@@ -14,7 +14,7 @@ http://web-platform.test:8000/css/css-position/animations/top-interpolation.html
 http://web-platform.test:8000/css/css-position/inheritance.html
 http://web-platform.test:8000/css/css-position/overlay/animation/overlay-interpolation.html
 http://web-platform.test:8000/css/css-position/overlay/overlay-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-position/overlay/overlay-invalid.html
+http://web-platform.test:8000/css/css-position/overlay/overlay-invalid.html
 http://web-platform.test:8000/css/css-position/overlay/overlay-transition-property.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/overlay/overlay-transition.html
 http://web-platform.test:8000/css/css-position/overlay/overlay-user-agent-rules.html
@@ -23,13 +23,13 @@ http://web-platform.test:8000/css/css-position/parsing/bottom-computed.html
 http://web-platform.test:8000/css/css-position/parsing/bottom-invalid.html
 http://web-platform.test:8000/css/css-position/parsing/bottom-valid.html
 http://web-platform.test:8000/css/css-position/parsing/inset-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-position/parsing/inset-invalid.html
+http://web-platform.test:8000/css/css-position/parsing/inset-invalid.html
 http://web-platform.test:8000/css/css-position/parsing/inset-valid.html
 http://web-platform.test:8000/css/css-position/parsing/left-computed.html
 http://web-platform.test:8000/css/css-position/parsing/left-invalid.html
 http://web-platform.test:8000/css/css-position/parsing/left-valid.html
 http://web-platform.test:8000/css/css-position/parsing/position-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-position/parsing/position-invalid.html
+http://web-platform.test:8000/css/css-position/parsing/position-invalid.html
 http://web-platform.test:8000/css/css-position/parsing/position-valid.html
 http://web-platform.test:8000/css/css-position/parsing/right-computed.html
 http://web-platform.test:8000/css/css-position/parsing/right-invalid.html

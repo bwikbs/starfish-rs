@@ -1,7 +1,375 @@
 [
   {
     "kind": "testharness",
-    "ms": 342,
+    "ms": 352,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "[foo=\"bar\"] /* sanity check */ insertRule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\"] /* sanity check */ getting CSSRule#cssText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\"] /* sanity check */ getting CSSStyleRule#selectorText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\"] /* sanity check */ setting CSSStyleRule#selectorText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\"] /* sanity check */ insertRule in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\"] /* sanity check */ getting CSSRule#cssText in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\"] /* sanity check */ getting CSSStyleRule#selectorText in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\"] /* sanity check */ setting CSSStyleRule#selectorText in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" i] insertRule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" i] getting CSSRule#cssText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" i] getting CSSStyleRule#selectorText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" i] setting CSSStyleRule#selectorText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" i] insertRule in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" i] getting CSSRule#cssText in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" i] getting CSSStyleRule#selectorText in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" i] setting CSSStyleRule#selectorText in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" /**/ i] insertRule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" /**/ i] getting CSSRule#cssText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" /**/ i] getting CSSStyleRule#selectorText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" /**/ i] setting CSSStyleRule#selectorText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" /**/ i] insertRule in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" /**/ i] getting CSSRule#cssText in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" /**/ i] getting CSSStyleRule#selectorText in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" /**/ i] setting CSSStyleRule#selectorText in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\"/**/i] insertRule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\"/**/i] getting CSSRule#cssText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\"/**/i] getting CSSStyleRule#selectorText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\"/**/i] setting CSSStyleRule#selectorText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\"/**/i] insertRule in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\"/**/i] getting CSSRule#cssText in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\"/**/i] getting CSSStyleRule#selectorText in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\"/**/i] setting CSSStyleRule#selectorText in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[*|foo=\"bar\" i] insertRule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[*|foo=\"bar\" i] getting CSSRule#cssText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[*|foo=\"bar\" i] getting CSSStyleRule#selectorText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[*|foo=\"bar\" i] setting CSSStyleRule#selectorText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[*|foo=\"bar\" i] insertRule in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[*|foo=\"bar\" i] getting CSSRule#cssText in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[*|foo=\"bar\" i] getting CSSStyleRule#selectorText in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[*|foo=\"bar\" i] setting CSSStyleRule#selectorText in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" s] insertRule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" s] getting CSSRule#cssText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" s] getting CSSStyleRule#selectorText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" s] setting CSSStyleRule#selectorText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" s] insertRule in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" s] getting CSSRule#cssText in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" s] getting CSSStyleRule#selectorText in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" s] setting CSSStyleRule#selectorText in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" /**/ s] insertRule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" /**/ s] getting CSSRule#cssText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" /**/ s] getting CSSStyleRule#selectorText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" /**/ s] setting CSSStyleRule#selectorText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" /**/ s] insertRule in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" /**/ s] getting CSSRule#cssText in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" /**/ s] getting CSSStyleRule#selectorText in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\" /**/ s] setting CSSStyleRule#selectorText in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\"/**/s] insertRule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\"/**/s] getting CSSRule#cssText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\"/**/s] getting CSSStyleRule#selectorText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\"/**/s] setting CSSStyleRule#selectorText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\"/**/s] insertRule in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\"/**/s] getting CSSRule#cssText in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\"/**/s] getting CSSStyleRule#selectorText in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[foo=\"bar\"/**/s] setting CSSStyleRule#selectorText in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[*|foo=\"bar\" s] insertRule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[*|foo=\"bar\" s] getting CSSRule#cssText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[*|foo=\"bar\" s] getting CSSStyleRule#selectorText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[*|foo=\"bar\" s] setting CSSStyleRule#selectorText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[*|foo=\"bar\" s] insertRule in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[*|foo=\"bar\" s] getting CSSRule#cssText in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[*|foo=\"bar\" s] getting CSSStyleRule#selectorText in @media",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[*|foo=\"bar\" s] setting CSSStyleRule#selectorText in @media",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/selectors/attribute-selectors/attribute-case/cssom.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -64,7 +432,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 281,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -92,7 +460,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 422,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -125,7 +493,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -178,7 +546,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 346,
+    "ms": 336,
     "outcome": "pass",
     "subtests": [
       {
@@ -201,7 +569,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 336,
     "outcome": "pass",
     "subtests": [
       {
@@ -224,7 +592,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -237,7 +605,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 340,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -250,7 +618,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 346,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -263,7 +631,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 315,
+    "ms": 367,
     "outcome": "pass",
     "subtests": [
       {
@@ -281,7 +649,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -299,7 +667,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -317,7 +685,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 367,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -330,7 +698,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -403,7 +771,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 243,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -501,7 +869,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 382,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -514,7 +882,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -527,7 +895,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -595,7 +963,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -778,7 +1146,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -826,7 +1194,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -839,7 +1207,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -877,7 +1245,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -1040,7 +1408,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 428,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [
       {
@@ -1378,7 +1746,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -1391,7 +1759,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -1404,7 +1772,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -1482,7 +1850,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 246,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -1520,7 +1888,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -1538,7 +1906,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 321,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -1556,7 +1924,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2502,
+    "ms": 1923,
     "outcome": "pass",
     "subtests": [
       {
@@ -1599,7 +1967,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -1667,7 +2035,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 371,
+    "ms": 407,
     "outcome": "pass",
     "subtests": [
       {
@@ -3150,7 +3518,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 651,
+    "ms": 479,
     "outcome": "pass",
     "subtests": [
       {
@@ -4843,7 +5211,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {
@@ -4866,7 +5234,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 388,
+    "ms": 383,
     "outcome": "pass",
     "subtests": [
       {
@@ -5929,7 +6297,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 372,
+    "ms": 477,
     "outcome": "pass",
     "subtests": [
       {
@@ -7412,7 +7780,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 331,
     "outcome": "pass",
     "subtests": [
       {
@@ -7430,7 +7798,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -7498,7 +7866,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 261,
     "outcome": "pass",
     "subtests": [
       {
@@ -7531,7 +7899,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 251,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -7719,7 +8087,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 361,
     "outcome": "pass",
     "subtests": [
       {
@@ -8082,7 +8450,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -8230,7 +8598,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 269,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -8253,7 +8621,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -8306,7 +8674,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 442,
     "outcome": "pass",
     "subtests": [
       {
@@ -8364,7 +8732,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 346,
+    "ms": 392,
     "outcome": "pass",
     "subtests": [
       {
@@ -8557,7 +8925,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -8670,7 +9038,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -8916,7 +9284,321 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 418,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Before adding 'a' to #host_parent: Check #subject1 color",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Before adding 'a' to #host_parent: Check #subject2 color",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "After adding 'a' to #host_parent: Check #subject1 color",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "After adding 'a' to #host_parent: Check #subject2 color",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "After removing 'a' from #host_parent: Check #subject1 color",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "After removing 'a' from #host_parent: Check #subject2 color",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/selectors/invalidation/host-context-pseudo-class-in-has.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 286,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initial color",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Add .descendant to #shadow_child",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove .descendant from #shadow_child",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Add .descendant to #shadow_descendant",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Add .ancestor to #shadow_child:has(.descendant)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove .ancestor from #shadow_child:has(.descendant)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Add .child to #shadow_child:has(.descendant)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove .child from #shadow_child:has(.descendant)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove .descendant from #shadow_descendant",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Add .child to #shadow_child",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Add .grand_child to #shadow_descendant",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Add .host_context to #host",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Add .descendant to #shadow_descendant.grand_child",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove .descendant from #shadow_descendant.grand_child",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove .grand_child from #shadow_descendant",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove .child from #shadow_child",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Add .child to #shadow_descendant",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove .child from #shadow_descendant",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Insert #first_child.descendant to shadow root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove #first_child.descendant from shadow root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Insert #last_child.descendant to shadow root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove #last_child.descendant from shadow root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Insert #child_in_middle.descendant before #shadow_child",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove #child_in_middle.descendant from shadow root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Insert #grand_child.descendant before #shadow_descendant",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove #grand_child.descendant from shadow tree",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/selectors/invalidation/host-has-shadow-tree-element-at-nonsubject-position.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initial color",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Add .descendant to #shadow_child",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove .descendant from #shadow_child",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Add .descendant to #shadow_descendant",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Add .ancestor to #shadow_child:has(.descendant)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove .ancestor from #shadow_child:has(.descendant)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Add .child to #shadow_child:has(.descendant)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove .child from #shadow_child:has(.descendant)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove .descendant from #shadow_descendant",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Add .child to #shadow_child",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Add .grand_child to #shadow_descendant",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Add .host_context to #host",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Add .descendant to #shadow_descendant.grand_child",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove .descendant from #shadow_descendant.grand_child",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove .grand_child from #shadow_descendant",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove .child from #shadow_child",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Add .child to #shadow_descendant",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove .child from #shadow_descendant",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Insert #first_child.descendant to shadow root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove #first_child.descendant from shadow root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Insert #last_child.descendant to shadow root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove #last_child.descendant from shadow root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Insert #child_in_middle.descendant before #shadow_child",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove #child_in_middle.descendant from shadow root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Insert #grand_child.descendant before #shadow_descendant",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove #grand_child.descendant from shadow tree",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/selectors/invalidation/host-has-shadow-tree-element-at-subject-position.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -8944,7 +9626,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 291,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [
       {
@@ -8972,7 +9654,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 291,
     "outcome": "pass",
     "subtests": [
       {
@@ -9030,7 +9712,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -9043,7 +9725,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -9056,7 +9738,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -9069,7 +9751,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -9082,7 +9764,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 234,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [
       {
@@ -9125,7 +9807,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 266,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -9238,7 +9920,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 293,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -9306,7 +9988,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 395,
     "outcome": "pass",
     "subtests": [
       {
@@ -9414,7 +10096,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 385,
     "outcome": "pass",
     "subtests": [
       {
@@ -9432,7 +10114,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 316,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -9445,7 +10127,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 383,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -9458,7 +10140,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 269,
+    "ms": 279,
     "outcome": "pass",
     "subtests": [
       {
@@ -9476,7 +10158,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 291,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -9514,7 +10196,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 291,
     "outcome": "pass",
     "subtests": [
       {
@@ -9537,7 +10219,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 276,
+    "ms": 291,
     "outcome": "pass",
     "subtests": [
       {
@@ -9550,7 +10232,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 289,
     "outcome": "pass",
     "subtests": [
       {
@@ -9578,7 +10260,43 @@
   },
   {
     "kind": "testharness",
-    "ms": 301,
+    "ms": 368,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "::part():dir() invalidation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "::part():dir() invalidation from setAttribute",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/selectors/invalidation/part-dir.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "::part():lang() invalidation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "::part():lang() invalidation from setAttribute",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/selectors/invalidation/part-lang.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -9606,7 +10324,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 398,
+    "ms": 332,
     "outcome": "pass",
     "subtests": [
       {
@@ -9619,7 +10337,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -9632,7 +10350,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 335,
     "outcome": "pass",
     "subtests": [
       {
@@ -9675,7 +10393,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 336,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -9688,7 +10406,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -9701,7 +10419,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {
@@ -10219,7 +10937,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -10252,7 +10970,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -10270,7 +10988,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 377,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -10283,7 +11001,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -10296,7 +11014,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -10379,7 +11097,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 352,
     "outcome": "pass",
     "subtests": [
       {
@@ -10477,7 +11195,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 336,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -10490,7 +11208,30 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ":is() inside :host()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":is() inside :host-context()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":is() inside ::slotted()",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/selectors/is-where-shadow.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -10523,7 +11264,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -10576,7 +11317,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 356,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [
       {
@@ -10684,7 +11425,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -10732,7 +11473,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -10745,7 +11486,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -10778,7 +11519,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -10811,7 +11552,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 311,
     "outcome": "fail",
     "subtests": [
       {
@@ -10879,7 +11620,95 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 427,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "\"[att]\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"[att=val]\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"[att~=val]\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"[att|=val]\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"h1[title]\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"span[class='example']\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"a[hreflang=fr]\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"a[hreflang|='en']\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"[att^=val]\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"[att$=val]\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"[att*=val]\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"object[type^=\\\"image/\\\"]\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"a[href$=\\\".html\\\"]\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"p[title*=\\\"hello\\\"]\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"[*|att]\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"[|att]\" should be a valid selector",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/selectors/parsing/parse-attribute.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 296,
     "outcome": "pass",
     "subtests": [
       {
@@ -10897,7 +11726,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -10925,7 +11754,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -10948,7 +11777,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 234,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -10971,7 +11800,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -10989,7 +11818,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 341,
+    "ms": 397,
     "outcome": "pass",
     "subtests": [
       {
@@ -11012,7 +11841,45 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "\":is(ul,ol,.list) > [hidden]\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":is(:hover,:focus)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"a:is(:not(:hover))\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":is(#a)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a.b ~ :is(.c.d ~ .e.f)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a.b ~ .c.d:is(span.e + .f, .g.h > .i.j .k)\" should be a valid selector",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/selectors/parsing/parse-is.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -11035,7 +11902,110 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "\"::slotted(bar)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::slotted([attr=\\\"foo\\\"])\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::slotted(*)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::slotted(.class)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::slotted(:not(foo))\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::slotted(:not(:nth-last-of-type(2)):not([slot=\\\"foo\\\"]))\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::slotted(:first-child)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::slotted(:hover)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::slotted(:has(:first-child:last-child))\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::slotted\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::slotted()\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::slotted(0)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":slotted(foo)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::slotted(foo):first-child\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::slotted(foo):hover\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::slotted(foo):focus\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::slotted(foo):lang(en)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::slotted(foo):dir(ltr)\" should be an invalid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"::slotted(foo) + ::slotted(bar)\" should be an invalid selector",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/selectors/parsing/parse-slotted.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -11058,7 +12028,45 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "\":where(ul,ol,.list) > [hidden]\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":where(:hover,:focus)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"a:where(:not(:hover))\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\":where(#a)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a.b ~ :where(.c.d ~ .e.f)\" should be a valid selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\".a.b ~ .c.d:where(span.e + .f, .g.h > .i.j .k)\" should be a valid selector",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/selectors/parsing/parse-where.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 271,
     "outcome": "pass",
     "subtests": [
       {
@@ -11101,7 +12109,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 356,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -11129,7 +12137,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -11167,7 +12175,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -11205,7 +12213,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 332,
     "outcome": "pass",
     "subtests": [
       {
@@ -11218,7 +12226,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -11241,7 +12249,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -11254,7 +12262,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -11272,7 +12280,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -11285,7 +12293,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 235,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -11308,7 +12316,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {

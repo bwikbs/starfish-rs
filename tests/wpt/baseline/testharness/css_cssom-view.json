@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [
       {
@@ -19,7 +19,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 413,
     "outcome": "pass",
     "subtests": [
       {
@@ -37,7 +37,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 403,
     "outcome": "pass",
     "subtests": [
       {
@@ -50,7 +50,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -108,7 +108,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 341,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -121,7 +121,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 743,
+    "ms": 876,
     "outcome": "pass",
     "subtests": [
       {
@@ -169,7 +169,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 458,
     "outcome": "pass",
     "subtests": [
       {
@@ -182,7 +182,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 605,
+    "ms": 846,
     "outcome": "pass",
     "subtests": [
       {
@@ -230,7 +230,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 610,
+    "ms": 1121,
     "outcome": "pass",
     "subtests": [
       {
@@ -273,7 +273,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 401,
+    "ms": 474,
     "outcome": "pass",
     "subtests": [
       {
@@ -311,7 +311,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 407,
+    "ms": 366,
     "outcome": "pass",
     "subtests": [
       {
@@ -324,7 +324,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 341,
+    "ms": 316,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "client* returns the same for non-replaced inlines regardless of list-item-ness",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/client-props-inline-list-item.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -337,7 +350,25 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 310,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Client properties for elements with css zoom",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Client properties for elements with css zoom 1",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/client-props-zoom.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 312,
     "outcome": "pass",
     "subtests": [
       {
@@ -350,7 +381,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -378,7 +409,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 336,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -446,7 +477,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 337,
+    "ms": 341,
     "outcome": "pass",
     "subtests": [
       {
@@ -524,7 +555,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 291,
+    "ms": 468,
     "outcome": "pass",
     "subtests": [
       {
@@ -652,7 +683,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -665,7 +696,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 302,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -678,7 +709,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 437,
     "outcome": "pass",
     "subtests": [
       {
@@ -691,7 +722,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -714,7 +745,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 391,
+    "ms": 382,
     "outcome": "pass",
     "subtests": [
       {
@@ -727,7 +758,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -745,7 +776,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -803,7 +834,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 312,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -816,7 +847,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -844,7 +875,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -872,7 +903,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 422,
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "elementFromPoint on resizer area of an element with visibility:hidden",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/elementFromPoint-visibility-hidden-resizer.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 478,
     "outcome": "pass",
     "subtests": [
       {
@@ -935,7 +979,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 367,
+    "ms": 570,
     "outcome": "pass",
     "subtests": [
       {
@@ -953,7 +997,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 402,
     "outcome": "pass",
     "subtests": [
       {
@@ -966,7 +1010,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 274,
     "outcome": "pass",
     "subtests": [
       {
@@ -979,7 +1023,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -992,7 +1036,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 453,
     "outcome": "pass",
     "subtests": [
       {
@@ -1005,7 +1049,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 286,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [
       {
@@ -1018,7 +1062,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 261,
     "outcome": "pass",
     "subtests": [
       {
@@ -1031,7 +1075,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 382,
     "outcome": "pass",
     "subtests": [
       {
@@ -1044,7 +1088,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 320,
     "outcome": "pass",
     "subtests": [
       {
@@ -1067,7 +1111,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 327,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -1090,7 +1134,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 306,
+    "ms": 265,
     "outcome": "fail",
     "subtests": [
       {
@@ -1128,7 +1172,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 336,
+    "ms": 341,
     "outcome": "pass",
     "subtests": [
       {
@@ -1156,7 +1200,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 459,
+    "ms": 849,
     "outcome": "pass",
     "subtests": [
       {
@@ -1209,7 +1253,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 366,
     "outcome": "pass",
     "subtests": [
       {
@@ -1237,7 +1281,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 351,
     "outcome": "pass",
     "subtests": [
       {
@@ -1250,7 +1294,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 326,
+    "ms": 269,
     "outcome": "pass",
     "subtests": [
       {
@@ -1301,7 +1345,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -1314,7 +1358,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 403,
     "outcome": "pass",
     "subtests": [
       {
@@ -1327,7 +1371,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -1340,7 +1384,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 269,
     "outcome": "pass",
     "subtests": [
       {
@@ -1353,7 +1397,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 235,
+    "ms": 281,
     "outcome": "pass",
     "subtests": [
       {
@@ -1366,7 +1410,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -1379,7 +1423,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 266,
     "outcome": "pass",
     "subtests": [
       {
@@ -1402,7 +1446,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -1415,7 +1459,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [
       {
@@ -1433,7 +1477,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 256,
     "outcome": "pass",
     "subtests": [
       {
@@ -1451,7 +1495,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -1469,7 +1513,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 448,
     "outcome": "pass",
     "subtests": [
       {
@@ -1487,7 +1531,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 494,
+    "ms": 742,
     "outcome": "fail",
     "subtests": [
       {
@@ -1545,7 +1589,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 388,
     "outcome": "pass",
     "subtests": [
       {
@@ -1568,7 +1612,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -1581,7 +1625,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 346,
     "outcome": "pass",
     "subtests": [
       {
@@ -1619,7 +1663,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 271,
+    "ms": 432,
     "outcome": "pass",
     "subtests": [
       {
@@ -1637,7 +1681,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 261,
     "outcome": "pass",
     "subtests": [
       {
@@ -1650,7 +1694,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 271,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [
       {
@@ -1798,7 +1842,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [
       {
@@ -1836,7 +1880,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -1859,7 +1903,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -1882,7 +1926,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -1895,7 +1939,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 406,
     "outcome": "pass",
     "subtests": [
       {
@@ -1918,7 +1962,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [
       {
@@ -1966,7 +2010,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 468,
     "outcome": "pass",
     "subtests": [
       {
@@ -1984,7 +2028,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -2002,7 +2046,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -2020,7 +2064,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 361,
     "outcome": "pass",
     "subtests": [
       {
@@ -2033,7 +2077,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -2046,7 +2090,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -2059,7 +2103,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 235,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -2072,7 +2116,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 235,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [
       {
@@ -2085,7 +2129,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 427,
     "outcome": "pass",
     "subtests": [
       {
@@ -2098,7 +2142,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 439,
     "outcome": "pass",
     "subtests": [
       {
@@ -2116,7 +2160,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {
@@ -2134,7 +2178,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 432,
     "outcome": "pass",
     "subtests": [
       {
@@ -2157,7 +2201,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 412,
     "outcome": "pass",
     "subtests": [
       {
@@ -2175,7 +2219,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 336,
     "outcome": "pass",
     "subtests": [
       {
@@ -2188,7 +2232,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 345,
+    "ms": 458,
     "outcome": "timeout",
     "subtests": [
       {
@@ -2311,7 +2355,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 443,
     "outcome": "pass",
     "subtests": [
       {
@@ -2334,7 +2378,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 418,
+    "ms": 434,
     "outcome": "pass",
     "subtests": [
       {
@@ -2482,7 +2526,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -2495,7 +2539,401 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 325,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(0, 0) with 'zoom: 0.75'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(0, 0) with 'zoom: 0.75'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(1, 2) with 'zoom: 0.75'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(1, 2) with 'zoom: 0.75'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(13, 61) with 'zoom: 0.75'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(13, 61) with 'zoom: 0.75'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(75, 100) with 'zoom: 0.75'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(75, 100) with 'zoom: 0.75'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(0, 0) with 'zoom: 0.9'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(0, 0) with 'zoom: 0.9'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(1, 2) with 'zoom: 0.9'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(1, 2) with 'zoom: 0.9'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(13, 61) with 'zoom: 0.9'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(13, 61) with 'zoom: 0.9'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(75, 100) with 'zoom: 0.9'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(75, 100) with 'zoom: 0.9'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(0, 0) with 'zoom: 1'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(0, 0) with 'zoom: 1'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(1, 2) with 'zoom: 1'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(1, 2) with 'zoom: 1'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(13, 61) with 'zoom: 1'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(13, 61) with 'zoom: 1'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(75, 100) with 'zoom: 1'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(75, 100) with 'zoom: 1'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(0, 0) with 'zoom: 1.13'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(0, 0) with 'zoom: 1.13'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(1, 2) with 'zoom: 1.13'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(1, 2) with 'zoom: 1.13'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(13, 61) with 'zoom: 1.13'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(13, 61) with 'zoom: 1.13'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(75, 100) with 'zoom: 1.13'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(75, 100) with 'zoom: 1.13'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(0, 0) with 'zoom: 1.25'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(0, 0) with 'zoom: 1.25'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(1, 2) with 'zoom: 1.25'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(1, 2) with 'zoom: 1.25'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(13, 61) with 'zoom: 1.25'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(13, 61) with 'zoom: 1.25'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(75, 100) with 'zoom: 1.25'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(75, 100) with 'zoom: 1.25'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(0, 0) with 'zoom: 1.5'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(0, 0) with 'zoom: 1.5'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(1, 2) with 'zoom: 1.5'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(1, 2) with 'zoom: 1.5'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(13, 61) with 'zoom: 1.5'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(13, 61) with 'zoom: 1.5'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(75, 100) with 'zoom: 1.5'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(75, 100) with 'zoom: 1.5'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(0, 0) with 'zoom: 1.9'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(0, 0) with 'zoom: 1.9'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(1, 2) with 'zoom: 1.9'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(1, 2) with 'zoom: 1.9'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(13, 61) with 'zoom: 1.9'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(13, 61) with 'zoom: 1.9'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(75, 100) with 'zoom: 1.9'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(75, 100) with 'zoom: 1.9'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(0, 0) with 'zoom: 2'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(0, 0) with 'zoom: 2'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(1, 2) with 'zoom: 2'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(1, 2) with 'zoom: 2'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(13, 61) with 'zoom: 2'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(13, 61) with 'zoom: 2'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(75, 100) with 'zoom: 2'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(75, 100) with 'zoom: 2'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(0, 0) with 'zoom: 3.33'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(0, 0) with 'zoom: 3.33'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(1, 2) with 'zoom: 3.33'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(1, 2) with 'zoom: 3.33'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(13, 61) with 'zoom: 3.33'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(13, 61) with 'zoom: 3.33'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollLeft after scrollTo(75, 100) with 'zoom: 3.33'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop after scrollTo(75, 100) with 'zoom: 3.33'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/scroll-offsets-fractional-zoom.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 371,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSSOM scrollingElement reflects the propagated scroll to viewport correctly",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/scroll-overflow-clip-quirks-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 366,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSSOM scrollingElement reflects the propagated scroll to viewport correctly",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/scroll-overflow-clip-quirks-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -2508,7 +2946,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 301,
+    "ms": 408,
     "outcome": "pass",
     "subtests": [
       {
@@ -2541,7 +2979,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -2554,7 +2992,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 445,
     "outcome": "pass",
     "subtests": [
       {
@@ -2567,7 +3005,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -2620,7 +3058,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -2673,7 +3111,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 439,
+    "ms": 803,
     "outcome": "pass",
     "subtests": [
       {
@@ -2701,7 +3139,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 412,
     "outcome": "pass",
     "subtests": [
       {
@@ -2714,7 +3152,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 281,
+    "ms": 297,
     "outcome": "pass",
     "subtests": [
       {
@@ -2742,7 +3180,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {
@@ -2783,7 +3221,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -2801,7 +3239,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -2824,7 +3262,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -2847,7 +3285,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 346,
     "outcome": "pass",
     "subtests": [
       {
@@ -2860,7 +3298,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -2873,7 +3311,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 341,
     "outcome": "pass",
     "subtests": [
       {
@@ -2886,7 +3324,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 266,
     "outcome": "pass",
     "subtests": [
       {
@@ -2939,7 +3377,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -2992,7 +3430,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -3045,7 +3483,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 417,
     "outcome": "pass",
     "subtests": [
       {
@@ -3098,7 +3536,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -3126,7 +3564,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -3139,7 +3577,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 326,
     "outcome": "pass",
     "subtests": [
       {
@@ -3162,7 +3600,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -3215,7 +3653,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 352,
     "outcome": "pass",
     "subtests": [
       {
@@ -3268,7 +3706,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 269,
     "outcome": "pass",
     "subtests": [
       {
@@ -3321,7 +3759,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -3359,7 +3797,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 235,
+    "ms": 433,
     "outcome": "pass",
     "subtests": [
       {
@@ -3372,7 +3810,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 326,
     "outcome": "pass",
     "subtests": [
       {
@@ -3400,7 +3838,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 417,
     "outcome": "pass",
     "subtests": [
       {
@@ -3468,7 +3906,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 332,
+    "ms": 362,
     "outcome": "pass",
     "subtests": [
       {
@@ -4116,7 +4554,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -4144,7 +4582,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 530,
+    "ms": 565,
     "outcome": "pass",
     "subtests": [
       {
@@ -7152,7 +7590,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 336,
+    "ms": 346,
     "outcome": "pass",
     "subtests": [
       {
@@ -7860,7 +8298,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 353,
     "outcome": "pass",
     "subtests": [
       {
@@ -8118,7 +8556,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 279,
     "outcome": "pass",
     "subtests": [
       {
@@ -8186,7 +8624,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -8254,7 +8692,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 315,
     "outcome": "pass",
     "subtests": [
       {
@@ -8267,7 +8705,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 387,
+    "ms": 712,
     "outcome": "pass",
     "subtests": [
       {
@@ -8425,7 +8863,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 723,
+    "ms": 768,
     "outcome": "pass",
     "subtests": [
       {
@@ -8473,7 +8911,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 377,
     "outcome": "pass",
     "subtests": [
       {
@@ -8486,7 +8924,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 301,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -8499,7 +8937,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -8707,7 +9145,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -8720,7 +9158,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 357,
+    "ms": 381,
     "outcome": "pass",
     "subtests": [
       {
@@ -8738,7 +9176,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 327,
     "outcome": "pass",
     "subtests": [
       {
@@ -8751,7 +9189,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -8764,7 +9202,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 246,
+    "ms": 342,
     "outcome": "pass",
     "subtests": [
       {
@@ -8847,7 +9285,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [
       {
@@ -8920,7 +9358,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 320,
     "outcome": "pass",
     "subtests": [
       {
@@ -8993,7 +9431,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 291,
     "outcome": "pass",
     "subtests": [
       {
@@ -9006,7 +9444,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 362,
     "outcome": "pass",
     "subtests": [
       {
@@ -9074,7 +9512,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {
@@ -9102,7 +9540,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 281,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {

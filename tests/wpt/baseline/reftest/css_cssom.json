@@ -1,70 +1,70 @@
 [
   {
     "kind": "reftest",
-    "ms": 373,
+    "ms": 818,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom/CSSStyleSheet-constructable-concat.html"
   },
   {
     "kind": "reftest",
-    "ms": 635,
+    "ms": 1002,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom/CSSStyleSheet-constructable-insertRule-base-uri.html"
   },
   {
     "kind": "reftest",
-    "ms": 597,
+    "ms": 749,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom/HTMLLinkElement-disabled-alternate.html"
   },
   {
     "kind": "reftest",
-    "ms": 481,
+    "ms": 2355,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom/adoptedstylesheets-adopt-style.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 488,
+    "ms": 1985,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom/all-initial-csstext.html"
   },
   {
     "kind": "reftest",
-    "ms": 662,
+    "ms": 848,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom/insertRule-from-script.html"
   },
   {
     "kind": "reftest",
-    "ms": 356,
+    "ms": 1897,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom/medialist-dynamic-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 398,
-    "outcome": "fail",
+    "ms": 1678,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom/selectorText-modification-restyle-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 421,
+    "ms": 1746,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom/style-attr-clone.html"
   },
   {
     "kind": "reftest",
-    "ms": 323,
+    "ms": 1488,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom/stylesheet-replacedata-dynamic.html"

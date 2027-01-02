@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -14,7 +14,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1451,
+    "ms": 1529,
     "outcome": "pass",
     "subtests": [
       {
@@ -2332,7 +2332,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [
       {
@@ -2350,7 +2350,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [
       {
@@ -2408,7 +2408,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 346,
+    "ms": 392,
     "outcome": "pass",
     "subtests": [
       {
@@ -2421,7 +2421,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 336,
     "outcome": "pass",
     "subtests": [
       {
@@ -2434,7 +2434,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 357,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -2447,7 +2447,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 341,
     "outcome": "pass",
     "subtests": [
       {
@@ -2460,7 +2460,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 284,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [
       {
@@ -2473,7 +2473,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -2486,7 +2486,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 262,
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {
@@ -2499,7 +2499,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 346,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -2557,7 +2557,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 320,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -2615,7 +2615,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -2673,7 +2673,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [
       {
@@ -2731,7 +2731,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [
       {
@@ -2789,7 +2789,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 302,
     "outcome": "pass",
     "subtests": [
       {
@@ -2812,7 +2812,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -2830,7 +2830,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 275,
     "outcome": "fail",
     "subtests": [
       {
@@ -2848,7 +2848,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 336,
+    "ms": 271,
     "outcome": "pass",
     "subtests": [
       {
@@ -2866,7 +2866,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -2891,5 +2891,98 @@
       }
     ],
     "url": "http://web-platform.test:8000/css/css-lists/parsing/list-style-shorthand.sub.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 271,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['list-style'] = \"none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style'] = \"disc outside none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style'] = \"inside\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style'] = \"inside disc\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style'] = \"inside none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style'] = \"inside none none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style'] = \"none inside none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style'] = \"none none inside\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style'] = \"none inside\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style'] = \"url(\\\"https://example.com/\\\")\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style'] = \"none url(\\\"https://example.com/\\\")\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style'] = \"url(\\\"https://example.com/\\\") disc\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style'] = \"url(\\\"https://example.com/\\\") disc outside\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style'] = \"square\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style'] = \"square url(\\\"https://example.com/\\\") inside\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style'] = \"square linear-gradient(red,blue) inside\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style'] = \"disc radial-gradient(circle, #006, #00a 90%, #0000af 100%,white 100%) inside\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/parsing/list-style-valid.html"
   }
 ]

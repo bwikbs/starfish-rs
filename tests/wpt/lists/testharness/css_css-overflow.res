@@ -15,7 +15,7 @@ http://web-platform.test:8000/css/css-overflow/overflow-clip-clamps-and-ignores-
 # [vacuous-pass:OVERFLOW_CLIP_UNIMPLEMENTED] http://web-platform.test:8000/css/css-overflow/overflow-clip-hit-testing.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-hit-testing.html
 # [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-intersection-observer.html
-# [vacuous-pass:OVERFLOW_CLIP_UNIMPLEMENTED] http://web-platform.test:8000/css/css-overflow/overflow-clip-no-off-axis-scrollbar.html
+http://web-platform.test:8000/css/css-overflow/overflow-clip-no-off-axis-scrollbar.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-scroll-size.html
 http://web-platform.test:8000/css/css-overflow/overflow-codependent-scrollbars.html
 http://web-platform.test:8000/css/css-overflow/overflow-empty-child-box.html
@@ -42,7 +42,7 @@ http://web-platform.test:8000/css/css-overflow/parsing/overflow-computed.html
 http://web-platform.test:8000/css/css-overflow/parsing/overflow-invalid.html
 http://web-platform.test:8000/css/css-overflow/parsing/overflow-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/scroll-axis-lock-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-overflow/parsing/scroll-axis-lock-invalid.html
+http://web-platform.test:8000/css/css-overflow/parsing/scroll-axis-lock-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/scroll-axis-lock-valid.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-overflow/parsing/scroll-buttons-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/scroll-buttons-valid.html
@@ -52,12 +52,12 @@ http://web-platform.test:8000/css/css-overflow/parsing/scroll-markers-invalid.ht
 http://web-platform.test:8000/css/css-overflow/parsing/scroll-markers-invalid.tentative.html
 http://web-platform.test:8000/css/css-overflow/parsing/scroll-markers-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/scroll-target-group-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-overflow/parsing/scroll-target-group-invalid.html
+http://web-platform.test:8000/css/css-overflow/parsing/scroll-target-group-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/scroll-target-group-valid.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-overflow/parsing/scrollbar-gutter-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/scrollbar-gutter-valid.html
 http://web-platform.test:8000/css/css-overflow/parsing/text-overflow-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-overflow/parsing/text-overflow-invalid.html
+http://web-platform.test:8000/css/css-overflow/parsing/text-overflow-invalid.html
 http://web-platform.test:8000/css/css-overflow/parsing/text-overflow-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/webkit-box-computed.html
 http://web-platform.test:8000/css/css-overflow/parsing/webkit-line-clamp-invalid.html
@@ -108,7 +108,7 @@ http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-button-univ
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-controls-scroll-tracking-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-disposed-event-target.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-double-activation.html
-# [vacuous-pass:SCROLL_MARKER_UNIMPLEMENTED] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-elementFromPoint.html
+http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-elementFromPoint.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-event-target.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-focus-visible.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-focus-within.html
@@ -151,7 +151,7 @@ http://web-platform.test:8000/css/css-overflow/scrollable-overflow-padding-inlin
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-padding.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-self-collapsing.html
 http://web-platform.test:8000/css/css-overflow/scrollable-overflow-textarea.html
-# [vacuous-pass:BOM_INJECTION_CORRUPTS_PAGE] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-001.html
+http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-001.html
 http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-002.html
 http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-003.html
 http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-004.html
@@ -164,11 +164,11 @@ http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-010
 http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-dynamic-001.html
 http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-dynamic-002.html
 http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-dynamic-003.html
-# [vacuous-pass:BOM_INJECTION_CORRUPTS_PAGE] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-dynamic-004.html
-# [vacuous-pass:BOM_INJECTION_CORRUPTS_PAGE] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-dynamic-005.html
+http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-dynamic-004.html
+http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-dynamic-005.html
 http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-dynamic-006.html
 http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-unreachable-region.html
-# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-vertical-rl-dynamic.html
+http://web-platform.test:8000/css/css-overflow/scrollable-overflow-vertical-rl-dynamic.html
 http://web-platform.test:8000/css/css-overflow/scrollable-overflow-with-flex-item-margin-inline-end.html
 http://web-platform.test:8000/css/css-overflow/scrollable-overflow-with-grid-item-margin-inline-end.html
 http://web-platform.test:8000/css/css-overflow/scrollable-overflow-with-nested-elements-001.html
@@ -181,9 +181,9 @@ http://web-platform.test:8000/css/css-overflow/scrollable-overflow-zero-one-axis
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-propagation-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-propagation-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-propagation-003.html
-# [vacuous-pass:SCROLLBAR_GUTTER_UNIMPLEMENTED] http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-propagation-004.html
-# [vacuous-pass:SCROLLBAR_GUTTER_UNIMPLEMENTED] http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-propagation-005.html
-# [vacuous-pass:SCROLLBAR_GUTTER_UNIMPLEMENTED] http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-propagation-006.html
+http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-propagation-004.html
+http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-propagation-005.html
+http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-propagation-006.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-propagation-007.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-rtl-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-vertical-lr-001.html

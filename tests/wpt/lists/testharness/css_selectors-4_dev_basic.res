@@ -1,7 +1,7 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/testharness_lists/css_selectors-4_dev_basic.res
 # [auto-fail] http://web-platform.test:8000/css/selectors/active-after-relayouts.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/active-toplayer-001.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/attribute-selectors/attribute-case/cssom.html
+http://web-platform.test:8000/css/selectors/attribute-selectors/attribute-case/cssom.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/attribute-selectors/attribute-case/semantics.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/attribute-selectors/attribute-case/syntax.html
 http://web-platform.test:8000/css/selectors/attribute-selectors/style-attribute-selector.html
@@ -118,9 +118,9 @@ http://web-platform.test:8000/css/selectors/invalidation/has-with-pseudo-class.h
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/heading-pseudo-class-in-has.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/heading-pseudo-class-in-has-with-headingoffset.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/heading-pseudo-class-in-has-with-slot-reassignment.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/host-context-pseudo-class-in-has.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/host-has-shadow-tree-element-at-nonsubject-position.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/host-has-shadow-tree-element-at-subject-position.html
+http://web-platform.test:8000/css/selectors/invalidation/host-context-pseudo-class-in-has.html
+http://web-platform.test:8000/css/selectors/invalidation/host-has-shadow-tree-element-at-nonsubject-position.html
+http://web-platform.test:8000/css/selectors/invalidation/host-has-shadow-tree-element-at-subject-position.html
 http://web-platform.test:8000/css/selectors/invalidation/host-pseudo-class-in-has.html
 http://web-platform.test:8000/css/selectors/invalidation/input-in-range-in-has-with-readonly.html
 http://web-platform.test:8000/css/selectors/invalidation/input-pseudo-classes-in-has.html
@@ -146,8 +146,8 @@ http://web-platform.test:8000/css/selectors/invalidation/not-pseudo-containing-s
 http://web-platform.test:8000/css/selectors/invalidation/nth-child-whole-subtree.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/open-pseudo-class-in-has.html
 http://web-platform.test:8000/css/selectors/invalidation/option-disabled-when-ancestor-changes.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/part-dir.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/part-lang.html
+http://web-platform.test:8000/css/selectors/invalidation/part-dir.html
+http://web-platform.test:8000/css/selectors/invalidation/part-lang.html
 http://web-platform.test:8000/css/selectors/invalidation/placeholder-shown.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/quirks-mode-stylesheet-dynamic-add-001.html
 http://web-platform.test:8000/css/selectors/invalidation/selectorText-dynamic-001.html
@@ -167,7 +167,7 @@ http://web-platform.test:8000/css/selectors/is-where-basic.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/is-where-error-recovery.html
 http://web-platform.test:8000/css/selectors/is-where-not.html
 http://web-platform.test:8000/css/selectors/is-where-pseudo-classes.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/is-where-shadow.html
+http://web-platform.test:8000/css/selectors/is-where-shadow.html
 http://web-platform.test:8000/css/selectors/last-child.html
 http://web-platform.test:8000/css/selectors/last-of-type.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/media/media-loading-state.sub.html
@@ -187,7 +187,7 @@ http://web-platform.test:8000/css/selectors/only-of-type.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/open-pseudo.html
 http://web-platform.test:8000/css/selectors/parsing/invalid-pseudos.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-anplusb.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-attribute.html
+http://web-platform.test:8000/css/selectors/parsing/parse-attribute.html
 http://web-platform.test:8000/css/selectors/parsing/parse-child.html
 http://web-platform.test:8000/css/selectors/parsing/parse-class.html
 http://web-platform.test:8000/css/selectors/parsing/parse-descendant.html
@@ -198,15 +198,15 @@ http://web-platform.test:8000/css/selectors/parsing/parse-has-disallow-nesting-h
 # [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-has-slotted.tentative.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-heading.html
 http://web-platform.test:8000/css/selectors/parsing/parse-id.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-is.html
+http://web-platform.test:8000/css/selectors/parsing/parse-is.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-is-where.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-not.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-part.html
 http://web-platform.test:8000/css/selectors/parsing/parse-sibling.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-slotted.html
+http://web-platform.test:8000/css/selectors/parsing/parse-slotted.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-state.html
 http://web-platform.test:8000/css/selectors/parsing/parse-universal.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-where.html
+http://web-platform.test:8000/css/selectors/parsing/parse-where.html
 http://web-platform.test:8000/css/selectors/placeholder-shown.html
 http://web-platform.test:8000/css/selectors/pseudo-enabled-disabled.html
 http://web-platform.test:8000/css/selectors/query/query-is.html

@@ -12,7 +12,7 @@ http://web-platform.test:8000/css/css-inline/baseline-shift/baseline-shift-sub-s
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-first-textarea-001.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-first-textarea-002.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-first-textarea-003.tentative.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-invalid.html
+http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-invalid.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-001.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-002.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-003.html
@@ -29,10 +29,10 @@ http://web-platform.test:8000/css/css-inline/initial-letter/initial-letter-sign-
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/initial-letter/initial-letter-valid.html
 http://web-platform.test:8000/css/css-inline/inline-crash-chrome-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/parsing/alignment-baseline-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-inline/parsing/alignment-baseline-invalid.html
+http://web-platform.test:8000/css/css-inline/parsing/alignment-baseline-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/parsing/alignment-baseline-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/parsing/baseline-shift-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-inline/parsing/baseline-shift-invalid.html
+http://web-platform.test:8000/css/css-inline/parsing/baseline-shift-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/parsing/baseline-shift-valid.html
 http://web-platform.test:8000/css/css-inline/parsing/dominant-baseline-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-inline/parsing/dominant-baseline-invalid.html
@@ -41,7 +41,7 @@ http://web-platform.test:8000/css/css-inline/parsing/line-height-computed.html
 http://web-platform.test:8000/css/css-inline/parsing/line-height-invalid.html
 http://web-platform.test:8000/css/css-inline/parsing/line-height-valid.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/parsing/vertical-align-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-inline/parsing/vertical-align-invalid.html
+http://web-platform.test:8000/css/css-inline/parsing/vertical-align-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/parsing/vertical-align-valid.html
 http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/inheritance.html
 http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/text-box-computed.html

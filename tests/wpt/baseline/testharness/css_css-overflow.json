@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -14,7 +14,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 274,
     "outcome": "pass",
     "subtests": [
       {
@@ -32,7 +32,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -45,7 +45,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -118,7 +118,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 386,
     "outcome": "pass",
     "subtests": [
       {
@@ -136,7 +136,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 371,
+    "ms": 320,
     "outcome": "pass",
     "subtests": [
       {
@@ -149,7 +149,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 388,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -162,7 +162,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -175,7 +175,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -188,7 +188,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 259,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "overflow: clip on the off-axis does not display a scrollbar.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/overflow-clip-no-off-axis-scrollbar.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -206,7 +219,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -247,7 +260,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -260,7 +273,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -273,7 +286,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -286,7 +299,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -299,7 +312,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 417,
     "outcome": "pass",
     "subtests": [
       {
@@ -387,7 +400,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -405,7 +418,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 397,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -491,7 +504,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 316,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -544,7 +557,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -572,7 +585,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -615,7 +628,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -713,7 +726,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 326,
     "outcome": "pass",
     "subtests": [
       {
@@ -761,7 +774,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 397,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -794,7 +807,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -902,7 +915,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 291,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -1080,7 +1093,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -1118,7 +1131,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 274,
     "outcome": "pass",
     "subtests": [
       {
@@ -1216,7 +1229,50 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['scroll-axis-lock'] = \"10\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['scroll-axis-lock'] = \"true\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['scroll-axis-lock'] = \"default\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['scroll-axis-lock'] = \"all\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['scroll-axis-lock'] = \"auto, none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['scroll-axis-lock'] = \"always\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['scroll-axis-lock'] = \"both\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/parsing/scroll-axis-lock-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -1249,7 +1305,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 291,
     "outcome": "pass",
     "subtests": [
       {
@@ -1297,7 +1353,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 259,
     "outcome": "fail",
     "subtests": [
       {
@@ -1340,7 +1396,40 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['scroll-target-group'] = \"10\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['scroll-target-group'] = \"true\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['scroll-target-group'] = \"default\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['scroll-target-group'] = \"all\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['scroll-target-group'] = \"auto, auto\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/parsing/scroll-target-group-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 269,
     "outcome": "fail",
     "subtests": [
       {
@@ -1373,7 +1462,30 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 259,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['text-overflow'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-overflow'] = \"clip ellipsis clip\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-overflow'] = \"\\\"marker string\\\" clip clip\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/parsing/text-overflow-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 281,
     "outcome": "pass",
     "subtests": [
       {
@@ -1406,7 +1518,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 261,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -1449,7 +1561,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 269,
     "outcome": "pass",
     "subtests": [
       {
@@ -1472,7 +1584,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 284,
     "outcome": "pass",
     "subtests": [
       {
@@ -1485,7 +1597,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Overflow: elementFromPoint for ::scroll-marker is scroller",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-elementFromPoint.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 269,
     "outcome": "pass",
     "subtests": [
       {
@@ -1523,7 +1648,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -1536,7 +1661,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -1549,7 +1674,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -1597,7 +1722,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 281,
     "outcome": "pass",
     "subtests": [
       {
@@ -1645,7 +1770,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -1683,7 +1808,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 265,
     "outcome": "fail",
     "subtests": [
       {
@@ -1696,7 +1821,30 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 295,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".container 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container 3",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -1719,7 +1867,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -1742,7 +1890,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -1765,7 +1913,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -1783,7 +1931,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 291,
+    "ms": 346,
     "outcome": "pass",
     "subtests": [
       {
@@ -1801,7 +1949,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -1819,7 +1967,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 291,
     "outcome": "pass",
     "subtests": [
       {
@@ -1857,7 +2005,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 336,
+    "ms": 266,
     "outcome": "pass",
     "subtests": [
       {
@@ -1875,7 +2023,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -1898,7 +2046,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -1921,7 +2069,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -1944,7 +2092,53 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check scrollWidth before and after position and transform chage",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollHeight before and after position and transform chage",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollWidth and scrollHeight after position and transform chage",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-dynamic-004.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 341,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check scrollWidth before and after appendChild() and transform chage",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollHeight before and after appendChild() and transform chage",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollWidth and scrollHeight before and after appendChild() and transform chage",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-dynamic-005.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 311,
     "outcome": "pass",
     "subtests": [
       {
@@ -1967,7 +2161,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 458,
+    "ms": 387,
     "outcome": "pass",
     "subtests": [
       {
@@ -2575,7 +2769,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Removing the vertical scrollbar of a vertical-rl container should keep scrollLeft",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scrollable-overflow-vertical-rl-dynamic.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -2623,7 +2830,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -2671,7 +2878,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -2684,7 +2891,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -2702,7 +2909,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 281,
     "outcome": "pass",
     "subtests": [
       {
@@ -2715,7 +2922,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -2728,7 +2935,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [
       {
@@ -2741,7 +2948,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 276,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -2779,7 +2986,46 @@
   },
   {
     "kind": "testharness",
-    "ms": 301,
+    "ms": 331,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "root, body and content have the same width",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-propagation-004.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "root, body and content have the same width",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-propagation-005.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 382,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "content, body and root have the same width",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-propagation-006.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -2802,7 +3048,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -2815,7 +3061,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [
       {
@@ -2843,7 +3089,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 256,
     "outcome": "pass",
     "subtests": [
       {
@@ -2856,7 +3102,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [
       {

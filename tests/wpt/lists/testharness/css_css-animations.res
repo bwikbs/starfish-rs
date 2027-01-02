@@ -30,7 +30,7 @@ http://web-platform.test:8000/css/css-animations/animation-before-initial-box-co
 http://web-platform.test:8000/css/css-animations/animation-change-underlying-value-changed-in-flight.html
 http://web-platform.test:8000/css/css-animations/animation-composition-keyframes.html
 http://web-platform.test:8000/css/css-animations/animation-composition.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/animation-css-variable-dependent-property.html
+http://web-platform.test:8000/css/css-animations/animation-css-variable-dependent-property.html
 http://web-platform.test:8000/css/css-animations/animation-css-variable-in-keyframe-adjusted.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-animations/animation-important-001.html
 http://web-platform.test:8000/css/css-animations/animation-important-with-transition.html
@@ -81,7 +81,7 @@ http://web-platform.test:8000/css/css-animations/parsing/animation-duration-vali
 http://web-platform.test:8000/css/css-animations/parsing/animation-fill-mode-computed.html
 http://web-platform.test:8000/css/css-animations/parsing/animation-fill-mode-invalid.html
 http://web-platform.test:8000/css/css-animations/parsing/animation-fill-mode-valid.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-animations/parsing/animation-invalid.html
+http://web-platform.test:8000/css/css-animations/parsing/animation-invalid.html
 http://web-platform.test:8000/css/css-animations/parsing/animation-iteration-count-computed.html
 http://web-platform.test:8000/css/css-animations/parsing/animation-iteration-count-invalid.html
 http://web-platform.test:8000/css/css-animations/parsing/animation-iteration-count-valid.html
@@ -92,22 +92,22 @@ http://web-platform.test:8000/css/css-animations/parsing/animation-play-state-co
 http://web-platform.test:8000/css/css-animations/parsing/animation-play-state-invalid.html
 http://web-platform.test:8000/css/css-animations/parsing/animation-play-state-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/parsing/animation-range-end-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-animations/parsing/animation-range-end-invalid.html
+http://web-platform.test:8000/css/css-animations/parsing/animation-range-end-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/parsing/animation-range-end-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/parsing/animation-range-shorthand.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/parsing/animation-range-start-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-animations/parsing/animation-range-start-invalid.html
+http://web-platform.test:8000/css/css-animations/parsing/animation-range-start-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/parsing/animation-range-start-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/parsing/animation-shorthand.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-animations/parsing/animation-timing-function-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/parsing/animation-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/parsing/keyframe-selectors.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/parsing/keyframes-allowed-properties.html
+http://web-platform.test:8000/css/css-animations/parsing/keyframes-allowed-properties.html
 http://web-platform.test:8000/css/css-animations/parsing/keyframes-name-invalid.html
 http://web-platform.test:8000/css/css-animations/parsing/keyframes-name-valid.html
 http://web-platform.test:8000/css/css-animations/pending-style-changes-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/responsive/column-rule-color-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/responsive/column-width-001.html
+http://web-platform.test:8000/css/css-animations/responsive/column-rule-color-001.html
+http://web-platform.test:8000/css/css-animations/responsive/column-width-001.html
 http://web-platform.test:8000/css/css-animations/responsive/fill-forwards-viewport-units.html
 http://web-platform.test:8000/css/css-animations/responsive/line-height.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/revert-rule-keyframes-dynamic.html

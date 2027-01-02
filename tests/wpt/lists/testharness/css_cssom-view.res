@@ -13,10 +13,10 @@ http://web-platform.test:8000/css/cssom-view/MediaQueryList-extends-EventTarget.
 http://web-platform.test:8000/css/cssom-view/MediaQueryListEvent.html
 http://web-platform.test:8000/css/cssom-view/background-change-during-smooth-scroll.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/checkVisibility.html
-# [vacuous-pass:DISPLAY_MULTI_KEYWORD_UNIMPLEMENTED] http://web-platform.test:8000/css/cssom-view/client-props-inline-list-item.html
+http://web-platform.test:8000/css/cssom-view/client-props-inline-list-item.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/client-props-input.html
 http://web-platform.test:8000/css/cssom-view/client-props-root.html
-# [vacuous-pass:ZOOM_UNIMPLEMENTED] http://web-platform.test:8000/css/cssom-view/client-props-zoom.html
+http://web-platform.test:8000/css/cssom-view/client-props-zoom.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/cssom-getBoundingClientRect-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/cssom-getBoxQuads-001.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/cssom-view/cssom-getBoxQuads-002.html
@@ -37,7 +37,7 @@ http://web-platform.test:8000/css/cssom-view/elementFromPoint-list-001.html
 http://web-platform.test:8000/css/cssom-view/elementFromPoint-mixed-font-sizes.html
 http://web-platform.test:8000/css/cssom-view/elementFromPoint-parameters.html
 http://web-platform.test:8000/css/cssom-view/elementFromPoint-subpixel.html
-# [vacuous-pass:RESIZE_UNIMPLEMENTED] http://web-platform.test:8000/css/cssom-view/elementFromPoint-visibility-hidden-resizer.html
+http://web-platform.test:8000/css/cssom-view/elementFromPoint-visibility-hidden-resizer.html
 http://web-platform.test:8000/css/cssom-view/elementFromPoint.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/elementFromPosition.html
 http://web-platform.test:8000/css/cssom-view/elementsFromPoint-iframes.html
@@ -122,9 +122,9 @@ http://web-platform.test:8000/css/cssom-view/scroll-behavior-smooth.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/scroll-behavior-subframe-root.html
 http://web-platform.test:8000/css/cssom-view/scroll-behavior-subframe-window.html
 http://web-platform.test:8000/css/cssom-view/scroll-no-layout-box.html
-# [vacuous-pass:ZOOM_UNIMPLEMENTED] http://web-platform.test:8000/css/cssom-view/scroll-offsets-fractional-zoom.html
-# [vacuous-pass:OVERFLOW_CLIP_UNIMPLEMENTED] http://web-platform.test:8000/css/cssom-view/scroll-overflow-clip-quirks-001.html
-# [vacuous-pass:OVERFLOW_CLIP_UNIMPLEMENTED] http://web-platform.test:8000/css/cssom-view/scroll-overflow-clip-quirks-002.html
+http://web-platform.test:8000/css/cssom-view/scroll-offsets-fractional-zoom.html
+http://web-platform.test:8000/css/cssom-view/scroll-overflow-clip-quirks-001.html
+http://web-platform.test:8000/css/cssom-view/scroll-overflow-clip-quirks-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/scroll-zoom.html
 http://web-platform.test:8000/css/cssom-view/scrollIntoView-align-scrollport-covering-child.html
 http://web-platform.test:8000/css/cssom-view/scrollIntoView-container.html

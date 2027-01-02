@@ -1,6 +1,6 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/testharness_lists/css_cssom-view-1_dev_basic.res
 http://web-platform.test:8000/css/cssom/CSSKeyframeRule.html
-# [auto-fail] http://web-platform.test:8000/css/cssom/CSSKeyframesRule.html
+http://web-platform.test:8000/css/cssom/CSSKeyframesRule.html
 http://web-platform.test:8000/css/cssom/cssom-setProperty-shorthand.html
 http://web-platform.test:8000/css/cssom/inline-style-001.html
 http://web-platform.test:8000/css/cssom-view/cssom-getBoundingClientRect-001.html

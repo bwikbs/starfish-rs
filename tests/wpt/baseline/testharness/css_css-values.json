@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 454,
+    "ms": 357,
     "outcome": "pass",
     "subtests": [
       {
@@ -144,7 +144,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 292,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [
       {
@@ -202,7 +202,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 286,
+    "ms": 291,
     "outcome": "pass",
     "subtests": [
       {
@@ -245,7 +245,330 @@
   },
   {
     "kind": "testharness",
-    "ms": 362,
+    "ms": 347,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(asin())\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(asin( ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(asin(,))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(asin(1dag))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(asin(1deg, ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(asin(, 1deg))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(asin(1deg + ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(asin(1deg - ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(asin(1deg * ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(asin(1deg / ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(asin(1deg 2deg))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(asin(1deg, , 2deg))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(acos())\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(acos( ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(acos(,))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(acos(1dag))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(acos(1deg, ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(acos(, 1deg))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(acos(1deg + ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(acos(1deg - ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(acos(1deg * ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(acos(1deg / ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(acos(1deg 2deg))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(acos(1deg, , 2deg))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan())\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan( ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan(,))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan(1dag))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan(1deg, ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan(, 1deg))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan(1deg + ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan(1deg - ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan(1deg * ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan(1deg / ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan(1deg 2deg))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan(1deg, , 2deg))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(asin(90px))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(asin(30deg + 1.0471967rad, 0))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(acos( 0 ,))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(acos( () 30deg - 0.523599rad ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan(45deg ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan(30deg, + 0.261799rad))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan2())\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan2( ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan2(,))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan2(1dag))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan2(1deg, ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan2(, 1deg))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan2(1deg + ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan2(1deg - ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan2(1deg * ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan2(1deg / ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan2(1deg 2deg))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan2(1deg, , 2deg))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan2(90px))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan2(90px, 100%))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan2(30deg + 1.0471967rad, 0))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan2( 0 ,))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan2( () 30deg - 0.523599rad ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan2(45deg ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan2(30deg, + 0.261799rad))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan2(2, 1px))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(atan2(2, 1%))\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/acos-asin-atan-atan2-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 296,
     "outcome": "pass",
     "subtests": [
       {
@@ -258,7 +581,33 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 301,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "background-image value should be attr-tainted",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/attr-security-transition.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Values and Units Test: attr() security limitations in universal selector",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/attr-universal-selector.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -296,7 +645,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 423,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -334,7 +683,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -347,7 +696,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 268,
+    "ms": 331,
     "outcome": "pass",
     "subtests": [
       {
@@ -360,7 +709,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 371,
+    "ms": 305,
     "outcome": "fail",
     "subtests": [
       {
@@ -403,7 +752,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 406,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [
       {
@@ -441,7 +790,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 271,
+    "ms": 270,
     "outcome": "fail",
     "subtests": [
       {
@@ -539,7 +888,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 278,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -587,7 +936,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 274,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -600,7 +949,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -728,7 +1077,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 243,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -741,7 +1090,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 383,
+    "ms": 433,
     "outcome": "pass",
     "subtests": [
       {
@@ -1169,7 +1518,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 407,
+    "ms": 283,
     "outcome": "pass",
     "subtests": [
       {
@@ -1187,7 +1536,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [
       {
@@ -1245,7 +1594,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 265,
     "outcome": "fail",
     "subtests": [
       {
@@ -1283,7 +1632,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -1296,7 +1645,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 271,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -1319,7 +1668,163 @@
   },
   {
     "kind": "testharness",
-    "ms": 306,
+    "ms": 281,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['color'] = \"rgb(clamp(10, -none, 20) 0 0)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color'] = \"rgb(clamp(10, none, 20) 0 0)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color'] = \"rgb(clamp(10, 15 + none, 20) 0 0)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color'] = \"rgb(clamp(none + 10, 15, 20) 0 0)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color'] = \"rgb(clamp(none / 10, 15, 20) 0 0)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color'] = \"rgb(clamp(-none, 15, 20) 0 0)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color'] = \"rgb(clamp(-none, -none, -none) 0 0)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color'] = \"rgb(clamp(10, abs(none), 20) 0 0)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color'] = \"rgb(clamp(10, 15, abs(none)) 0 0)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color'] = \"rgb(clamp(10, abs(none + 15), 20) 0 0)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color'] = \"rgb(clamp(10, sign(none), 20) 0 0)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color'] = \"rgb(clamp(10, sign(none + 1), 20) 0 0)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color'] = \"rgb(clamp(10, progress(none, none, none), 20) 0 0)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color'] = \"rgb(clamp(10, progress(none + 1, none + 1, none + 1), 20) 0 0)\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/clamp-color-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['z-index'] = \"clamp(10, -none, 20)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['z-index'] = \"clamp(10, none, 20)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['z-index'] = \"clamp(10, 15 + none, 20)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['z-index'] = \"clamp(none + 10, 15, 20)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['z-index'] = \"clamp(none / 10, 15, 20)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['z-index'] = \"clamp(-none, 15, 20)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['z-index'] = \"clamp(-none, -none, -none)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['z-index'] = \"clamp(10, abs(none), 20)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['z-index'] = \"clamp(10, 15, abs(none))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['z-index'] = \"clamp(10, abs(none + 15), 20)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['z-index'] = \"clamp(10, sign(none), 20)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['z-index'] = \"clamp(10, sign(none + 1), 20)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['z-index'] = \"clamp(10, progress(none, none, none), 20)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['z-index'] = \"clamp(10, progress(none + 1, none + 1, none + 1), 20)\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/clamp-integer-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 362,
     "outcome": "pass",
     "subtests": [
       {
@@ -1442,7 +1947,255 @@
   },
   {
     "kind": "testharness",
-    "ms": 276,
+    "ms": 290,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"exp()\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"exp( )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"exp(,)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"exp(1, )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"exp(, 1)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"exp(1 + )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"exp(1 - )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"exp(1 * )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"exp(1 / )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"exp(1 2)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"exp(1, , 2)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"log()\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"log( )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"log(,)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"log(1, )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"log(, 1)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"log(1 + )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"log(1 - )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"log(1 * )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"log(1 / )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"log(1 2)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"log(1, , 2)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"exp(0px)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"exp(0s)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"exp(0deg)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"exp(0Hz)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"exp(0dpi)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"exp(0fr)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"exp(1, 1%)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"exp(1, 0px)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"exp(1, 0s)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"exp(1, 0deg)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"exp(1, 0Hz)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"exp(1, 0dpi)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"exp(1, 0fr)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"log(0px)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"log(0s)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"log(0deg)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"log(0Hz)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"log(0dpi)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"log(0fr)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"log(1, 1%)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"log(1, 0px)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"log(1, 0s)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"log(1, 0deg)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"log(1, 0Hz)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"log(1, 0dpi)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"log(1, 0fr)\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/exp-log-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -1490,7 +2243,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 411,
+    "ms": 266,
     "outcome": "pass",
     "subtests": [
       {
@@ -1503,7 +2256,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -1516,7 +2269,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 281,
+    "ms": 271,
     "outcome": "pass",
     "subtests": [
       {
@@ -1529,7 +2282,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 413,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -1542,7 +2295,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 286,
+    "ms": 331,
     "outcome": "pass",
     "subtests": [
       {
@@ -1590,7 +2343,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 427,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -1608,7 +2361,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -1621,7 +2374,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [
       {
@@ -1634,7 +2387,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 408,
+    "ms": 366,
     "outcome": "pass",
     "subtests": [
       {
@@ -2612,7 +3365,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 322,
+    "ms": 336,
     "outcome": "pass",
     "subtests": [
       {
@@ -2880,7 +3633,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 289,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -3078,7 +3831,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 270,
     "outcome": "fail",
     "subtests": [
       {
@@ -3136,7 +3889,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 438,
+    "ms": 382,
     "outcome": "fail",
     "subtests": [
       {
@@ -3544,7 +4297,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 320,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [
       {
@@ -3792,7 +4545,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 386,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [
       {
@@ -4050,7 +4803,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 269,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -4158,7 +4911,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 289,
+    "ms": 361,
     "outcome": "fail",
     "subtests": [
       {
@@ -4451,7 +5204,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 275,
     "outcome": "fail",
     "subtests": [
       {
@@ -4579,7 +5332,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -4657,7 +5410,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 407,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -4905,7 +5658,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 402,
+    "ms": 398,
     "outcome": "pass",
     "subtests": [
       {
@@ -5113,7 +5866,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 397,
     "outcome": "pass",
     "subtests": [
       {
@@ -5191,7 +5944,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 427,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -5439,7 +6192,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 306,
+    "ms": 284,
     "outcome": "fail",
     "subtests": [
       {
@@ -5622,7 +6375,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -5750,7 +6503,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 281,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -6018,7 +6771,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 701,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -6136,7 +6889,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 419,
+    "ms": 275,
     "outcome": "fail",
     "subtests": [
       {
@@ -6204,7 +6957,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 361,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -6317,7 +7070,150 @@
   },
   {
     "kind": "testharness",
-    "ms": 322,
+    "ms": 321,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"progress()\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"progress( )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"progress(,)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"progress(1, )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"progress(1)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"progress(50%, 0)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"progress(0, 1,)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"progress(from,)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"progress(from 1, 0)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"progress(from 1, 0 1)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"progress(from 1 0)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"progress(0,, 0)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"progress(to,,,,)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"progress(0,,, 10,, 200)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"progress(0,,, 10,,, 200)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"progress(0,, 10,, 200)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"progress(0 from 10 to 200)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"progress(5%, 0, 8\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"progress(5%, 0deg, 8deg\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"progress(5, 0deg, 8deg\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"progress(5, 0%, 8deg\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"progress(5, 0%, sign(10px)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"progress(5%, 0px, 10px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['letter-spacing'] = \"calc(1px * progress(10deg, 0, 10))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['letter-spacing'] = \"calc(1px * progress(10, 0px, 10))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"progress(10px * 10px, 10px * 10px, 10px * 10px)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"progress(10px, 10px * 10px, 10px * 10px)\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/progress-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -6370,7 +7266,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 355,
+    "ms": 361,
     "outcome": "pass",
     "subtests": [
       {
@@ -6398,7 +7294,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 454,
+    "ms": 291,
     "outcome": "pass",
     "subtests": [
       {
@@ -6601,7 +7497,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 485,
+    "ms": 372,
     "outcome": "pass",
     "subtests": [
       {
@@ -6614,7 +7510,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 474,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -6627,7 +7523,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 474,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -6640,7 +7536,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 469,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -6653,7 +7549,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 463,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [
       {
@@ -6666,7 +7562,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 502,
+    "ms": 269,
     "outcome": "pass",
     "subtests": [
       {
@@ -6679,7 +7575,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 489,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -6692,7 +7588,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 694,
+    "ms": 367,
     "outcome": "pass",
     "subtests": [
       {
@@ -7240,7 +8136,225 @@
   },
   {
     "kind": "testharness",
-    "ms": 368,
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(sin())\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(sin( ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(sin(,))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(sin(1dag))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(sin(1deg, ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(sin(, 1deg))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(sin(1deg + ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(sin(1deg - ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(sin(1deg * ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(sin(1deg / ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(sin(1deg 2deg))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(sin(1deg, , 2deg))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(cos())\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(cos( ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(cos(,))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(cos(1dag))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(cos(1deg, ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(cos(, 1deg))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(cos(1deg + ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(cos(1deg - ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(cos(1deg * ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(cos(1deg / ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(cos(1deg 2deg))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(cos(1deg, , 2deg))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(tan())\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(tan( ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(tan(,))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(tan(1dag))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(tan(1deg, ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(tan(, 1deg))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(tan(1deg + ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(tan(1deg - ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(tan(1deg * ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(tan(1deg / ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(tan(1deg 2deg))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(tan(1deg, , 2deg))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(sin(90px))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(sin(30deg + 1.0471967rad, 0))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(cos( 0 ,))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(cos( () 30deg - 0.523599rad ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(tan(45deg ))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform'] = \"rotate(tan(30deg, + 0.261799rad))\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/sin-cos-tan-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -7268,7 +8382,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 424,
+    "ms": 402,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Values: typed arithmetic with custom property and cycle tests",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/typed_arithmetic_cycle.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -7281,7 +8408,59 @@
   },
   {
     "kind": "testharness",
-    "ms": 491,
+    "ms": 342,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "cross-origin(anonymous) allows cross-origin font loading with CORS headers",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/urls/cross-origin/url-font-cross-origin-anonymous.sub.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "cross-origin(use-credentials) allows cross-origin font loading with ACAO+ACAC",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/urls/cross-origin/url-font-cross-origin-use-credentials.sub.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "integrity() with correct hash allows font loading",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/urls/integrity/url-font-integrity.sub.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "referrer-policy(no-referrer) sends no referrer for @font-face",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/urls/referrer-policy/no-referrer/url-font-referrer-policy.sub.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -7329,7 +8508,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 682,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -7527,7 +8706,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 361,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -7555,7 +8734,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 797,
+    "ms": 362,
     "outcome": "pass",
     "subtests": [
       {
@@ -7568,7 +8747,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 634,
+    "ms": 361,
     "outcome": "pass",
     "subtests": [
       {
@@ -7581,7 +8760,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 730,
+    "ms": 351,
     "outcome": "pass",
     "subtests": [
       {
@@ -8389,7 +9568,239 @@
   },
   {
     "kind": "testharness",
-    "ms": 1003,
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "#test-div 1",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/viewport-units-gutter-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "#test-div 1",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/viewport-units-gutter-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "#test-div 1",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/viewport-units-gutter-003.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "#test-div 1",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/viewport-units-gutter-004.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 352,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "#test-div 1",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/viewport-units-gutter-005.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 301,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "#test-div 1",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/viewport-units-gutter-006.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "#test-div 1",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/viewport-units-gutter-007.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 281,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "#test-div 1",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/viewport-units-gutter-008.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 1713,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "100vw computes to 400px after frame resize",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "100vi computes to 400px after frame resize",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "100vmax computes to 400px after frame resize",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "100svw computes to 400px after frame resize",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "100svi computes to 400px after frame resize",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "100svmax computes to 400px after frame resize",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "100lvw computes to 400px after frame resize",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "100lvi computes to 400px after frame resize",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "100lvmax computes to 400px after frame resize",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "100dvw computes to 400px after frame resize",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "100dvi computes to 400px after frame resize",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "100dvmax computes to 400px after frame resize",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "100vh computes to 300px after frame resize",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "100vb computes to 300px after frame resize",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "100vmin computes to 300px after frame resize",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "100svh computes to 300px after frame resize",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "100svb computes to 300px after frame resize",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "100svmin computes to 300px after frame resize",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "100lvh computes to 300px after frame resize",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "100lvb computes to 300px after frame resize",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "100lvmin computes to 300px after frame resize",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "100dvh computes to 300px after frame resize",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "100dvb computes to 300px after frame resize",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "100dvmin computes to 300px after frame resize",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/viewport-units-invalidation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 362,
     "outcome": "pass",
     "subtests": [
       {
@@ -8517,7 +9928,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 510,
+    "ms": 266,
     "outcome": "pass",
     "subtests": [
       {
@@ -8530,7 +9941,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 754,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {

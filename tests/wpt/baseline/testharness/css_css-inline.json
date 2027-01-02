@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 336,
+    "ms": 432,
     "outcome": "pass",
     "subtests": [
       {
@@ -219,7 +219,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 397,
+    "ms": 438,
     "outcome": "pass",
     "subtests": [
       {
@@ -377,7 +377,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 336,
+    "ms": 367,
     "outcome": "pass",
     "subtests": [
       {
@@ -595,7 +595,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 440,
+    "ms": 366,
     "outcome": "pass",
     "subtests": [
       {
@@ -813,7 +813,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 341,
     "outcome": "pass",
     "subtests": [
       {
@@ -831,7 +831,45 @@
   },
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 300,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['baseline-source'] = \"foobar\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['baseline-source'] = \"default\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['baseline-source'] = \"auto first\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['baseline-source'] = \"first auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['baseline-source'] = \"3px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['baseline-source'] = \"10%\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -899,7 +937,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -967,7 +1005,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -1035,7 +1073,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 438,
+    "ms": 361,
     "outcome": "pass",
     "subtests": [
       {
@@ -1253,7 +1291,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -1266,7 +1304,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 269,
     "outcome": "pass",
     "subtests": [
       {
@@ -1279,7 +1317,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 272,
+    "ms": 336,
     "outcome": "pass",
     "subtests": [
       {
@@ -1292,7 +1330,78 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['alignment-baseline'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['alignment-baseline'] = \"none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['alignment-baseline'] = \"baseline text-bottom\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['alignment-baseline'] = \"top\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['alignment-baseline'] = \"center\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['alignment-baseline'] = \"bottom\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/parsing/alignment-baseline-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 326,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['baseline-shift'] = \"5\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['baseline-shift'] = \"-10px 20%\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['baseline-shift'] = \"calc(2em + 3ex), 0\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['baseline-shift'] = \"sub super\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['baseline-shift'] = \"20px sub\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/parsing/baseline-shift-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -1345,7 +1454,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -1398,7 +1507,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 269,
     "outcome": "pass",
     "subtests": [
       {
@@ -1471,7 +1580,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 285,
     "outcome": "fail",
     "subtests": [
       {
@@ -1567,7 +1676,60 @@
   },
   {
     "kind": "testharness",
-    "ms": 376,
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['vertical-align'] = \"none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['vertical-align'] = \"first last\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['vertical-align'] = \"first, last\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['vertical-align'] = \"sub super\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['vertical-align'] = \"super 10px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['vertical-align'] = \"20% sub\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['vertical-align'] = \"baseline middle\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['vertical-align'] = \"text-top, bottom\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['vertical-align'] = \"auto\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/parsing/vertical-align-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 271,
     "outcome": "pass",
     "subtests": [
       {
@@ -1793,7 +1955,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -1936,7 +2098,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [
       {
@@ -2069,7 +2231,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 306,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [
       {
@@ -2212,7 +2374,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -2310,7 +2472,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 269,
     "outcome": "pass",
     "subtests": [
       {
@@ -2408,7 +2570,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -2436,7 +2598,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [
       {
@@ -2474,7 +2636,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 286,
+    "ms": 367,
     "outcome": "pass",
     "subtests": [
       {
@@ -2502,7 +2664,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 321,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -2700,7 +2862,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 291,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {

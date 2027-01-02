@@ -31,7 +31,7 @@ http://web-platform.test:8000/css/css-syntax/declarations-trim-whitespace.html
 http://web-platform.test:8000/css/css-syntax/ident-three-code-points.html
 http://web-platform.test:8000/css/css-syntax/inclusive-ranges.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-syntax/input-preprocessing.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-syntax/invalid-nested-rules.html
+http://web-platform.test:8000/css/css-syntax/invalid-nested-rules.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-syntax/non-ascii-codepoints.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-syntax/serialize-consecutive-tokens.html
 http://web-platform.test:8000/css/css-syntax/serialize-escape-identifiers.html

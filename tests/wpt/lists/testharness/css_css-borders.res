@@ -17,21 +17,21 @@ http://web-platform.test:8000/css/css-borders/border-width-rounding.tentative.ht
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/corner-shape/corner-block-start-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/corner-shape/corner-block-start-writing-modes.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/corner-shape/corner-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-borders/corner-shape/corner-invalid.html
+http://web-platform.test:8000/css/css-borders/corner-shape/corner-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-hittest.html
 http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-interpolation.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-invalid.html
+http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-outside-left.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-outside-right.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/corner-shape/corner-top-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/corner-shape/corner-top-left-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-borders/corner-shape/corner-top-left-invalid.html
+http://web-platform.test:8000/css/css-borders/corner-shape/corner-top-left-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/corner-shape/corner-top-left-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/corner-shape/corner-top-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/corner-shape/corner-valid.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-borders/corner-shape/corners-invalid.html
+http://web-platform.test:8000/css/css-borders/corner-shape/corners-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/outline-offset-rounding.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/tentative/parsing/border-block-end-radius-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-borders/tentative/parsing/border-block-end-radius-invalid.html

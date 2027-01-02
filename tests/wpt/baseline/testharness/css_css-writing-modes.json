@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 425,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -44,7 +44,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 269,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -77,7 +77,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 284,
     "outcome": "pass",
     "subtests": [
       {
@@ -110,7 +110,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 458,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [
       {
@@ -223,7 +223,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 367,
+    "ms": 346,
     "outcome": "pass",
     "subtests": [
       {
@@ -351,7 +351,33 @@
   },
   {
     "kind": "testharness",
-    "ms": 394,
+    "ms": 295,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "1: Shrink-to-fit inline-block with a child of orthogonal block",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001a.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 321,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "2: Shrink-to-fit inline-block with a child of orthogonal inline",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001b.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 377,
     "outcome": "pass",
     "subtests": [
       {
@@ -364,7 +390,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -377,7 +403,33 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "5: Shrink-to-fit inline-block with a child of orthogonal block in inline-block",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001e.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "6: Shrink-to-fit inline-block with a child of orthogonal inline in inline-block",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001f.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -390,7 +442,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 330,
+    "ms": 341,
     "outcome": "pass",
     "subtests": [
       {
@@ -403,7 +455,33 @@
   },
   {
     "kind": "testharness",
-    "ms": 449,
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "9: Shrink-to-fit float with a child of orthogonal block",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001i.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 305,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "10: Shrink-to-fit float with a child of orthogonal inline",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001j.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 361,
     "outcome": "pass",
     "subtests": [
       {
@@ -416,7 +494,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 442,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -429,7 +507,33 @@
   },
   {
     "kind": "testharness",
-    "ms": 462,
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "13: Shrink-to-fit float with a child of orthogonal block in inline-block",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001m.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "14: Shrink-to-fit float with a child of orthogonal inline in inline-block",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001n.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 279,
     "outcome": "pass",
     "subtests": [
       {
@@ -442,7 +546,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 306,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -455,7 +559,33 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 341,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "17: Shrink-to-fit table-cell with a child of orthogonal block",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001q.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "18: Shrink-to-fit table-cell with a child of orthogonal inline",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001r.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -468,7 +598,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 417,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -481,7 +611,33 @@
   },
   {
     "kind": "testharness",
-    "ms": 329,
+    "ms": 300,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "21: Shrink-to-fit table-cell with a child of orthogonal block in inline-block",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001u.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "22: Shrink-to-fit table-cell with a child of orthogonal inline in inline-block",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001v.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 326,
     "outcome": "pass",
     "subtests": [
       {
@@ -494,7 +650,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 437,
+    "ms": 276,
     "outcome": "pass",
     "subtests": [
       {
@@ -507,7 +663,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -525,7 +681,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 386,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -543,7 +699,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 302,
+    "ms": 351,
     "outcome": "pass",
     "subtests": [
       {
@@ -561,7 +717,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 287,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -579,7 +735,25 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 276,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['text-combine-upright'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-combine-upright'] = \"none all\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/parsing/text-combine-upright-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -602,7 +776,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 444,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -625,7 +799,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 331,
     "outcome": "pass",
     "subtests": [
       {
@@ -663,7 +837,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 429,
+    "ms": 318,
     "outcome": "pass",
     "subtests": [
       {
@@ -701,7 +875,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 429,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [
       {
@@ -724,7 +898,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 274,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -747,7 +921,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -830,7 +1004,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -893,7 +1067,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 389,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -926,7 +1100,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 257,
+    "ms": 362,
     "outcome": "pass",
     "subtests": [
       {
@@ -974,7 +1148,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 274,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -1007,7 +1181,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 344,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -1043,7 +1217,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 424,
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {
@@ -1056,7 +1230,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -1079,7 +1253,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -1212,7 +1386,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 360,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -1235,7 +1409,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -1288,7 +1462,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -1301,7 +1475,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [
       {

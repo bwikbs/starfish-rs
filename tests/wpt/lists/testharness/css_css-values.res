@@ -3,7 +3,7 @@ http://web-platform.test:8000/css/css-values/calc-angle-values.html
 http://web-platform.test:8000/css/css-values/calc-time-values.html
 http://web-platform.test:8000/css/css-values/absolute-length-units-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/acos-asin-atan-atan2-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-values/acos-asin-atan-atan2-invalid.html
+http://web-platform.test:8000/css/css-values/acos-asin-atan-atan2-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/acos-asin-atan-atan2-serialize.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-values/animations/calc-interpolation.html
 # [vacuous-pass:LH_UNIT_UNIMPLEMENTED] http://web-platform.test:8000/css/css-values/animations/line-height-lh-transition.html
@@ -22,10 +22,10 @@ http://web-platform.test:8000/css/css-values/absolute-length-units-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/attr-revert-rule.html
 http://web-platform.test:8000/css/css-values/attr-security-animation.html
 # [vacuous-pass:AT_PROPERTY_UNIMPLEMENTED] http://web-platform.test:8000/css/css-values/attr-security-if.html
-# [vacuous-pass:AT_PROPERTY_UNIMPLEMENTED] http://web-platform.test:8000/css/css-values/attr-security-transition.html
+http://web-platform.test:8000/css/css-values/attr-security-transition.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-values/attr-security.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/attr-serialization.html
-# [vacuous-pass:AT_PROPERTY_UNIMPLEMENTED] http://web-platform.test:8000/css/css-values/attr-universal-selector.html
+http://web-platform.test:8000/css/css-values/attr-universal-selector.html
 http://web-platform.test:8000/css/css-values/calc-background-position-002.html
 http://web-platform.test:8000/css/css-values/calc-background-position-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/calc-catch-divide-by-0.html
@@ -88,16 +88,16 @@ http://web-platform.test:8000/css/css-values/cap-invalidation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-values/ch-pseudo-recalc-on-font-load.html
 http://web-platform.test:8000/css/css-values/ch-recalc-on-font-load.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/clamp-color-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-values/clamp-color-invalid.html
+http://web-platform.test:8000/css/css-values/clamp-color-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/clamp-integer-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-values/clamp-integer-invalid.html
+http://web-platform.test:8000/css/css-values/clamp-integer-invalid.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-values/clamp-length-computed.html
 http://web-platform.test:8000/css/css-values/clamp-length-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/clamp-length-serialize.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/clamp-partial-serialize.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/dynamic-viewport-units-rule-cache.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/exp-log-compute.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-values/exp-log-invalid.html
+http://web-platform.test:8000/css/css-values/exp-log-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/exp-log-serialize.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-values/getComputedStyle-border-radius-001.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-values/getComputedStyle-border-radius-002.html
@@ -155,7 +155,7 @@ http://web-platform.test:8000/css/css-values/percentage-without-context.html
 http://web-platform.test:8000/css/css-values/position/position-invalid.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/position/position-valid.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/progress-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-values/progress-invalid.html
+http://web-platform.test:8000/css/css-values/progress-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/progress-serialize.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/random-alias-property.tentative.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-values/random-computed.tentative.html
@@ -186,7 +186,7 @@ http://web-platform.test:8000/css/css-values/round-mod-rem-invalid.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-values/signs-abs-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/signs-abs-serialize.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/sin-cos-tan-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-values/sin-cos-tan-invalid.html
+http://web-platform.test:8000/css/css-values/sin-cos-tan-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/sin-cos-tan-serialize.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/tree-counting/calc-sibling-function-in-shadow-dom.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/tree-counting/calc-sibling-function-parsing.html
@@ -211,17 +211,17 @@ http://web-platform.test:8000/css/css-values/tree-counting/sibling-function-medi
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/tree-counting/tree-scoped-sibling-function.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/tree-counting/trig-functions-with-runtime-angle-arguments.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/typed_arithmetic.html
-# [vacuous-pass:AT_PROPERTY_UNIMPLEMENTED] http://web-platform.test:8000/css/css-values/typed_arithmetic_cycle.html
+http://web-platform.test:8000/css/css-values/typed_arithmetic_cycle.html
 http://web-platform.test:8000/css/css-values/update-subpixel-rem-unit.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/urls/cross-origin/url-font-cross-origin-anonymous-negative.sub.html
-# [vacuous-pass:URL_MODIFIERS_UNIMPLEMENTED] http://web-platform.test:8000/css/css-values/urls/cross-origin/url-font-cross-origin-anonymous.sub.html
+http://web-platform.test:8000/css/css-values/urls/cross-origin/url-font-cross-origin-anonymous.sub.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/urls/cross-origin/url-font-cross-origin-use-credentials-negative.sub.html
-# [vacuous-pass:URL_MODIFIERS_UNIMPLEMENTED] http://web-platform.test:8000/css/css-values/urls/cross-origin/url-font-cross-origin-use-credentials.sub.html
+http://web-platform.test:8000/css/css-values/urls/cross-origin/url-font-cross-origin-use-credentials.sub.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/urls/empty.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/urls/fragment-only.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/urls/integrity/url-font-integrity-negative.sub.html
-# [vacuous-pass:URL_MODIFIERS_UNIMPLEMENTED] http://web-platform.test:8000/css/css-values/urls/integrity/url-font-integrity.sub.html
-# [vacuous-pass:URL_MODIFIERS_UNIMPLEMENTED] http://web-platform.test:8000/css/css-values/urls/referrer-policy/no-referrer/url-font-referrer-policy.sub.html
+http://web-platform.test:8000/css/css-values/urls/integrity/url-font-integrity.sub.html
+http://web-platform.test:8000/css/css-values/urls/referrer-policy/no-referrer/url-font-referrer-policy.sub.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-values/urls/referrer-policy/no-referrer/url-import-referrer-policy.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-values/urls/resolve-relative-to-base.sub.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/urls/resolve-relative-to-stylesheet.html
@@ -236,15 +236,15 @@ http://web-platform.test:8000/css/css-values/viewport-units-after-font-load.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/viewport-units-compute.html
 http://web-platform.test:8000/css/css-values/viewport-units-css2-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/viewport-units-extreme-scale.html
-# [vacuous-pass:SCROLLBAR_GUTTER_UNIMPLEMENTED] http://web-platform.test:8000/css/css-values/viewport-units-gutter-001.html
-# [vacuous-pass:SCROLLBAR_GUTTER_UNIMPLEMENTED] http://web-platform.test:8000/css/css-values/viewport-units-gutter-002.html
-# [vacuous-pass:SCROLLBAR_GUTTER_UNIMPLEMENTED] http://web-platform.test:8000/css/css-values/viewport-units-gutter-003.html
-# [vacuous-pass:SCROLLBAR_GUTTER_UNIMPLEMENTED] http://web-platform.test:8000/css/css-values/viewport-units-gutter-004.html
-# [vacuous-pass:SCROLLBAR_GUTTER_UNIMPLEMENTED] http://web-platform.test:8000/css/css-values/viewport-units-gutter-005.html
-# [vacuous-pass:SCROLLBAR_GUTTER_UNIMPLEMENTED] http://web-platform.test:8000/css/css-values/viewport-units-gutter-006.html
-# [vacuous-pass:SCROLLBAR_GUTTER_UNIMPLEMENTED] http://web-platform.test:8000/css/css-values/viewport-units-gutter-007.html
-# [vacuous-pass:SCROLLBAR_GUTTER_UNIMPLEMENTED] http://web-platform.test:8000/css/css-values/viewport-units-gutter-008.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/viewport-units-invalidation.html
+http://web-platform.test:8000/css/css-values/viewport-units-gutter-001.html
+http://web-platform.test:8000/css/css-values/viewport-units-gutter-002.html
+http://web-platform.test:8000/css/css-values/viewport-units-gutter-003.html
+http://web-platform.test:8000/css/css-values/viewport-units-gutter-004.html
+http://web-platform.test:8000/css/css-values/viewport-units-gutter-005.html
+http://web-platform.test:8000/css/css-values/viewport-units-gutter-006.html
+http://web-platform.test:8000/css/css-values/viewport-units-gutter-007.html
+http://web-platform.test:8000/css/css-values/viewport-units-gutter-008.html
+http://web-platform.test:8000/css/css-values/viewport-units-invalidation.html
 http://web-platform.test:8000/css/css-values/viewport-units-keyframes.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/viewport-units-media-queries.html
 http://web-platform.test:8000/css/css-values/viewport-units-modify.html

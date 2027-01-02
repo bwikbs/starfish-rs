@@ -9,5 +9,5 @@ http://web-platform.test:8000/css/css-easing/linear-timing-functions-output.html
 http://web-platform.test:8000/css/css-easing/step-timing-functions-output.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-easing/step-timing-functions-syntax.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-easing/timing-functions-syntax-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-easing/timing-functions-syntax-invalid.html
+http://web-platform.test:8000/css/css-easing/timing-functions-syntax-invalid.html
 http://web-platform.test:8000/css/css-easing/timing-functions-syntax-valid.html

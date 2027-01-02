@@ -110,10 +110,10 @@ http://web-platform.test:8000/css/css-flexbox/animation/flex-shrink-interpolatio
 http://web-platform.test:8000/css/css-flexbox/animation/order-interpolation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/balance/balance-negative-margin-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/balance/flex-line-count-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-flexbox/balance/flex-line-count-invalid.html
+http://web-platform.test:8000/css/css-flexbox/balance/flex-line-count-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/balance/flex-line-count-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/balance/flex-wrap-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-flexbox/balance/flex-wrap-invalid.html
+http://web-platform.test:8000/css/css-flexbox/balance/flex-wrap-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/balance/flex-wrap-valid.html
 http://web-platform.test:8000/css/css-flexbox/box-sizing-001.html
 http://web-platform.test:8000/css/css-flexbox/box-sizing-min-max-sizes-001.html
@@ -235,7 +235,7 @@ http://web-platform.test:8000/css/css-flexbox/overflow-auto-004.html
 http://web-platform.test:8000/css/css-flexbox/overflow-auto-006.html
 http://web-platform.test:8000/css/css-flexbox/overflow-auto-008.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/parsing/flex-basis-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-flexbox/parsing/flex-basis-invalid.html
+http://web-platform.test:8000/css/css-flexbox/parsing/flex-basis-invalid.html
 http://web-platform.test:8000/css/css-flexbox/parsing/flex-basis-valid.html
 http://web-platform.test:8000/css/css-flexbox/parsing/flex-computed.html
 http://web-platform.test:8000/css/css-flexbox/parsing/flex-direction-computed.html
@@ -273,7 +273,7 @@ http://web-platform.test:8000/css/css-flexbox/percentage-max-width-cross-axis.ht
 http://web-platform.test:8000/css/css-flexbox/percentage-padding-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/percentage-size-quirks-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/percentage-size-quirks-004.html
-# [vacuous-pass:STRETCH_SIZING_UNIMPLEMENTED] http://web-platform.test:8000/css/css-flexbox/percentage-size-quirks-005.html
+http://web-platform.test:8000/css/css-flexbox/percentage-size-quirks-005.html
 http://web-platform.test:8000/css/css-flexbox/percentage-size-quirks.html
 http://web-platform.test:8000/css/css-flexbox/percentage-size.html
 http://web-platform.test:8000/css/css-flexbox/position-relative-percentage-top-001.html

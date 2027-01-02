@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 287,
+    "ms": 331,
     "outcome": "pass",
     "subtests": [
       {
@@ -89,7 +89,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 332,
+    "ms": 382,
     "outcome": "pass",
     "subtests": [
       {
@@ -307,7 +307,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 428,
+    "ms": 361,
     "outcome": "pass",
     "subtests": [
       {
@@ -525,7 +525,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 316,
+    "ms": 442,
     "outcome": "pass",
     "subtests": [
       {
@@ -653,7 +653,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 296,
+    "ms": 330,
     "outcome": "pass",
     "subtests": [
       {
@@ -781,7 +781,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 361,
     "outcome": "pass",
     "subtests": [
       {
@@ -909,7 +909,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 458,
+    "ms": 327,
     "outcome": "pass",
     "subtests": [
       {
@@ -1037,7 +1037,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 712,
     "outcome": "pass",
     "subtests": [
       {
@@ -1195,7 +1195,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -1543,7 +1543,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 438,
+    "ms": 519,
     "outcome": "pass",
     "subtests": [
       {
@@ -2106,7 +2106,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 271,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -2134,7 +2134,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 321,
+    "ms": 351,
     "outcome": "pass",
     "subtests": [
       {
@@ -2182,7 +2182,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [
       {
@@ -2230,7 +2230,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -2278,7 +2278,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -2326,7 +2326,65 @@
   },
   {
     "kind": "testharness",
-    "ms": 256,
+    "ms": 326,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check that \"block-size: 1\" is not valid in quirks mode",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check that \"min-block-size: 1\" is not valid in quirks mode",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check that \"max-block-size: 1\" is not valid in quirks mode",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check that \"inline-size: 1\" is not valid in quirks mode",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check that \"min-inline-size: 1\" is not valid in quirks mode",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check that \"max-inline-size: 1\" is not valid in quirks mode",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check that \"margin-block-start: 1\" is not valid in quirks mode",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check that \"margin-block-end: 1\" is not valid in quirks mode",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check that \"margin-inline-start: 1\" is not valid in quirks mode",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check that \"margin-inline-end: 1\" is not valid in quirks mode",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-logical/logicalprops-quirklength.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 291,
     "outcome": "pass",
     "subtests": [
       {
@@ -2364,7 +2422,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -2402,7 +2460,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 418,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -2445,7 +2503,65 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 279,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['block-size'] = \"none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['block-size'] = \"min-content available\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['block-size'] = \"max-content 10px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['block-size'] = \"20% available\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['block-size'] = \"-10px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['block-size'] = \"-20%\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['block-size'] = \"60\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['block-size'] = \"10px 20%\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['block-size'] = \"10px border-box\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['block-size'] = \"content-box 20%\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-logical/parsing/block-size-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -2483,7 +2599,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {
@@ -2531,7 +2647,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 269,
     "outcome": "pass",
     "subtests": [
       {
@@ -2614,7 +2730,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -2657,7 +2773,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [
       {
@@ -2730,7 +2846,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 325,
     "outcome": "pass",
     "subtests": [
       {
@@ -2768,7 +2884,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 276,
     "outcome": "pass",
     "subtests": [
       {
@@ -2841,7 +2957,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -2879,7 +2995,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -2942,7 +3058,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 326,
     "outcome": "pass",
     "subtests": [
       {
@@ -2985,7 +3101,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 335,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -3043,7 +3159,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -3091,7 +3207,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -3174,7 +3290,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [
       {
@@ -3217,7 +3333,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -3290,7 +3406,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 372,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -3328,7 +3444,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 269,
     "outcome": "pass",
     "subtests": [
       {
@@ -3401,7 +3517,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 234,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -3439,7 +3555,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -3502,7 +3618,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -3545,7 +3661,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -3603,7 +3719,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 274,
     "outcome": "pass",
     "subtests": [
       {
@@ -3646,7 +3762,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 276,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -3704,7 +3820,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -3742,7 +3858,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 274,
     "outcome": "pass",
     "subtests": [
       {
@@ -3810,7 +3926,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -3853,7 +3969,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 341,
     "outcome": "pass",
     "subtests": [
       {
@@ -3921,7 +4037,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 398,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -3989,7 +4105,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 306,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -4037,7 +4153,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -4060,7 +4176,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -4168,7 +4284,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -4216,7 +4332,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -4284,7 +4400,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -4395,7 +4511,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -4473,7 +4589,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -4521,7 +4637,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -4579,7 +4695,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [
       {
@@ -4617,7 +4733,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 346,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -4665,7 +4781,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -4723,7 +4839,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 235,
+    "ms": 346,
     "outcome": "pass",
     "subtests": [
       {
@@ -4761,7 +4877,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 276,
     "outcome": "pass",
     "subtests": [
       {
@@ -4814,7 +4930,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -4872,7 +4988,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -4910,7 +5026,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 258,
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {
@@ -4963,7 +5079,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -5021,7 +5137,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 331,
     "outcome": "pass",
     "subtests": [
       {
@@ -5059,7 +5175,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -5147,7 +5263,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -5240,7 +5356,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 296,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -5308,7 +5424,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [
       {

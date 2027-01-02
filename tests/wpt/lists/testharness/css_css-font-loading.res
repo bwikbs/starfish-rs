@@ -1,10 +1,10 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/testharness_lists/css_css-font-loading.res
 # Script-created FontFace objects, FontFaceSet setlike members, and worker font sets are not implemented.
-# http://web-platform.test:8000/css/css-font-loading/fontface-fonts-loading.html
-# http://web-platform.test:8000/css/css-font-loading/fontfaceset-update-after-stylesheet-change.html
-# http://web-platform.test:8000/css/css-font-loading/fontfaceset-clear-css-connected.html
-# http://web-platform.test:8000/css/css-font-loading/fontfaceset-delete-css-connected.html
-# http://web-platform.test:8000/css/css-font-loading/nonexistent-file-url.html
+http://web-platform.test:8000/css/css-font-loading/fontface-fonts-loading.html
+http://web-platform.test:8000/css/css-font-loading/fontfaceset-update-after-stylesheet-change.html
+http://web-platform.test:8000/css/css-font-loading/fontfaceset-clear-css-connected.html
+http://web-platform.test:8000/css/css-font-loading/fontfaceset-delete-css-connected.html
+http://web-platform.test:8000/css/css-font-loading/nonexistent-file-url.html
 http://web-platform.test:8000/css/css-font-loading/empty-family-load.html
 http://web-platform.test:8000/css/css-font-loading/font-face-reject.html
 http://web-platform.test:8000/css/css-font-loading/fontface-descriptor-updates-2.html

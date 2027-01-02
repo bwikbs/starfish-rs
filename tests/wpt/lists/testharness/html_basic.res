@@ -426,16 +426,16 @@ http://web-platform.test:8000/html/semantics/edits/the-del-element/del_effect.ht
 http://web-platform.test:8000/html/semantics/document-metadata/the-title-element/title.text-03.html
 http://web-platform.test:8000/html/semantics/document-metadata/the-style-element/style_non_matching_media.html
 http://web-platform.test:8000/html/semantics/document-metadata/the-style-element/style_load_async.html
-# [auto-fail] http://web-platform.test:8000/html/semantics/document-metadata/the-style-element/style_events.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-style-element/style_events.html
 http://web-platform.test:8000/html/semantics/document-metadata/the-style-element/style_disabled.html
 http://web-platform.test:8000/html/semantics/document-metadata/the-meta-element/the-lang-attribute-012.html
 http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/link-rellist.html
 http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/link-load-event.html
 http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/stylesheet-bad-mime-type.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/link-style-error-01.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/link-style-error-quirks.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/link-style-error-limited-quirks.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/link-style-data-url-quirks.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/link-style-error-01.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/link-style-error-quirks.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/link-style-error-limited-quirks.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/link-style-data-url-quirks.html
 http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base_href_unspecified.html
 http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base_href_empty.html
 http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base_about_blank.html
@@ -659,3 +659,35 @@ http://web-platform.test:8000/html/webappapis/system-state-and-capabilities/the-
 http://web-platform.test:8000/html/webappapis/system-state-and-capabilities/the-navigator-object/plugins-and-mimetypes.html
 http://web-platform.test:8000/html/semantics/text-level-semantics/the-a-element/a-stringifier.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-area-element/area-stringifier.html
+http://web-platform.test:8000/html/semantics/document-metadata/interactions-of-styling-and-scripting/style-element-media-match-block-script.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base_target_does_not_affect_iframe_src_navigation.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base_target_does_not_affect_location_assignment.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/attr-link-fetchpriority.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/document-without-browsing-context.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/link-rel-attribute.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/link-rel-attribute-tokenization.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/stylesheet-media-change-no-fetch.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/stylesheet-non-OK-status.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-attribute-changes.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-empty-content-value.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-first-valid-applies.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-insert.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-no-content-value.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-normal-descendant-change.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-remove-head.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-remove.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-single-value-in-head.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-single-value-in-shadow-tree.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-meta-element/http-equiv-and-name-1.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-meta-element/http-equiv-and-name-2.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/not-in-shadow-tree.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-meta-element/pragma-directives/http-equiv-enumerated-ascii-case-insensitive.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-style-element/historical.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-style-element/style-error-01.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-style-element/style-load-mutate-while-parsing.xhtml
+http://web-platform.test:8000/html/semantics/document-metadata/the-style-element/style_media_change.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-style-element/style_media.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-title-element/title-multiple-elements.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-title-element/title.text-01.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-title-element/title.text-02.xhtml
+http://web-platform.test:8000/html/semantics/document-metadata/the-title-element/title.text-04.xhtml

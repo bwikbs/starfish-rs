@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 314,
+    "ms": 372,
     "outcome": "pass",
     "subtests": [
       {
@@ -39,7 +39,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 506,
+    "ms": 377,
     "outcome": "fail",
     "subtests": [
       {
@@ -52,7 +52,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 526,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [
       {
@@ -65,7 +65,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 357,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -78,7 +78,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 536,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [
       {
@@ -91,7 +91,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 362,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [
       {
@@ -104,7 +104,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 312,
+    "ms": 331,
     "outcome": "pass",
     "subtests": [
       {
@@ -117,7 +117,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 402,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -130,7 +130,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 423,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -143,7 +143,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 361,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -156,7 +156,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 335,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [
       {
@@ -169,7 +169,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 509,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -182,7 +182,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 291,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -195,7 +195,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 337,
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {
@@ -208,7 +208,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 286,
+    "ms": 256,
     "outcome": "pass",
     "subtests": [
       {
@@ -221,7 +221,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 297,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -234,7 +234,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 438,
+    "ms": 346,
     "outcome": "pass",
     "subtests": [
       {
@@ -247,7 +247,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 378,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -260,7 +260,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 335,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -273,7 +273,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 491,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -286,7 +286,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -299,7 +299,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 513,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -337,7 +337,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 481,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -390,7 +390,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 420,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [
       {
@@ -438,7 +438,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 386,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [
       {
@@ -636,7 +636,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 466,
+    "ms": 262,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Continues parsing after block on invalid rule error",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-syntax/invalid-nested-rules.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -649,7 +662,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 457,
+    "ms": 340,
     "outcome": "pass",
     "subtests": [
       {
@@ -662,7 +675,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 428,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -680,7 +693,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 480,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -693,11 +706,11 @@
   },
   {
     "kind": "testharness",
-    "ms": 484,
+    "ms": 275,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "assert_equals: expected \"url(\\\"foo\\\")\" but got \"url( \\\"foo\\\")\"",
+        "message": "assert_equals: expected \"url(\\\"foo\\\")\" but got \"url(\\\"foo\\\" )\"",
         "name": "whitespace is optional between url( token and the string token",
         "pass": false
       }
@@ -706,7 +719,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 291,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {

@@ -1,7 +1,45 @@
 [
   {
     "kind": "testharness",
-    "ms": 331,
+    "ms": 421,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "getComputedStyle returns no style for detached element",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle returns no style for element in non-rendered iframe (display: none)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle returns no style for element in non-rendered iframe (display: none) from iframe's window",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle returns no style for element outside the flat tree",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle returns no style for descendant outside the flat tree",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle returns no style for shadow tree outside of flattened tree",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/getComputedStyle-detached-subtree.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 296,
     "outcome": "pass",
     "subtests": [
       {
@@ -19,7 +57,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -32,7 +70,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {

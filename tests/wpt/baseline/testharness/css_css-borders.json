@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 377,
+    "ms": 392,
     "outcome": "pass",
     "subtests": [
       {
@@ -249,7 +249,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 423,
+    "ms": 493,
     "outcome": "pass",
     "subtests": [
       {
@@ -757,7 +757,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 356,
+    "ms": 325,
     "outcome": "pass",
     "subtests": [
       {
@@ -780,7 +780,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 366,
     "outcome": "pass",
     "subtests": [
       {
@@ -793,7 +793,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 474,
     "outcome": "pass",
     "subtests": [
       {
@@ -911,7 +911,85 @@
   },
   {
     "kind": "testharness",
-    "ms": 1401,
+    "ms": 300,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['corner'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner'] = \"none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner'] = \"scoop\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner'] = \"3% normal\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner'] = \"round round round round round\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner'] = \"-1px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner'] = \"10px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner'] = \"4px 12px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner'] = \"4px 12px / normal\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner'] = \"4px 2% 1em 4% 2px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner'] = \"4px / 2px 4% 1em 2% 2px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner'] = \"4px / angle\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner'] = \"angle / 4px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner'] = \"4px angle 2% round\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-borders/corner-shape/corner-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 1411,
     "outcome": "pass",
     "subtests": [
       {
@@ -3306,5 +3384,549 @@
       }
     ],
     "url": "http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-interpolation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 417,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['corner-shape'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-shape'] = \"none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-shape'] = \"10px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-shape'] = \"10%\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-shape'] = \"round round round round round\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-shape'] = \"superellipse(8 8)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-shape'] = \"superellipse(,)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-shape'] = \"superellipse(4,0.1)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-shape'] = \"straight\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-shape'] = \"nonsense\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-shape'] = \"superellipse(foo)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-shape'] = \"superellipse(1 abc)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-shape'] = \"superellipse(1) / bevel\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-shape'] = \"superellipse(1) / superellipse(3)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-shape'] = \"superellipse(1), superellipse(3)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-left-shape'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-left-shape'] = \"none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-left-shape'] = \"superellipse(1 abc)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-left-shape'] = \"superellipse()\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-left-shape'] = \"auto round\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-left-shape'] = \"superellipse(--.3) squircle\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-left-shape'] = \"superellipse(--.3) squircle bc\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-right-shape'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-right-shape'] = \"none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-right-shape'] = \"superellipse(1 abc)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-right-shape'] = \"superellipse()\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-right-shape'] = \"auto round\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-right-shape'] = \"superellipse(--.3) squircle\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-right-shape'] = \"superellipse(--.3) squircle bc\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-top-shape'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-top-shape'] = \"none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-top-shape'] = \"superellipse(1 abc)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-top-shape'] = \"superellipse()\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-top-shape'] = \"auto round\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-top-shape'] = \"superellipse(--.3) squircle\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-top-shape'] = \"superellipse(--.3) squircle bc\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-bottom-shape'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-bottom-shape'] = \"none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-bottom-shape'] = \"superellipse(1 abc)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-bottom-shape'] = \"superellipse()\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-bottom-shape'] = \"auto round\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-bottom-shape'] = \"superellipse(--.3) squircle\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-bottom-shape'] = \"superellipse(--.3) squircle bc\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-inline-start-shape'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-inline-start-shape'] = \"none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-inline-start-shape'] = \"superellipse(1 abc)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-inline-start-shape'] = \"superellipse()\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-inline-start-shape'] = \"auto round\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-inline-start-shape'] = \"superellipse(--.3) squircle\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-inline-start-shape'] = \"superellipse(--.3) squircle bc\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-inline-end-shape'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-inline-end-shape'] = \"none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-inline-end-shape'] = \"superellipse(1 abc)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-inline-end-shape'] = \"superellipse()\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-inline-end-shape'] = \"auto round\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-inline-end-shape'] = \"superellipse(--.3) squircle\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-inline-end-shape'] = \"superellipse(--.3) squircle bc\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-block-start-shape'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-block-start-shape'] = \"none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-block-start-shape'] = \"superellipse(1 abc)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-block-start-shape'] = \"superellipse()\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-block-start-shape'] = \"auto round\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-block-start-shape'] = \"superellipse(--.3) squircle\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-block-start-shape'] = \"superellipse(--.3) squircle bc\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-block-end-shape'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-block-end-shape'] = \"none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-block-end-shape'] = \"superellipse(1 abc)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-block-end-shape'] = \"superellipse()\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-block-end-shape'] = \"auto round\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-block-end-shape'] = \"superellipse(--.3) squircle\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-block-end-shape'] = \"superellipse(--.3) squircle bc\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 284,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['corner-top-left'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-top-left'] = \"none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-top-left'] = \"scoop\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-top-left'] = \"3% normal\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-top-left'] = \"round round\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-top-left'] = \"-1px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-top-left'] = \"10px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-top-left'] = \"4px 12px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-top-left'] = \"4px / normal\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corner-top-left'] = \"round / 4px\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-borders/corner-shape/corner-top-left-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 309,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['corners'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corners'] = \"none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corners'] = \"scoop\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corners'] = \"3% normal\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corners'] = \"round round round round round\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corners'] = \"-1px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corners'] = \"10px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corners'] = \"4px 12px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corners'] = \"4px 12px / normal\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corners'] = \"4px 2% 1em 4% 2px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corners'] = \"4px / 2px 4% 1em 2% 2px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corners'] = \"4px / angle\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corners'] = \"angle / 4px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corners'] = \"4px angle 2% round\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corners'] = \"round 30%\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corners'] = \"10px bevel\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corners'] = \"round 10% / 2rem squircle\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corners'] = \"notch 10px / squircle 30% 10px / 1rem bevel / 2px round\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corners'] = \"normal\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corners'] = \"4px 2% round\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corners'] = \"4px 2% round / bevel 1em / normal\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corners'] = \"normal / 1px round / normal / 3% squircle\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['corners'] = \"normal / superellipse(-0.5) 30% 10px / 10px 1rem notch\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-borders/corner-shape/corners-invalid.html"
   }
 ]

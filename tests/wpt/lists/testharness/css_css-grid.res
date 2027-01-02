@@ -377,18 +377,18 @@ http://web-platform.test:8000/css/css-grid/grid-extrinsically-sized-mutations.ht
 http://web-platform.test:8000/css/css-grid/grid-important.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-automatic-minimum-intrinsic-aspect-ratio-001.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-item-dynamic-min-contribution-001.html
-# [vacuous-pass:GRID_MINMAX_INTRINSIC_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/grid-items/grid-item-flex-container-001.html
+http://web-platform.test:8000/css/css-grid/grid-items/grid-item-flex-container-001.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-item-min-auto-size-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-item-minimum-size-single-axis-scroll-container.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-items-minimum-height-orthogonal-001.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-items-minimum-width-001.html
-# [vacuous-pass:GRID_SHORTHAND_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/grid-items/grid-items-minimum-width-002.html
+http://web-platform.test:8000/css/css-grid/grid-items/grid-items-minimum-width-002.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-items-minimum-width-orthogonal-001.html
-# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/grid-items/grid-items-minimum-width-orthogonal-002.html
+http://web-platform.test:8000/css/css-grid/grid-items/grid-items-minimum-width-orthogonal-002.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-items-minimum-width-vertical-lr-001.html
-# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/grid-items/grid-items-minimum-width-vertical-lr-002.html
+http://web-platform.test:8000/css/css-grid/grid-items/grid-items-minimum-width-vertical-lr-002.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-items-minimum-width-vertical-rl-001.html
-# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/grid-items/grid-items-minimum-width-vertical-rl-002.html
+http://web-platform.test:8000/css/css-grid/grid-items/grid-items-minimum-width-vertical-rl-002.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-margins-001.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-margins-002.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-margins-vertical-lr-001.html
@@ -548,13 +548,13 @@ http://web-platform.test:8000/css/css-grid/parsing/grid-area-invalid.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-area-shorthand.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-area-valid.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-auto-columns-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-grid/parsing/grid-auto-columns-invalid.html
+http://web-platform.test:8000/css/css-grid/parsing/grid-auto-columns-invalid.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-auto-columns-valid.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-auto-flow-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-grid/parsing/grid-auto-flow-invalid.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-auto-flow-valid.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-auto-rows-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-grid/parsing/grid-auto-rows-invalid.html
+http://web-platform.test:8000/css/css-grid/parsing/grid-auto-rows-invalid.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-auto-rows-valid.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-column-invalid.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-column-shortest-serialization.html
@@ -564,7 +564,7 @@ http://web-platform.test:8000/css/css-grid/parsing/grid-content-sized-columns-re
 http://web-platform.test:8000/css/css-grid/parsing/grid-row-invalid.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-row-shortest-serialization.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-row-shorthand.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-grid/parsing/grid-shorthand-invalid.html
+http://web-platform.test:8000/css/css-grid/parsing/grid-shorthand-invalid.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-shorthand-serialization.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-shorthand-valid.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-shorthand.html
@@ -584,7 +584,7 @@ http://web-platform.test:8000/css/css-grid/parsing/grid-template-columns-invalid
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-columns-repeat-intrinsic-valid.tentative.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-columns-valid.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-important.html
-# [vacuous-pass:GRID_TEMPLATE_SHORTHAND_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-node-not-connected.html
+http://web-platform.test:8000/css/css-grid/parsing/grid-template-node-not-connected.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-repeat-auto-computed-withcontent-001.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-repeat-auto-computed-withcontent-002.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-rows-computed-implicit-track.html
@@ -611,10 +611,10 @@ http://web-platform.test:8000/css/css-grid/placement/grid-container-change-named
 http://web-platform.test:8000/css/css-grid/subgrid/alignment-in-subgridded-axes-001.html
 http://web-platform.test:8000/css/css-grid/subgrid/grid-template-computed-invalid-subgrid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/subgrid/grid-template-computed-nogrid.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-grid/subgrid/grid-template-invalid.html
+http://web-platform.test:8000/css/css-grid/subgrid/grid-template-invalid.html
 http://web-platform.test:8000/css/css-grid/subgrid/grid-template-valid.html
 http://web-platform.test:8000/css/css-grid/subgrid/placement-invalidation-001.html
-# [vacuous-pass:SUBGRID_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/subgrid/sibling-nested-subgrids-overflow-hidden-contribution.html
+http://web-platform.test:8000/css/css-grid/subgrid/sibling-nested-subgrids-overflow-hidden-contribution.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/subgrid/subgrid-baseline-005.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/subgrid/subgrid-baseline-006.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/subgrid/subgrid-baseline-007.html

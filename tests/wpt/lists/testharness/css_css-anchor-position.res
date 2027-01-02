@@ -22,7 +22,7 @@ http://web-platform.test:8000/css/css-anchor-position/anchor-getComputedStyle-00
 http://web-platform.test:8000/css/css-anchor-position/anchor-getComputedStyle-004.html
 http://web-platform.test:8000/css/css-anchor-position/anchor-ident-function.html
 http://web-platform.test:8000/css/css-anchor-position/anchor-in-anchor-positioned.html
-# [fail] http://web-platform.test:8000/css/css-anchor-position/anchor-in-popover.html
+http://web-platform.test:8000/css/css-anchor-position/anchor-in-popover.html
 http://web-platform.test:8000/css/css-anchor-position/anchor-in-scroller-with-left-side-scrollbar.html
 # [fail] http://web-platform.test:8000/css/css-anchor-position/anchor-inherited.html
 http://web-platform.test:8000/css/css-anchor-position/anchor-inside-outside.html
@@ -67,7 +67,7 @@ http://web-platform.test:8000/css/css-anchor-position/anchor-position-top-layer-
 http://web-platform.test:8000/css/css-anchor-position/anchor-position-writing-modes-001.html
 http://web-platform.test:8000/css/css-anchor-position/anchor-position-writing-modes-002.html
 http://web-platform.test:8000/css/css-anchor-position/anchor-positioned-containing-block-resize.html
-# [fail] http://web-platform.test:8000/css/css-anchor-position/anchor-query-custom-property-registration.html
+http://web-platform.test:8000/css/css-anchor-position/anchor-query-custom-property-registration.html
 http://web-platform.test:8000/css/css-anchor-position/anchor-query-fallback.html
 http://web-platform.test:8000/css/css-anchor-position/anchor-scope-basic.html
 http://web-platform.test:8000/css/css-anchor-position/anchor-scope-display-contents.tentative.html

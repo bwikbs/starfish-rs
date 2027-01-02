@@ -1,0 +1,261 @@
+[
+  {
+    "kind": "testharness",
+    "ms": 402,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Add declarations",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove declarations",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-page/cssom/margin-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "There should be 3 @page rules.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Rule #0",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Rule #1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Rule #2",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-page/cssom/page-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 326,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Add declarations",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove declarations",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-page/cssom/page-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "unexpected contents for selector ['']",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "unexpected contents for selector [':first']",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "unexpected contents for selector [':left']",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "unexpected contents for selector [':right']",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Paged Media: parsing @page declarations inside @media",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-page/page-rule-declarations-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 310,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "nested-rules-001",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-page/parsing/nested-rules-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 361,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "page-rules-001",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@page , { } should be an invalid rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@page { } should be a valid rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@page a { } should be a valid rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@page page1 { } should be a valid rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@page name1, name2 { } should be a valid rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@page a, { } should be an invalid rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@page ,a { } should be an invalid rule",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-page/parsing/page-rules-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 402,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['page'] = \"auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['page'] = \"table\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['page'] = \"xyzabc\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-page/parsing/page-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 305,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['size'] = \"initial\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['size'] = \"inherit\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['size'] = \"revert\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['size'] = \"revert-layer\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['size'] = \"unset\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['size'] = \"640px 480px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['size'] = \"8.5in 11in\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['size'] = \"a4\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['size'] = \"3in 10in\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['size'] = \"jis-b5\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['size'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['size'] = \"landscape\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['size'] = \"letter\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['size'] = \"legal landscape\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-page/parsing/size-invalid.html"
+  }
+]
