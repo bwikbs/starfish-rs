@@ -9,12 +9,12 @@ http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.full.
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.filter.shadow.drawImage.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.filter.shadow.fillRect.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.filter.shadow.pattern.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.no_filter.no_shadow.drawImage.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.no_filter.no_shadow.fillRect.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.no_filter.no_shadow.pattern.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.no_filter.shadow.drawImage.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.no_filter.shadow.fillRect.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.no_filter.shadow.pattern.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.no_filter.no_shadow.drawImage.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.no_filter.no_shadow.fillRect.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.no_filter.no_shadow.pattern.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.no_filter.shadow.drawImage.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.no_filter.shadow.fillRect.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.no_filter.shadow.pattern.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/fill-and-stroke-styles/2d.gradient.colorInterpolationMethod.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/fill-and-stroke-styles/2d.gradient.hueInterpolationMethod.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/filters/2d.filter.canvasFilterObject.componentTransfer.discrete.tentative.html
@@ -42,39 +42,39 @@ http://web-platform.test:8000/html/canvas/element/layers/2d.layer.blur-from-outs
 http://web-platform.test:8000/html/canvas/element/layers/2d.layer.blur-from-outside-canvas.with-clipping.ctx-filter.html
 http://web-platform.test:8000/html/canvas/element/layers/2d.layer.blur-from-outside-canvas.with-clipping.layer-filter.tentative.html
 http://web-platform.test:8000/html/canvas/element/layers/2d.layer.clearRect.full.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.clearRect.partial.html
+http://web-platform.test:8000/html/canvas/element/layers/2d.layer.clearRect.partial.html
 http://web-platform.test:8000/html/canvas/element/layers/2d.layer.clip-inside-and-outside.ctx-filter.html
 http://web-platform.test:8000/html/canvas/element/layers/2d.layer.clip-inside-and-outside.layer-filter.tentative.html
 http://web-platform.test:8000/html/canvas/element/layers/2d.layer.clip-inside.ctx-filter.html
 http://web-platform.test:8000/html/canvas/element/layers/2d.layer.clip-inside.layer-filter.tentative.html
 http://web-platform.test:8000/html/canvas/element/layers/2d.layer.clip-outside.ctx-filter.html
 http://web-platform.test:8000/html/canvas/element/layers/2d.layer.clip-outside.layer-filter.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.cross-layer-paths.html
+http://web-platform.test:8000/html/canvas/element/layers/2d.layer.cross-layer-paths.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.css-filters.blur-and-shadow.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.css-filters.blur.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.css-filters.shadow.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.ctm.ctx-filter.html
+http://web-platform.test:8000/html/canvas/element/layers/2d.layer.ctm.ctx-filter.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.ctm.layer-filter.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.ctm.resetTransform.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.ctm.setTransform.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.ctm.shadow-in-transformed-layer.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.draw-in-filter.html
+http://web-platform.test:8000/html/canvas/element/layers/2d.layer.ctm.resetTransform.html
+http://web-platform.test:8000/html/canvas/element/layers/2d.layer.ctm.setTransform.html
+http://web-platform.test:8000/html/canvas/element/layers/2d.layer.ctm.shadow-in-transformed-layer.html
+http://web-platform.test:8000/html/canvas/element/layers/2d.layer.draw-in-filter.html
 http://web-platform.test:8000/html/canvas/element/layers/2d.layer.drawImage.ctx-filter.html
 http://web-platform.test:8000/html/canvas/element/layers/2d.layer.drawImage.layer-filter.tentative.html
 http://web-platform.test:8000/html/canvas/element/layers/2d.layer.flush-on-frame-presentation.filtered_layer.tentative.html
 http://web-platform.test:8000/html/canvas/element/layers/2d.layer.flush-on-frame-presentation.plain_layer.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.global-states.ctx-filter.no-transform.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.global-states.ctx-filter.rotation.html
+http://web-platform.test:8000/html/canvas/element/layers/2d.layer.global-states.ctx-filter.no-transform.html
+http://web-platform.test:8000/html/canvas/element/layers/2d.layer.global-states.ctx-filter.rotation.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.global-states.filter.ctx-filter.no-transform.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.global-states.filter.ctx-filter.rotation.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.global-states.filter.no-cxt-filter.no-transform.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.global-states.filter.no-cxt-filter.rotation.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.global-states.no-cxt-filter.no-transform.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.global-states.no-cxt-filter.rotation.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.globalCompositeOperation.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.nested-ctx-filter.html
+http://web-platform.test:8000/html/canvas/element/layers/2d.layer.global-states.no-cxt-filter.no-transform.html
+http://web-platform.test:8000/html/canvas/element/layers/2d.layer.global-states.no-cxt-filter.rotation.html
+http://web-platform.test:8000/html/canvas/element/layers/2d.layer.globalCompositeOperation.html
+http://web-platform.test:8000/html/canvas/element/layers/2d.layer.nested-ctx-filter.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.nested-filters.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.nested.html
+http://web-platform.test:8000/html/canvas/element/layers/2d.layer.nested.html
 http://web-platform.test:8000/html/canvas/element/layers/2d.layer.non-invertible-matrix.html
 http://web-platform.test:8000/html/canvas/element/layers/2d.layer.non-invertible-matrix.shadow.html
 http://web-platform.test:8000/html/canvas/element/layers/2d.layer.non-invertible-matrix.with-render-states.filtered-layer.tentative.html
@@ -82,10 +82,10 @@ http://web-platform.test:8000/html/canvas/element/layers/2d.layer.non-invertible
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.opaque-canvas.ctx-filter.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.opaque-canvas.layer-filter.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.reset.filtered_layer.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.reset.plain_layer.html
+http://web-platform.test:8000/html/canvas/element/layers/2d.layer.reset.plain_layer.html
 http://web-platform.test:8000/html/canvas/element/layers/2d.layer.resize-canvas-in-filter.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.restore-style.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.several-complex.html
+http://web-platform.test:8000/html/canvas/element/layers/2d.layer.restore-style.html
+http://web-platform.test:8000/html/canvas/element/layers/2d.layer.several-complex.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.shadow-from-outside-canvas.long-distance-with-clipping.ctx-filter.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.shadow-from-outside-canvas.long-distance-with-clipping.layer-filter.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.shadow-from-outside-canvas.long-distance.ctx-filter.html
@@ -98,12 +98,12 @@ http://web-platform.test:8000/html/canvas/element/manual/building-paths/canvas_c
 http://web-platform.test:8000/html/canvas/element/manual/building-paths/canvas_complexshapes_beziercurveto_001.htm
 http://web-platform.test:8000/html/canvas/element/manual/compositing/canvas_compositing_globalcompositeoperation_001.htm
 http://web-platform.test:8000/html/canvas/element/manual/compositing/colr-glyph-composition.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/context-attributes/clearRect_alpha_false.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/context-attributes/drawImage_alpha_false.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/context-attributes/fillRect_alpha_false.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/context-attributes/fill_alpha_false.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/context-attributes/initial_color_alpha_false.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/context-attributes/reset_color_alpha_false.html
+http://web-platform.test:8000/html/canvas/element/manual/context-attributes/clearRect_alpha_false.html
+http://web-platform.test:8000/html/canvas/element/manual/context-attributes/drawImage_alpha_false.html
+http://web-platform.test:8000/html/canvas/element/manual/context-attributes/fillRect_alpha_false.html
+http://web-platform.test:8000/html/canvas/element/manual/context-attributes/fill_alpha_false.html
+http://web-platform.test:8000/html/canvas/element/manual/context-attributes/initial_color_alpha_false.html
+http://web-platform.test:8000/html/canvas/element/manual/context-attributes/reset_color_alpha_false.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/anchor-positioning.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/basic-rect-zoom.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/basic-rect.tentative.html
@@ -168,12 +168,12 @@ http://web-platform.test:8000/html/canvas/element/manual/drawing-images-to-the-c
 http://web-platform.test:8000/html/canvas/element/manual/drawing-images-to-the-canvas/image-orientation/drawImage-from-element.tentative.html
 http://web-platform.test:8000/html/canvas/element/manual/drawing-images-to-the-canvas/image-orientation/drawImage-with-src-rect.tentative.html
 http://web-platform.test:8000/html/canvas/element/manual/drawing-text-to-the-canvas/canvas.2d.disconnected-font-size-math.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/fill-and-stroke-styles/conic-gradient-rotation.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/fill-and-stroke-styles/conic-gradient.html
+http://web-platform.test:8000/html/canvas/element/manual/fill-and-stroke-styles/conic-gradient-rotation.html
+http://web-platform.test:8000/html/canvas/element/manual/fill-and-stroke-styles/conic-gradient.html
 http://web-platform.test:8000/html/canvas/element/manual/filters/canvas-fillStyle-opacity.html
 http://web-platform.test:8000/html/canvas/element/manual/filters/canvas-filter-opacity-alpha-and-fillStyle.html
 http://web-platform.test:8000/html/canvas/element/manual/filters/canvas-filter-opacity.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/filters/canvas-filter-shadow-and-properties-blur.html
+http://web-platform.test:8000/html/canvas/element/manual/filters/canvas-filter-shadow-and-properties-blur.html
 http://web-platform.test:8000/html/canvas/element/manual/filters/canvas-filter-shadow-and-properties.html
 http://web-platform.test:8000/html/canvas/element/manual/filters/canvas-filter-shadow.html
 http://web-platform.test:8000/html/canvas/element/manual/filters/canvas-globalAlpha.html
@@ -217,7 +217,7 @@ http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.lang.htm
 http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.lang.inherit.disconnected.canvas.html
 http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.lang.inherit.disconnected.canvas.no.lang.html
 http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.lang.inherit.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/text/canvas_text_font_001.htm
+http://web-platform.test:8000/html/canvas/element/manual/text/canvas_text_font_001.htm
 http://web-platform.test:8000/html/canvas/element/manual/the-canvas-state/canvas_state_restore_001.htm
 http://web-platform.test:8000/html/canvas/element/manual/transformations/canvas_transformations_reset_001.html
 http://web-platform.test:8000/html/canvas/element/manual/transformations/canvas_transformations_scale_001.htm
@@ -251,7 +251,7 @@ http://web-platform.test:8000/html/canvas/element/text/2d.text.measure.fillTextC
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/text/2d.text.measure.strokeTextCluster-drawing-styles-change.tentative.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.measure.strokeTextCluster-font-change.tentative.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.writingmode.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/text/direction-inherit-rtl.html
+http://web-platform.test:8000/html/canvas/element/text/direction-inherit-rtl.html
 http://web-platform.test:8000/html/canvas/element/text/direction-ltr.html
 http://web-platform.test:8000/html/canvas/element/text/direction-rtl.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.filter.no_shadow.drawImage.html
@@ -266,18 +266,18 @@ http://web-platform.test:8000/html/canvas/element/text/direction-rtl.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.filter.shadow.fillRect.w.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.filter.shadow.pattern.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.filter.shadow.pattern.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.no_filter.no_shadow.drawImage.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.no_filter.no_shadow.drawImage.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.no_filter.no_shadow.fillRect.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.no_filter.no_shadow.fillRect.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.no_filter.no_shadow.pattern.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.no_filter.no_shadow.pattern.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.no_filter.shadow.drawImage.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.no_filter.shadow.drawImage.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.no_filter.shadow.fillRect.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.no_filter.shadow.fillRect.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.no_filter.shadow.pattern.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.no_filter.shadow.pattern.w.html
+http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.no_filter.no_shadow.drawImage.html
+http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.no_filter.no_shadow.drawImage.w.html
+http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.no_filter.no_shadow.fillRect.html
+http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.no_filter.no_shadow.fillRect.w.html
+http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.no_filter.no_shadow.pattern.html
+http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.no_filter.no_shadow.pattern.w.html
+http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.no_filter.shadow.drawImage.html
+http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.no_filter.shadow.drawImage.w.html
+http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.no_filter.shadow.fillRect.html
+http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.no_filter.shadow.fillRect.w.html
+http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.no_filter.shadow.pattern.html
+http://web-platform.test:8000/html/canvas/offscreen/compositing/2d.composite.grid.no_filter.shadow.pattern.w.html
 # [vacuous-pass:OFFSCREEN_CANVAS_UNIMPLEMENTED] http://web-platform.test:8000/html/canvas/offscreen/fill-and-stroke-styles/2d.gradient.colorInterpolationMethod.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/fill-and-stroke-styles/2d.gradient.colorInterpolationMethod.w.html
 # [vacuous-pass:OFFSCREEN_CANVAS_UNIMPLEMENTED] http://web-platform.test:8000/html/canvas/offscreen/fill-and-stroke-styles/2d.gradient.hueInterpolationMethod.html
@@ -330,10 +330,10 @@ http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.blur-from-ou
 http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.blur-from-outside-canvas.with-clipping.ctx-filter.w.html
 http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.blur-from-outside-canvas.with-clipping.layer-filter.tentative.html
 http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.blur-from-outside-canvas.with-clipping.layer-filter.tentative.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clearRect.full.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clearRect.full.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clearRect.partial.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clearRect.partial.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clearRect.full.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clearRect.full.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clearRect.partial.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clearRect.partial.w.html
 http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-inside-and-outside.ctx-filter.html
 http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-inside-and-outside.ctx-filter.w.html
 http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-inside-and-outside.layer-filter.tentative.html
@@ -346,34 +346,34 @@ http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-outside
 http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-outside.ctx-filter.w.html
 http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-outside.layer-filter.tentative.html
 http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-outside.layer-filter.tentative.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.cross-layer-paths.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.cross-layer-paths.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.cross-layer-paths.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.cross-layer-paths.w.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.css-filters.blur-and-shadow.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.css-filters.blur-and-shadow.tentative.w.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.css-filters.blur.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.css-filters.blur.tentative.w.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.css-filters.shadow.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.css-filters.shadow.tentative.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.ctm.ctx-filter.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.ctm.ctx-filter.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.ctm.ctx-filter.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.ctm.ctx-filter.w.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.ctm.layer-filter.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.ctm.layer-filter.tentative.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.ctm.resetTransform.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.ctm.resetTransform.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.ctm.setTransform.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.ctm.setTransform.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.ctm.shadow-in-transformed-layer.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.ctm.shadow-in-transformed-layer.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.draw-in-filter.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.draw-in-filter.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.drawImage.ctx-filter.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.drawImage.ctx-filter.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.ctm.resetTransform.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.ctm.resetTransform.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.ctm.setTransform.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.ctm.setTransform.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.ctm.shadow-in-transformed-layer.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.ctm.shadow-in-transformed-layer.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.draw-in-filter.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.draw-in-filter.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.drawImage.ctx-filter.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.drawImage.ctx-filter.w.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.drawImage.layer-filter.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.drawImage.layer-filter.tentative.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.global-states.ctx-filter.no-transform.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.global-states.ctx-filter.no-transform.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.global-states.ctx-filter.rotation.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.global-states.ctx-filter.rotation.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.global-states.ctx-filter.no-transform.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.global-states.ctx-filter.no-transform.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.global-states.ctx-filter.rotation.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.global-states.ctx-filter.rotation.w.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.global-states.filter.ctx-filter.no-transform.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.global-states.filter.ctx-filter.no-transform.tentative.w.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.global-states.filter.ctx-filter.rotation.tentative.html
@@ -382,40 +382,40 @@ http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-outside
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.global-states.filter.no-cxt-filter.no-transform.tentative.w.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.global-states.filter.no-cxt-filter.rotation.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.global-states.filter.no-cxt-filter.rotation.tentative.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.global-states.no-cxt-filter.no-transform.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.global-states.no-cxt-filter.no-transform.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.global-states.no-cxt-filter.rotation.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.global-states.no-cxt-filter.rotation.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.globalCompositeOperation.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.globalCompositeOperation.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.nested-ctx-filter.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.nested-ctx-filter.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.global-states.no-cxt-filter.no-transform.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.global-states.no-cxt-filter.no-transform.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.global-states.no-cxt-filter.rotation.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.global-states.no-cxt-filter.rotation.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.globalCompositeOperation.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.globalCompositeOperation.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.nested-ctx-filter.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.nested-ctx-filter.w.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.nested-filters.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.nested-filters.tentative.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.nested.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.nested.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.non-invertible-matrix.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.non-invertible-matrix.shadow.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.non-invertible-matrix.shadow.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.non-invertible-matrix.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.nested.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.nested.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.non-invertible-matrix.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.non-invertible-matrix.shadow.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.non-invertible-matrix.shadow.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.non-invertible-matrix.w.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.non-invertible-matrix.with-render-states.filtered-layer.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.non-invertible-matrix.with-render-states.filtered-layer.tentative.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.non-invertible-matrix.with-render-states.plain-layer.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.non-invertible-matrix.with-render-states.plain-layer.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.non-invertible-matrix.with-render-states.plain-layer.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.non-invertible-matrix.with-render-states.plain-layer.w.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.opaque-canvas.ctx-filter.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.opaque-canvas.ctx-filter.w.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.opaque-canvas.layer-filter.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.opaque-canvas.layer-filter.tentative.w.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.reset.filtered_layer.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.reset.filtered_layer.tentative.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.reset.plain_layer.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.reset.plain_layer.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.reset.plain_layer.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.reset.plain_layer.w.html
 http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.resize-canvas-in-filter.html
 http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.resize-canvas-in-filter.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.restore-style.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.restore-style.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.several-complex.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.several-complex.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.restore-style.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.restore-style.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.several-complex.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.several-complex.w.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.shadow-from-outside-canvas.long-distance-with-clipping.ctx-filter.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.shadow-from-outside-canvas.long-distance-with-clipping.ctx-filter.w.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.shadow-from-outside-canvas.long-distance-with-clipping.layer-filter.tentative.html
@@ -435,46 +435,46 @@ http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.resize-canva
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/manual/draw-element-image/ink-overflow-worker.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/manual/draw-element-image/scale-worker.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/manual/draw-element-image/video-worker.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/manual/layers/unclosed-layers.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/manual/layers/unclosed-layers.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/manual/layers/unclosed-nested-layers.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/manual/layers/unclosed-nested-layers.w.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.fillText-FontFace.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.fillText.html
+http://web-platform.test:8000/html/canvas/offscreen/manual/layers/unclosed-layers.html
+http://web-platform.test:8000/html/canvas/offscreen/manual/layers/unclosed-layers.w.html
+http://web-platform.test:8000/html/canvas/offscreen/manual/layers/unclosed-nested-layers.html
+http://web-platform.test:8000/html/canvas/offscreen/manual/layers/unclosed-nested-layers.w.html
+http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.fillText-FontFace.html
+http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.fillText.html
 http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.direction.html
 http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.lang.html
 http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.lang.inherit.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.transferred.direction.inherit.document.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.transferred.direction.inherit.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.transferred.lang.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.transferred.lang.inherit.document.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.transferred.lang.inherit.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.worker.direction.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.worker.direction.inherit.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.worker.lang.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.worker.lang.inherit.html
+http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.transferred.direction.inherit.document.html
+http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.transferred.direction.inherit.html
+http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.transferred.lang.html
+http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.transferred.lang.inherit.document.html
+http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.transferred.lang.inherit.html
+http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.worker.direction.html
+http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.worker.direction.inherit.html
+http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.worker.lang.html
+http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.worker.lang.inherit.html
 http://web-platform.test:8000/html/canvas/offscreen/path-objects/2d.path.clip.scale.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/path-objects/2d.path.clip.scale.w.html
+http://web-platform.test:8000/html/canvas/offscreen/path-objects/2d.path.clip.scale.w.html
 http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.after-rasterization.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.after-rasterization.w.html
+http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.after-rasterization.w.html
 http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.drop_shadow.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.drop_shadow.w.html
+http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.drop_shadow.w.html
 http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.global_composite_operation.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.global_composite_operation.w.html
+http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.global_composite_operation.w.html
 http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.line.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.line.w.html
+http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.line.w.html
 http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.misc.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.misc.w.html
+http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.misc.w.html
 http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.miter_limit.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.miter_limit.w.html
+http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.miter_limit.w.html
 http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.text.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.text.w.html
+http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.text.w.html
 http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.state.clip.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.state.clip.w.html
+http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.state.clip.w.html
 http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.drawing.style.reset.fontKerning.none2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.drawing.style.reset.fontKerning.none2.w.html
+http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.drawing.style.reset.fontKerning.none2.w.html
 http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.fontVariantCaps.after.reset.font.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.fontVariantCaps.after.reset.font.w.html
+http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.fontVariantCaps.after.reset.font.w.html
 http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.fontVariantCaps1.html
 http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.fontVariantCaps1.w.html
 http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.fontVariantCaps3.html

@@ -145,9 +145,9 @@ http://web-platform.test:8000/css/filter-effects/feImage-with-hidden-container-m
 http://web-platform.test:8000/css/filter-effects/feImage-with-hidden-container-pattern.html
 http://web-platform.test:8000/css/filter-effects/feImage-with-hidden-container-radialGradient.html
 http://web-platform.test:8000/css/filter-effects/feImage-with-text-viewport-dependence.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/fecolormatrix-display-p3.html
+http://web-platform.test:8000/css/filter-effects/fecolormatrix-display-p3.html
 http://web-platform.test:8000/css/filter-effects/fecolormatrix-negative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/fecolormatrix-special-value.html
+http://web-platform.test:8000/css/filter-effects/fecolormatrix-special-value.html
 http://web-platform.test:8000/css/filter-effects/fecolormatrix-type.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/fecomponenttransfer-display-p3.html
 http://web-platform.test:8000/css/filter-effects/fecomposite-non-zero-inoffset-001.html
