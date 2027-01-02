@@ -22,3 +22,4 @@ http://web-platform.test:8000/dom/nodes/replaceWith-document-element-crash.html
 http://web-platform.test:8000/dom/ranges/Range-compareBoundaryPoints-crash.html
 http://web-platform.test:8000/dom/ranges/crashtests/Range-setEnd-to-node-removed-by-extractContents.html
 http://web-platform.test:8000/dom/svg-insert-crash.html
+http://web-platform.test:8000/dom/nodes/crashtests/multiple-append-mutated-in-unload.https.html

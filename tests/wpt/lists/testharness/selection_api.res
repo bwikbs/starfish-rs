@@ -20,5 +20,6 @@ http://web-platform.test:8000/selection/selection-modify-extend-word-generated-c
 http://web-platform.test:8000/selection/selection-nested-video.html
 http://web-platform.test:8000/selection/selection-range-after-editinghost-removed.html
 http://web-platform.test:8000/selection/selection-range-after-textcontrol-removed.html
-http://web-platform.test:8000/selection/selection-range-in-shadow-after-the-shadow-removed.tentative.html
+http://web-platform.test:8000/selection/selection-range-in-shadow-after-the-shadow-removed.tentative.html?mode=closed
+http://web-platform.test:8000/selection/selection-range-in-shadow-after-the-shadow-removed.tentative.html?mode=open
 http://web-platform.test:8000/selection/toString-user-select-none.html

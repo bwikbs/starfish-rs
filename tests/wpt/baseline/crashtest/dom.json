@@ -1,163 +1,170 @@
 [
   {
     "kind": "crashtest",
-    "ms": 279,
+    "ms": 1467,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/dom/abort/abort-signal-any-crash.html"
   },
   {
     "kind": "crashtest",
-    "ms": 392,
+    "ms": 1328,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/dom/abort/crashtests/any-on-abort.html"
   },
   {
     "kind": "crashtest",
-    "ms": 20441,
+    "ms": 20345,
     "outcome": "timeout",
     "subtests": [],
     "url": "http://web-platform.test:8000/dom/abort/crashtests/timeout-close.html"
   },
   {
     "kind": "crashtest",
-    "ms": 275,
+    "ms": 1056,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/dom/collections/childnodes-messagechannel-crash.html"
   },
   {
     "kind": "crashtest",
-    "ms": 257,
+    "ms": 657,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/dom/events/keypress-dispatch-crash.html"
   },
   {
     "kind": "crashtest",
-    "ms": 394,
+    "ms": 1550,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/dom/events/replace-event-listener-null-browsing-context-crash.html"
   },
   {
     "kind": "crashtest",
-    "ms": 287,
+    "ms": 519,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/dom/nodes/DOMImplementation-createDocument-with-null-browsing-context-crash.html"
   },
   {
     "kind": "crashtest",
-    "ms": 463,
+    "ms": 509,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/dom/nodes/DOMImplementation-createHTMLDocument-with-null-browsing-context-crash.html"
   },
   {
     "kind": "crashtest",
-    "ms": 250,
+    "ms": 393,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/dom/nodes/MutationObserver-nested-crash.html"
   },
   {
     "kind": "crashtest",
-    "ms": 336,
+    "ms": 1129,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/dom/nodes/Node-cloneNode-on-inactive-document-crash.html"
   },
   {
     "kind": "crashtest",
-    "ms": 285,
+    "ms": 580,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/dom/nodes/crashtests/attribute-index-when-no-attributes.html"
   },
   {
     "kind": "crashtest",
-    "ms": 230,
+    "ms": 395,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/dom/nodes/crashtests/childNodes-last_visited-unwrap-crash.html"
   },
   {
     "kind": "crashtest",
-    "ms": 281,
+    "ms": 362,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/dom/nodes/crashtests/document-replaceChild-input-documentElement.html"
   },
   {
     "kind": "crashtest",
-    "ms": 300,
+    "ms": 987,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/dom/nodes/crashtests/documentElement-remove-descendant-query.html"
   },
   {
     "kind": "crashtest",
-    "ms": 1253,
+    "ms": 4564,
     "outcome": "pass",
     "subtests": [],
     "url": "https://web-platform.test:8443/dom/nodes/crashtests/multiple-append-mutated-in-unload.https.html"
   },
   {
     "kind": "crashtest",
-    "ms": 392,
+    "ms": 757,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/dom/nodes/moveBefore/chrome-338071841-crash.html"
   },
   {
     "kind": "crashtest",
-    "ms": 285,
+    "ms": 861,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/dom/nodes/moveBefore/chrome-433696404-crash.html"
   },
   {
     "kind": "crashtest",
-    "ms": 372,
+    "ms": 613,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/dom/nodes/moveBefore/input-moveBefore-crash.html"
   },
   {
     "kind": "crashtest",
-    "ms": 276,
+    "ms": 531,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/dom/nodes/node-appendchild-crash.html"
   },
   {
     "kind": "crashtest",
-    "ms": 224,
+    "ms": 731,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/dom/nodes/replaceWith-document-element-crash.html"
   },
   {
     "kind": "crashtest",
-    "ms": 311,
+    "ms": 648,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/dom/ranges/Range-compareBoundaryPoints-crash.html"
   },
   {
     "kind": "crashtest",
-    "ms": 255,
+    "ms": 553,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/dom/ranges/crashtests/Range-setEnd-to-node-removed-by-extractContents.html"
   },
   {
     "kind": "crashtest",
-    "ms": 351,
+    "ms": 484,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/dom/svg-insert-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 2316,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/dom/nodes/crashtests/multiple-append-mutated-in-unload.https.html"
   }
 ]
